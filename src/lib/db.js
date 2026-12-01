@@ -1,9 +1,7 @@
 import { Pool } from "pg";
 
-let pool;
-
 export function getPool() {
-  if (!pool) {
+  if (!globalThis.__cinepolosPgPool) {
     if (!process.env.DATABASE_URL) {
       console.warn("DATABASE_URL is not set in environment.");
       return null;
@@ -14,7 +12,7 @@ export function getPool() {
       process.env.DATABASE_URL.includes("localhost") ||
       process.env.DATABASE_URL.includes("127.0.0.1");
 
-    pool = new Pool({
+    const newPool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: 10,
@@ -22,17 +20,19 @@ export function getPool() {
       connectionTimeoutMillis: 15000,
     });
 
-    pool.on("error", (err) => {
+    newPool.on("error", (err) => {
       console.error("Unexpected error on idle PostgreSQL client", err.message);
     });
+
+    globalThis.__cinepolosPgPool = newPool;
   }
-  return pool;
+  return globalThis.__cinepolosPgPool;
 }
 
 export async function closePool() {
-  if (pool) {
-    await pool.end();
-    pool = null;
+  if (globalThis.__cinepolosPgPool) {
+    await globalThis.__cinepolosPgPool.end();
+    globalThis.__cinepolosPgPool = null;
   }
 }
 

@@ -1,6 +1,28 @@
 import { query } from "./db.js";
 
-export async function initDatabase() {
+export async function initDatabase({ force = false } = {}) {
+  if (!force && globalThis.__cinepolosDbInitialized) {
+    return { success: true, cached: true };
+  }
+  if (!force && globalThis.__cinepolosDbInitPromise) {
+    return globalThis.__cinepolosDbInitPromise;
+  }
+
+  const runInit = async () => {
+    // Fast-path check: if core tables already exist with data, skip 40+ DDL/seed round-trips
+    if (!force) {
+      try {
+        const quickCheck = await query(
+          `SELECT (SELECT COUNT(*) FROM movies)::int AS m_cnt, (SELECT COUNT(*) FROM cinemas)::int AS c_cnt`
+        );
+        if (quickCheck.rows[0]?.m_cnt > 0 && quickCheck.rows[0]?.c_cnt > 0) {
+          globalThis.__cinepolosDbInitialized = true;
+          return { success: true, fastSkipped: true };
+        }
+      } catch {
+        // Table doesn't exist yet, proceed with full initialization
+      }
+    }
   // 1. Table users
   await query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -424,4 +446,16 @@ export async function initDatabase() {
   }
 
   return { success: true };
+  };
+
+  globalThis.__cinepolosDbInitPromise = runInit()
+    .then((res) => {
+      globalThis.__cinepolosDbInitialized = true;
+      return res;
+    })
+    .finally(() => {
+      globalThis.__cinepolosDbInitPromise = null;
+    });
+
+  return globalThis.__cinepolosDbInitPromise;
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 
 export async function ensureSeatLocksTable() {
+  if (globalThis.__seatLocksTableReady) return;
   await query(`
     CREATE TABLE IF NOT EXISTS seat_locks (
       id SERIAL PRIMARY KEY,
@@ -14,6 +15,7 @@ export async function ensureSeatLocksTable() {
       UNIQUE(schedule_id, seat_id)
     )
   `);
+  globalThis.__seatLocksTableReady = true;
 }
 
 export async function GET(request, context) {

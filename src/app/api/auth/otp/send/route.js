@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 
 async function ensureOtpTable() {
+  if (globalThis.__emailOtpsTableReady) return;
   await query(`
     CREATE TABLE IF NOT EXISTS email_otps (
       id SERIAL PRIMARY KEY,
@@ -13,6 +14,7 @@ async function ensureOtpTable() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
+  globalThis.__emailOtpsTableReady = true;
 }
 
 async function sendOtpEmail(toEmail, code, userName) {
