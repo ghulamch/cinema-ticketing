@@ -1,0 +1,17 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "reason": "User explicitly requested Plus Jakarta Sans"
+      },
+      {
+        "rule": "overused-font",
+        "value": "jetbrains mono",
+        "reason": "Modern code/monospace font replacing default Consolas"
+      }
+    ]
+  }
+}

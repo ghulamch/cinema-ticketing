@@ -1,0 +1,53 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { initDatabase } from "@/lib/init-db";
+
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    const { fullName, phoneNumber, email, pin, gender, birthDate } = body;
+
+    if (!fullName || !phoneNumber || !email) {
+      return NextResponse.json(
+        { success: false, error: "Nama panjang, nomor telepon, dan email wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    // Auto-init DB if needed
+    try {
+      await initDatabase();
+    } catch {
+      // Continue if already initialized
+    }
+
+    // Check if phone number already registered
+    const existing = await query("SELECT id FROM users WHERE phone_number = $1", [phoneNumber]);
+    if (existing.rows.length > 0) {
+      return NextResponse.json(
+        { success: false, error: "Nomor telepon sudah terdaftar di m.tixx." },
+        { status: 409 }
+      );
+    }
+
+    // Insert new user matching table users schema (name, email, phone_number, password_hash, role)
+    const res = await query(
+      `INSERT INTO users (name, email, phone_number, password_hash, role)
+       VALUES ($1, $2, $3, $4, 'USER')
+       RETURNING id, name, phone_number, email, role, created_at`,
+      [fullName, email, phoneNumber, pin || "123456"]
+    );
+
+    return NextResponse.json({
+      success: true,
+      message: "Akun m.tixx berhasil dibuat!",
+      user: res.rows[0],
+    });
+  } catch (error) {
+    console.error("Register API error:", error.message);
+    return NextResponse.json(
+      { success: false, error: error.message || "Gagal membuat akun." },
+      { status: 500 }
+    );
+  }
+}

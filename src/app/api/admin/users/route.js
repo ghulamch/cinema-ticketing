@@ -1,0 +1,178 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    const {
+      name,
+      email,
+      phoneNumber,
+      password,
+      role,
+      cinemaId,
+      creatorRole,
+      creatorCinemaId,
+      operatorName = "Admin",
+    } = body;
+
+    if (!name?.trim() || !email?.trim() || !phoneNumber?.trim() || !password?.trim() || !role) {
+      return NextResponse.json(
+        { success: false, error: "Nama, email, nomor telepon, password, dan role wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const isCreatorAdmin = creatorRole === "ADMIN";
+    const isCreatorBranchAdmin = creatorRole === "PETUGAS_BIOSKOP" || creatorRole === "OFFICER";
+
+    if (!isCreatorAdmin && !isCreatorBranchAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Anda tidak memiliki izin menambahkan akun staf." },
+        { status: 403 }
+      );
+    }
+
+    let finalRole = role;
+    let finalCinemaId = cinemaId ? Number(cinemaId) : null;
+
+    if (isCreatorBranchAdmin) {
+      // Admin cabang hanya boleh membuat akun kasir (PETUGAS_OUTLET) untuk cabangnya sendiri
+      if (role !== "PETUGAS_OUTLET") {
+        return NextResponse.json(
+          { success: false, error: "Admin Cabang hanya dapat menambahkan akun Kasir." },
+          { status: 403 }
+        );
+      }
+      finalRole = "PETUGAS_OUTLET";
+      finalCinemaId = creatorCinemaId ? Number(creatorCinemaId) : finalCinemaId;
+    } else {
+      const allowedForAdmin = ["ADMIN", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
+      if (!allowedForAdmin.includes(finalRole)) {
+        return NextResponse.json(
+          { success: false, error: "Role akun tidak valid." },
+          { status: 400 }
+        );
+      }
+      if (finalRole === "ADMIN") {
+        finalCinemaId = null;
+      }
+    }
+
+    if (finalRole !== "ADMIN" && !finalCinemaId) {
+      return NextResponse.json(
+        { success: false, error: "Cabang bioskop wajib dipilih untuk akun Admin Cabang atau Kasir." },
+        { status: 400 }
+      );
+    }
+
+    const dupRes = await query(
+      "SELECT id FROM users WHERE LOWER(email) = LOWER($1) OR phone_number = $2",
+      [email.trim(), phoneNumber.trim()]
+    );
+    if (dupRes.rows.length > 0) {
+      return NextResponse.json(
+        { success: false, error: "Email atau nomor telepon sudah terdaftar." },
+        { status: 409 }
+      );
+    }
+
+    const insertRes = await query(
+      `INSERT INTO users (name, email, phone_number, password_hash, role, cinema_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
+      [name.trim(), email.trim(), phoneNumber.trim(), password.trim(), finalRole, finalCinemaId]
+    );
+
+    const createdUser = insertRes.rows[0];
+
+    await query(
+      `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+       VALUES ('users', $1, 'INSERT', '{}'::jsonb, $2::jsonb, $3)`,
+      [
+        createdUser.id,
+        JSON.stringify({
+          id: createdUser.id,
+          name: createdUser.name,
+          email: createdUser.email,
+          role: createdUser.role,
+          cinema_id: createdUser.cinema_id,
+        }),
+        operatorName,
+      ]
+    );
+
+    return NextResponse.json({ success: true, user: createdUser });
+  } catch (error) {
+    console.error("Create user error:", error);
+    return NextResponse.json(
+      { success: false, error: "Gagal menambahkan akun: " + error.message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const userId = Number(searchParams.get("id"));
+    const creatorRole = searchParams.get("creatorRole") || "";
+    const creatorCinemaId = searchParams.get("creatorCinemaId");
+    const operatorName = searchParams.get("operatorName") || "Admin";
+
+    if (!userId) {
+      return NextResponse.json({ success: false, error: "ID akun wajib diisi." }, { status: 400 });
+    }
+
+    const isCreatorAdmin = creatorRole === "ADMIN";
+    const isCreatorBranchAdmin = creatorRole === "PETUGAS_BIOSKOP" || creatorRole === "OFFICER";
+
+    if (!isCreatorAdmin && !isCreatorBranchAdmin) {
+      return NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 });
+    }
+
+    const targetRes = await query(
+      "SELECT id, name, email, role, cinema_id FROM users WHERE id = $1",
+      [userId]
+    );
+    if (targetRes.rows.length === 0) {
+      return NextResponse.json({ success: false, error: "Akun tidak ditemukan." }, { status: 404 });
+    }
+
+    const target = targetRes.rows[0];
+
+    if (isCreatorBranchAdmin) {
+      if (target.role !== "PETUGAS_OUTLET") {
+        return NextResponse.json(
+          { success: false, error: "Admin Cabang hanya dapat menghapus akun Kasir." },
+          { status: 403 }
+        );
+      }
+      if (creatorCinemaId && Number(target.cinema_id) !== Number(creatorCinemaId)) {
+        return NextResponse.json(
+          { success: false, error: "Tidak dapat menghapus kasir dari cabang lain." },
+          { status: 403 }
+        );
+      }
+    }
+
+    await query("DELETE FROM users WHERE id = $1", [userId]);
+
+    await query(
+      `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+       VALUES ('users', $1, 'DELETE', $2::jsonb, '{}'::jsonb, $3)`,
+      [userId, JSON.stringify(target), operatorName]
+    );
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Delete user error:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Akun tidak dapat dihapus karena masih terkait dengan data transaksi.",
+      },
+      { status: 400 }
+    );
+  }
+}

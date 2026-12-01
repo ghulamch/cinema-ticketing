@@ -3,6 +3,7 @@ const nextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  allowedDevOrigins: ['cinema.webly.my.id'],
   turbopack: {
     rules: {
       "*.css": {

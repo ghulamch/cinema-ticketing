@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "world": "light-architectural-cinema-editorial",
+  "tokens": {
+    "colors": {
+      "background": "#F8FAFC",
+      "card": "#FFFFFF",
+      "cardHighlight": "#FAF9F5",
+      "border": "#E2E8F0",
+      "accent": "#9F1239",
+      "accentHover": "#881337",
+      "accentLight": "#FFE4E6",
+      "foreground": "#0F172A",
+      "muted": "#475569"
+    },
+    "radii": {
+      "card": "12px",
+      "button": "8px",
+      "badge": "6px"
+    }
+  }
+}

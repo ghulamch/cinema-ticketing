@@ -1,26 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap');
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-plus-jakarta-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-family: var(--font-plus-jakarta-sans);
+  /* Cinépolos Brand Design Tokens - Retro Marigold & Obsidian Palette */
+  --background: #FAF8F5;
+  --foreground: #18181B;
+  --primary-marigold: #D97706;
+  --primary-marigold-hover: #B45309;
+  --primary-obsidian: #18181B;
+  --primary-crimson: #DC2626;
+  --primary-gold: #F59E0B;
+  --primary-gold-hover: #D97706;
+  --primary-amber: #D97706;
+  --primary-amber-hover: #B45309;
+  --border: #E4E4E7;
+
+  /* Official Gray Palette from css asli/ec18d68309a30661.css */
+  --gray-25: rgb(244, 244, 244);
+  --gray-50: rgb(232, 232, 232);
+  --gray-100: rgb(216, 216, 216);
+  --gray-200: rgb(198, 198, 198);
+  --gray-300: rgb(168, 168, 168);
+  --gray-400: rgb(141, 141, 141);
+  --gray-500: rgb(111, 111, 111);
+  --gray-600: rgb(82, 82, 82);
+  --gray-700: rgb(57, 57, 57);
+  --gray-800: rgb(38, 38, 38);
+  --gray-900: rgb(22, 22, 22);
+
+  /* Official Teal Palette from css asli/ec18d68309a30661.css */
+  --teal-25: rgb(242, 252, 251);
+  --teal-50: rgb(215, 246, 244);
+  --teal-100: rgb(174, 236, 233);
+  --teal-200: rgb(147, 230, 226);
+  --teal-300: rgb(120, 224, 219);
+  --teal-400: rgb(116, 183, 185);
+  --teal-500: rgb(89, 145, 152);
+  --teal-600: rgb(63, 109, 118);
+  --teal-700: rgb(52, 92, 101);
+  --teal-800: rgb(20, 58, 56);
+  --teal-900: rgb(13, 48, 55);
+
+  /* Official Gold Palette from css asli/ec18d68309a30661.css */
+  --gold-25: rgb(244, 242, 239);
+  --gold-50: rgb(223, 217, 208);
+  --gold-100: rgb(191, 179, 161);
+  --gold-200: rgb(170, 154, 130);
+  --gold-300: rgb(149, 129, 99);
+  --gold-400: rgb(119, 103, 79);
+  --gold-500: rgb(89, 77, 59);
+  --gold-600: rgb(60, 52, 40);
+  --gold-700: rgb(45, 39, 30);
+  --gold-800: rgb(30, 26, 20);
+  --gold-900: rgb(15, 13, 10);
+
+  /* Authentic Shadows & Blurs from css asli/9708ccdac73ad129.css */
+  --main-header-shadow-1: 0 4px 30px rgba(0, 0, 0, 0.1);
+  --login-cta-shadow-1: 0px 4px 6px -2px rgba(16, 24, 40, 0.05);
+  --login-cta-shadow-2: 0px 12px 16px -4px rgba(16, 24, 40, 0.1);
+  --main-now-playing-overlay: rgba(0, 0, 0, 0.8);
+
+  /* Typography & Timing Curve from css asli/819000458b15ad0f.css & c4cdf4110dcf3209.css */
+  --h72: 4.5rem;
+  --h48: 3rem;
+  --h36: 2.25rem;
+  --h24: 1.5rem;
+  --t20: 1.25rem;
+  --t18: 1.125rem;
+  --t16: 1rem;
+  --t14: 0.875rem;
+  --t12: 0.75rem;
+  --font-regular: 300;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --ease-21: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Classic Cinema Serif font style for the logo */
+.font-cinema {
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+/* Accessible pointer affordance and native controls per antislop R-39 */
+a,
+button,
+[role="button"],
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled {
+  cursor: not-allowed;
+}
+
+/* Visible focus outline for keyboard accessibility per R-32 */
+:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 2px;
+}
+
+/* Clean subtle scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
