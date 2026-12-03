@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -16,6 +16,21 @@ export function SiteHeader({
   const [cityOpen, setCityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const cityRef = useRef(null);
+  const profileRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (cityRef.current && !cityRef.current.contains(e.target)) {
+        setCityOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -69,7 +84,7 @@ export function SiteHeader({
           </Link>
 
           {selectedCity && (
-            <div className="relative">
+            <div ref={cityRef} className="relative">
               <button
                 type="button"
                 onClick={() => setCityOpen((prev) => !prev)}
@@ -139,7 +154,7 @@ export function SiteHeader({
           )}
 
           {currentUser ? (
-            <div className="relative pl-2 border-l border-slate-200">
+            <div ref={profileRef} className="relative pl-2 border-l border-slate-200">
               <button
                 type="button"
                 onClick={() => setProfileOpen((prev) => !prev)}
@@ -150,28 +165,38 @@ export function SiteHeader({
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden z-50">
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                      {(currentUser.fullName || "CP")
-                        .split(" ")
-                        .slice(0, 2)
-                        .map((w) => w[0])
-                        .join("")
-                        .toUpperCase()}
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden z-50">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {(currentUser.fullName || "CP")
+                          .split(" ")
+                          .slice(0, 2)
+                          .map((w) => w[0])
+                          .join("")
+                          .toUpperCase()}
+                      </div>
+                      <span className="text-xs font-bold text-slate-900 truncate">
+                        {currentUser.fullName || currentUser.phoneNumber}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {currentUser.fullName || currentUser.phoneNumber}
-                    </span>
+                    <Link
+                      href="/profil"
+                      onClick={() => setProfileOpen(false)}
+                      className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-200/60 transition shrink-0"
+                      title="Edit Profil"
+                    >
+                      <i className="fi fi-rr-settings text-sm leading-none" aria-hidden="true" />
+                    </Link>
                   </div>
 
                   <Link
-                    href="/pesanan"
+                    href="/profil"
                     onClick={() => setProfileOpen(false)}
                     className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 border-b border-slate-100"
                   >
-                    <i className="fi fi-rr-receipt text-sm text-slate-500" aria-hidden="true" />
-                    <span>Pesanan Saya</span>
+                    <i className="fi fi-rr-user text-sm text-slate-500" aria-hidden="true" />
+                    <span>Profil Saya</span>
                   </Link>
 
                   <button

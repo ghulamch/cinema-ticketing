@@ -212,6 +212,8 @@ export default function CinepolosPortal() {
   const router = useRouter();
   const carouselRef = useRef(null);
   const carouselScrollTimerRef = useRef(null);
+  const cityDropdownRef = useRef(null);
+  const profileDropdownRef = useRef(null);
   const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
   // Navigation & Location state
   const [availableCities, setAvailableCities] = useState(["JABODETABEK"]);
@@ -483,6 +485,20 @@ export default function CinepolosPortal() {
     setTrailerMovie(movie);
   };
 
+  // Close city/profile dropdowns when clicking outside
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (cityDropdownRef.current && !cityDropdownRef.current.contains(e.target)) {
+        setCityDropdownOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
   // Escape listener
   useEffect(() => {
     const onKey = (e) => {
@@ -537,7 +553,7 @@ export default function CinepolosPortal() {
             </a>
 
             {/* City Selector Pill: JABODETABEK */}
-            <div className="relative">
+            <div ref={cityDropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => setCityDropdownOpen(!cityDropdownOpen)}
@@ -613,7 +629,7 @@ export default function CinepolosPortal() {
             </button>
 
             {currentUser ? (
-              <div className="relative pl-1 border-l border-slate-200">
+              <div ref={profileDropdownRef} className="relative pl-1 border-l border-slate-200">
                 <button
                   type="button"
                   onClick={() => setProfileDropdownOpen((prev) => !prev)}
@@ -641,35 +657,29 @@ export default function CinepolosPortal() {
                           {currentUser.fullName || currentUser.phoneNumber}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileDropdownOpen(false);
-                          setProfileModalOpen(true);
-                        }}
+                      <Link
+                        href="/profil"
+                        onClick={() => setProfileDropdownOpen(false)}
                         className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-200/60 transition shrink-0"
-                        title="Profil Saya"
+                        title="Edit Profil"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                      </button>
+                      </Link>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileDropdownOpen(false);
-                        setProfileModalOpen(true);
-                      }}
+                    <Link
+                      href="/profil"
+                      onClick={() => setProfileDropdownOpen(false)}
                       className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 border-b border-slate-100 transition"
                     >
                       <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                       </svg>
                       <span>Profil Saya</span>
-                    </button>
+                    </Link>
 
                     <button
                       type="button"
@@ -1898,7 +1908,7 @@ export default function CinepolosPortal() {
 
           <button
             type="button"
-            onClick={() => (currentUser ? setProfileModalOpen(true) : router.push("/login"))}
+            onClick={() => (currentUser ? router.push("/profil") : router.push("/login"))}
             className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
           >
             <i className="fi fi-rr-circle-user text-lg leading-none" aria-hidden="true" />
