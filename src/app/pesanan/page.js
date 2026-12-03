@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { slugifyTitle } from "@/lib/slug";
+import { SiteHeader } from "@/components/SiteHeader";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -85,31 +86,7 @@ export default function MyOrdersPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col pb-24 sm:pb-12">
-      {/* Top Navbar */}
-      <header className="w-full px-4 sm:px-6 py-3.5 bg-white/80 backdrop-blur-xs border-b border-slate-200/60 sticky top-0 z-30">
-        <div className="mx-auto max-w-5xl flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold tracking-tight text-slate-900">
-            Ciné<span style={{ color: "#D97706" }}>polos</span>
-          </Link>
-
-          <div className="flex items-center gap-4 text-xs font-semibold text-slate-700">
-            <span className="text-slate-900 font-bold">Pesanan Saya</span>
-            <Link href="/" className="hover:text-slate-900">
-              Beranda
-            </Link>
-            {currentUser && (
-              <span className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-white text-[11px] font-bold">
-                {(currentUser.fullName || "CP")
-                  .split(" ")
-                  .slice(0, 2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-7 space-y-6">
         {/* Breadcrumb */}

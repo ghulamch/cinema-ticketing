@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const CITIES = [
   "JABODETABEK",
@@ -785,53 +786,11 @@ function MovieDetailContent() {
   // STEP 1: MOVIE DETAIL + BRANCH + SCHEDULE
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col">
-      {/* Top Navbar */}
-      <header className="w-full px-6 py-4 bg-white/80 backdrop-blur-xs border-b border-slate-200/60 sticky top-0 z-30">
-        <div className="mx-auto max-w-6xl flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Ciné<span style={{ color: "#D97706" }}>polos</span>
-            </Link>
-            <select
-              value={selectedCity}
-              onChange={(e) => {
-                const nextCity = e.target.value;
-                setSelectedCity(nextCity);
-                if (typeof window !== "undefined") {
-                  localStorage.setItem("cinepolos_city", nextCity);
-                }
-              }}
-              className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 focus:outline-none"
-            >
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-3 text-xs">
-            {currentUser ? (
-              <span className="font-semibold text-slate-700">
-                Halo, <strong className="text-slate-900">{currentUser.fullName}</strong>
-              </span>
-            ) : (
-              <>
-                <Link href="/login" className="font-semibold text-slate-700 hover:text-slate-900">
-                  Login
-                </Link>
-                <Link
-                  href="/register"
-                  className="rounded-full bg-[#D97706] px-4 py-1.5 font-bold text-white hover:bg-[#B45309]"
-                >
-                  Buat akun
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        selectedCity={selectedCity}
+        cities={cities}
+        onCityChange={(nextCity) => setSelectedCity(nextCity)}
+      />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-6 space-y-6">
         {/* Breadcrumb */}
