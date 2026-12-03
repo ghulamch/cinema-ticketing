@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/lib/i18n";
 
 export function SiteHeader({
   selectedCity,
@@ -12,6 +13,7 @@ export function SiteHeader({
   transparentAtTop = false,
 }) {
   const router = useRouter();
+  const { lang, setLang, t } = useLang();
   const [currentUser, setCurrentUser] = useState(null);
   const [cityOpen, setCityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -132,13 +134,22 @@ export function SiteHeader({
 
         {/* Right: Desktop Navigation */}
         <div className="hidden sm:flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setLang(lang === "id" ? "en" : "id")}
+            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition"
+            title="Switch Language (ID / EN)"
+          >
+            {lang.toUpperCase()}
+          </button>
+
           {currentUser && (
             <Link
               href="/pesanan"
               className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900"
             >
               <i className="fi fi-rr-receipt text-sm text-slate-600 leading-none" aria-hidden="true" />
-              <span>Pesanan Saya</span>
+              <span>{t.myOrders}</span>
             </Link>
           )}
 
@@ -149,7 +160,7 @@ export function SiteHeader({
               className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
             >
               <i className="fi fi-rr-badge-percent text-sm text-slate-500 leading-none" aria-hidden="true" />
-              <span>Promo</span>
+              <span>{t.promo}</span>
             </button>
           )}
 
@@ -196,7 +207,7 @@ export function SiteHeader({
                     className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 border-b border-slate-100"
                   >
                     <i className="fi fi-rr-user text-sm text-slate-500" aria-hidden="true" />
-                    <span>Profil Saya</span>
+                    <span>{t.profile}</span>
                   </Link>
 
                   <button
@@ -205,7 +216,7 @@ export function SiteHeader({
                     className="w-full px-4 py-2.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2.5"
                   >
                     <i className="fi fi-rr-sign-out-alt text-sm" aria-hidden="true" />
-                    <span>Log out</span>
+                    <span>{t.logout}</span>
                   </button>
                 </div>
               )}
@@ -213,13 +224,13 @@ export function SiteHeader({
           ) : (
             <div className="flex items-center gap-3">
               <Link href="/login" className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-2 py-1">
-                Login
+                {t.login}
               </Link>
               <Link
                 href="/register"
                 className="rounded-full bg-[#D97706] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#B45309] transition active:scale-95"
               >
-                Buat akun
+                {t.register}
               </Link>
             </div>
           )}

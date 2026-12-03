@@ -1,13 +1,101 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
 
-export default function EditProfilePage() {
+function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.name.toLowerCase().includes(q));
+  }, [options, query]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((prev) => !prev);
+          setQuery("");
+        }}
+        className="w-full rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 text-left flex items-center justify-between gap-2 hover:border-slate-300 transition"
+      >
+        <div className="min-w-0">
+          <span className="block text-[10px] font-semibold text-slate-500 mb-0.5">{label}</span>
+          <span className="block text-sm font-medium text-slate-900 truncate">{value || "-"}</span>
+        </div>
+        <span className="text-[10px] text-slate-400 shrink-0">{open ? "▲" : "▼"}</span>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 mt-1.5 rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden">
+          <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={placeholder}
+              autoFocus
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0E8A78]"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+            {filtered.length > 0 ? (
+              filtered.map((opt) => {
+                const active = opt.name === value;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.name);
+                      setOpen(false);
+                    }}
+                    className={`w-full rounded-xl px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+                      active
+                        ? "bg-emerald-50 text-[#165A48] font-bold"
+                        : "text-slate-700 hover:bg-slate-100 font-medium"
+                    }`}
+                  >
+                    <span className="truncate">{opt.name}</span>
+                    {active && <span className="text-[#165A48] text-xs">✓</span>}
+                  </button>
+                );
+              })
+            ) : (
+              <p className="py-4 text-center text-xs text-slate-400">Tidak ditemukan</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ProfileHubPage() {
   const router = useRouter();
+  const { lang, setLang, t } = useLang();
+  const [viewMode, setViewMode] = useState("hub"); // "hub" | "edit"
+  const [langModalOpen, setLangModalOpen] = useState(false);
+
   const [userId, setUserId] = useState(null);
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -96,7 +184,7 @@ export default function EditProfilePage() {
         if (data.user.city) {
           localStorage.setItem("cinepolos_city", data.user.city.toUpperCase());
         }
-        setSavedNotice("Profil berhasil diperbarui.");
+        setSavedNotice(lang === "en" ? "Profile updated." : "Profil berhasil diperbarui.");
         setEditingEmail(false);
         setEditingBirthDate(false);
       }
@@ -105,187 +193,325 @@ export default function EditProfilePage() {
     }
   };
 
+  const initials = (fullName || "CP")
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col pb-16">
       <SiteHeader selectedCity={city} onCityChange={setCity} />
 
-      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-7 space-y-5">
+      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-7 space-y-6">
+        {/* Breadcrumb */}
         <div className="text-[11px] text-slate-500">
           <Link href="/" className="hover:underline">
-            Beranda
+            {t.breadcrumbHome}
           </Link>{" "}
-          / c.polos / <strong className="text-slate-800">Edit profil</strong>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/"
-            className="w-8 h-8 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700"
-            aria-label="Kembali"
-          >
-            ←
-          </Link>
-          <h1 className="text-xl font-bold text-slate-900">Edit profil</h1>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-          {/* Nama panjang */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
-              Nama panjang
-            </label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full text-sm font-medium text-slate-900 focus:outline-none"
-              required
-            />
-          </div>
-
-          {/* Nomor telepon (readonly) */}
-          <div className="rounded-xl bg-slate-200/75 border border-slate-200 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
-              Nomor telepon
-            </label>
-            <input
-              type="text"
-              value={phoneNumber}
-              disabled
-              className="w-full bg-transparent text-sm font-medium text-slate-600 focus:outline-none"
-            />
-          </div>
-
-          {/* Email */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Email</label>
-              <input
-                type="email"
-                value={email}
-                disabled={!editingEmail}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none disabled:text-slate-700"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setEditingEmail((v) => !v)}
-              className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
-            >
-              {editingEmail ? "Selesai" : "Ubah"}
-            </button>
-          </div>
-
-          {/* Jenis kelamin */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
-            <span className="block text-[10px] font-semibold text-slate-500 mb-2">Jenis kelamin</span>
-            <div className="flex items-center gap-6">
-              {["Pria", "Wanita"].map((g) => (
-                <label key={g} className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-800">
-                  <input
-                    type="radio"
-                    name="gender"
-                    value={g}
-                    checked={gender === g}
-                    onChange={(e) => setGender(e.target.value)}
-                    className="accent-[#0E8A78]"
-                  />
-                  <span>{g}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Tanggal lahir */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
-                Tanggal lahir
-              </label>
-              <input
-                type="date"
-                value={birthDate}
-                disabled={!editingBirthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none disabled:text-slate-700"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setEditingBirthDate((v) => !v)}
-              className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
-            >
-              {editingBirthDate ? "Selesai" : "Ubah"}
-            </button>
-          </div>
-
-          {/* Alamat */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Alamat</label>
-            <input
-              type="text"
-              placeholder="Contoh: Jl. Sudirman No. 10"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full text-sm font-medium text-slate-900 focus:outline-none"
-            />
-          </div>
-
-          {/* Provinsi */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Provinsi</label>
-            <select
-              value={province}
-              onChange={(e) => {
-                const nextProv = e.target.value;
-                setProvince(nextProv);
-                const provObj = wilayahData.find((p) => p.name === nextProv);
-                if (provObj?.cities?.length > 0) {
-                  setCity(provObj.cities[0].name);
-                }
-              }}
-              className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
-            >
-              {wilayahData.map((p) => (
-                <option key={p.code} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Kota */}
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Kota / Kabupaten</label>
-            <select
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
-            >
-              {availableCitiesForProvince.map((c) => (
-                <option key={c.code} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {savedNotice && (
-            <p className="text-xs font-semibold text-emerald-700 text-center">{savedNotice}</p>
+          /{" "}
+          {viewMode === "edit" ? (
+            <>
+              <button type="button" onClick={() => setViewMode("hub")} className="hover:underline">
+                {t.myCpolos}
+              </button>{" "}
+              / <strong className="text-slate-800">{t.editProfile}</strong>
+            </>
+          ) : (
+            <strong className="text-slate-800">{t.myCpolos}</strong>
           )}
+        </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-3 text-xs font-bold text-white transition disabled:opacity-50"
-            >
-              {saving ? "Menyimpan..." : "Simpan"}
-            </button>
-          </div>
-        </form>
+        {viewMode === "hub" ? (
+          <>
+            <h1 className="text-xl font-bold text-slate-900">{t.myCpolos}</h1>
+
+            {/* User Header Row */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-12 h-12 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                    {fullName || "Pelanggan Cinépolos"}
+                  </h2>
+                  <p className="text-xs text-slate-500 tabular-nums">{phoneNumber || "-"}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setViewMode("edit")}
+                className="w-9 h-9 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700 transition"
+                title={t.editProfile}
+              >
+                <i className="fi fi-rr-pencil text-sm leading-none" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Metode Pembayaran Card */}
+            <div className="rounded-xl bg-[#E6EFF0]/80 border border-slate-200/70 px-4 py-3.5 flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-lg bg-white/80 flex items-center justify-center text-slate-700 shrink-0">
+                <i className="fi fi-rr-wallet text-base leading-none" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900">{t.paymentMethod}</p>
+                <p className="text-[11px] text-slate-500">{t.paymentSub}</p>
+              </div>
+            </div>
+
+            {/* Pengaturan */}
+            <div className="space-y-2 pb-4 border-b border-slate-200/80">
+              <h3 className="text-xs font-semibold text-slate-500">{t.settings}</h3>
+              <button
+                type="button"
+                onClick={() => setViewMode("edit")}
+                className="w-full py-2.5 flex items-center gap-3 text-left text-xs font-semibold text-slate-800 hover:text-slate-950"
+              >
+                <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
+                  <i className="fi fi-rr-key text-sm leading-none" aria-hidden="true" />
+                </span>
+                <span>{t.accountSecurity}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLangModalOpen(true)}
+                className="w-full py-2.5 flex items-center justify-between text-left text-xs font-semibold text-slate-800 hover:text-slate-950"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
+                    <i className="fi fi-rr-globe text-sm leading-none" aria-hidden="true" />
+                  </span>
+                  <span>{t.language}</span>
+                </span>
+                <span className="text-[11px] font-bold text-[#0E8A78] uppercase">
+                  {lang === "id" ? "Indonesia" : "English"}
+                </span>
+              </button>
+            </div>
+
+            {/* Lainnya */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-slate-500">{t.others}</h3>
+              {[
+                { icon: "fi-rr-document", label: t.terms },
+                { icon: "fi-rr-interrogation", label: t.helpCenter },
+                { icon: "fi-rr-info", label: t.privacyPolicy },
+                { icon: "fi-rr-phone-call", label: t.care },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="py-2 flex items-center gap-3 text-xs font-semibold text-slate-700"
+                >
+                  <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
+                    <i className={`fi ${item.icon} text-sm leading-none`} aria-hidden="true" />
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("hub")}
+                className="w-8 h-8 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700"
+                aria-label="Kembali"
+              >
+                ←
+              </button>
+              <h1 className="text-xl font-bold text-slate-900">{t.editProfile}</h1>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
+                <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                  Nama panjang
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full text-sm font-medium text-slate-900 focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div className="rounded-xl bg-slate-200/75 border border-slate-200 px-4 py-2.5">
+                <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                  Nomor telepon
+                </label>
+                <input
+                  type="text"
+                  value={phoneNumber}
+                  disabled
+                  className="w-full bg-transparent text-sm font-medium text-slate-600 focus:outline-none"
+                />
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    disabled={!editingEmail}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none disabled:text-slate-700"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingEmail((v) => !v)}
+                  className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
+                >
+                  {editingEmail ? "Selesai" : "Ubah"}
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
+                <span className="block text-[10px] font-semibold text-slate-500 mb-2">Jenis kelamin</span>
+                <div className="flex items-center gap-6">
+                  {["Pria", "Wanita"].map((g) => (
+                    <label key={g} className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-800">
+                      <input
+                        type="radio"
+                        name="gender"
+                        value={g}
+                        checked={gender === g}
+                        onChange={(e) => setGender(e.target.value)}
+                        className="accent-[#0E8A78]"
+                      />
+                      <span>{g}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    Tanggal lahir
+                  </label>
+                  <input
+                    type="date"
+                    value={birthDate}
+                    disabled={!editingBirthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none disabled:text-slate-700"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingBirthDate((v) => !v)}
+                  className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
+                >
+                  {editingBirthDate ? "Selesai" : "Ubah"}
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
+                <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Alamat</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Jl. Sudirman No. 10"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full text-sm font-medium text-slate-900 focus:outline-none"
+                />
+              </div>
+
+              {/* Custom Searchable Provinsi Dropdown */}
+              <SearchableDropdown
+                label="Provinsi"
+                value={province}
+                options={wilayahData}
+                placeholder="Cari provinsi..."
+                onChange={(nextProv) => {
+                  setProvince(nextProv);
+                  const provObj = wilayahData.find((p) => p.name === nextProv);
+                  if (provObj?.cities?.length > 0) {
+                    setCity(provObj.cities[0].name);
+                  }
+                }}
+              />
+
+              {/* Custom Searchable Kota Dropdown */}
+              <SearchableDropdown
+                label="Kota / Kabupaten"
+                value={city}
+                options={availableCitiesForProvince}
+                placeholder="Cari kota atau kabupaten..."
+                onChange={(nextCity) => setCity(nextCity)}
+              />
+
+              {savedNotice && (
+                <p className="text-xs font-semibold text-emerald-700 text-center">{savedNotice}</p>
+              )}
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-3 text-xs font-bold text-white transition disabled:opacity-50"
+                >
+                  {saving ? t.saving : t.save}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </main>
+
+      {/* Language Picker Modal */}
+      {langModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-xs rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">{t.language}</h3>
+              <button
+                type="button"
+                onClick={() => setLangModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {[
+                { id: "id", label: "Bahasa Indonesia (Default)" },
+                { id: "en", label: "English" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setLang(opt.id);
+                    setLangModalOpen(false);
+                  }}
+                  className={`w-full rounded-xl px-4 py-3 text-left font-semibold border flex items-center justify-between transition ${
+                    lang === opt.id
+                      ? "border-[#0E8A78] bg-emerald-50 text-[#165A48]"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {lang === opt.id && <span>✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
