@@ -763,16 +763,16 @@ export default function CinepolosPortal() {
                     {/* 2 Pill Buttons overlaying the bottom of the poster */}
                     <div className={`${
                       isCentered ? "flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex" : "hidden group-hover:flex group-focus-within:flex"
-                    } absolute bottom-2.5 inset-x-2.5 z-20 items-center justify-center gap-2`}>
+                    } absolute bottom-2.5 inset-x-2.5 z-20 flex-col lg:flex-row items-stretch lg:items-center justify-center gap-1.5 lg:gap-2`}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           openTrailer(movie);
                         }}
-                        className="flex-1 flex items-center justify-center gap-1.5 rounded-full border border-slate-900 bg-white px-2 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-50 transition active:scale-95 shadow-xs"
+                        className="w-full lg:w-auto lg:flex-1 min-w-0 flex items-center justify-center gap-1.5 rounded-full border border-slate-900 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-50 transition active:scale-95 shadow-xs"
                       >
-                        <svg className="h-3 w-3 fill-current text-slate-900" viewBox="0 0 24 24">
+                        <svg className="h-3 w-3 shrink-0 fill-current text-slate-900" viewBox="0 0 24 24">
                           <path d="M8 5v14l11-7z" />
                         </svg>
                         <span className="truncate">Lihat trailer</span>
@@ -784,9 +784,9 @@ export default function CinepolosPortal() {
                           e.stopPropagation();
                           openBooking(movie);
                         }}
-                        className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-black px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 transition active:scale-95 shadow-xs"
+                        className="w-full lg:w-auto lg:flex-1 min-w-0 flex items-center justify-center gap-1.5 rounded-full bg-black px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 transition active:scale-95 shadow-xs"
                       >
-                        <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <svg className="h-3.5 w-3.5 shrink-0 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                           <rect x="2" y="6" width="20" height="12" rx="2" />
                           <circle cx="2" cy="12" r="2" fill="white" />
                           <circle cx="22" cy="12" r="2" fill="white" />
