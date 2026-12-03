@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useLang } from "@/lib/i18n";
 import { slugifyTitle } from "@/lib/slug";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
@@ -211,6 +212,7 @@ const OCCUPIED_SEATS = new Set(["C4", "C5", "D5", "D6", "E4", "E5", "E6", "E7", 
 
 export default function CinepolosPortal() {
   const router = useRouter();
+  const { t } = useLang();
   const carouselRef = useRef(null);
   const carouselScrollTimerRef = useRef(null);
   const cityDropdownRef = useRef(null);
@@ -567,13 +569,13 @@ export default function CinepolosPortal() {
           <div className="relative z-10 mx-auto max-w-3xl text-center">
             {/* Tagline Plesetan Cinépolos */}
             <h1 className="text-2xl sm:text-3xl md:text-[32px] font-extrabold tracking-tight text-[#1F2937]">
-              Nonton Polos, Sensasi Seru
+              {t.heroTitle1}, {t.heroTitle2}
             </h1>
 
             {/* Exact Pill Search Input: "Cari film atau bioskop" */}
             <div className="mx-auto mt-4 max-w-[480px]">
               <label htmlFor="search-input-exact" className="sr-only">
-                Cari film atau bioskop
+                {t.searchPlaceholder}
               </label>
               <div className="relative">
                 <input
@@ -581,7 +583,7 @@ export default function CinepolosPortal() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari film atau bioskop"
+                  placeholder={t.searchPlaceholder}
                   className="w-full rounded-full border border-slate-300/80 bg-[#E9ECEF]/90 px-4 py-2.5 pl-10 text-xs sm:text-[13px] text-slate-800 shadow-xs placeholder-slate-500 focus:border-[#D97706] focus:bg-white focus:outline-none transition"
                 />
                 <svg
@@ -622,7 +624,7 @@ export default function CinepolosPortal() {
                   <i className="fi fi-rr-screen text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  Bioskop
+                  {t.cinemasLabel}
                 </span>
               </button>
 
@@ -639,7 +641,7 @@ export default function CinepolosPortal() {
                   <i className="fi fi-rr-clapperboard-play text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  Film
+                  {t.moviesLabel}
                 </span>
               </button>
 
@@ -687,7 +689,7 @@ export default function CinepolosPortal() {
                   <i className="fi fi-rr-couch text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  Sewa Studio
+                  {t.rentStudioLabel}
                 </span>
               </button>
             </div>
@@ -698,7 +700,7 @@ export default function CinepolosPortal() {
         <section id="lagi-tayang" className="mx-auto max-w-6xl px-4 pt-3 pb-14 sm:pb-16 mb-4 sm:px-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
-              Lagi tayang
+              {t.nowPlaying}
             </h2>
 
             {/* Exact Golden "See All" Pill Button with Inner Chevron */}
@@ -839,7 +841,7 @@ export default function CinepolosPortal() {
         <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
-              Bentar lagi tayang
+              {t.comingSoon}
             </h2>
 
             {/* Warm Amber Outline Pill Button: "Lihat semua >" */}
@@ -848,7 +850,7 @@ export default function CinepolosPortal() {
               onClick={() => alert("Daftar film yang akan segera tayang di Cinépolos.")}
               className="rounded-full border border-amber-200 bg-amber-50/80 px-3.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition"
             >
-              Lihat semua ›
+              {t.viewAll} ›
             </button>
           </div>
 
@@ -939,7 +941,7 @@ export default function CinepolosPortal() {
               Ciné<span style={{ color: "#D97706" }}>polos</span>
             </span>
             <span className="text-slate-300">•</span>
-            <span className="text-[11px] text-slate-500">Nonton Polos Tanpa Modus</span>
+            <span className="text-[11px] text-slate-500">{t.footerTagline}</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">

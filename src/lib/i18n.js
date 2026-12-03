@@ -42,6 +42,12 @@ export const DICT = {
     movieSuggestion: "Rekomendasi Film",
     selectSeats: "Pilih kursi kamu",
     seatsNeeded: "Berapa kursi yang dibutuhkan?",
+    heroTitle1: "Nonton Polos,",
+    heroTitle2: "Sensasi Seru",
+    cinemasLabel: "Bioskop",
+    moviesLabel: "Film",
+    rentStudioLabel: "Sewa Studio",
+    footerTagline: "Nonton Polos Tanpa Modus",
     continueBtn: "Lanjut",
   },
   en: {
@@ -83,6 +89,12 @@ export const DICT = {
     movieSuggestion: "Movie Suggestion",
     selectSeats: "Select your seats",
     seatsNeeded: "How many seats needed?",
+    heroTitle1: "Pure Cinema,",
+    heroTitle2: "Real Thrills",
+    cinemasLabel: "Cinemas",
+    moviesLabel: "Movies",
+    rentStudioLabel: "Rent Studio",
+    footerTagline: "Pure Cinema Experience",
     continueBtn: "Continue",
   },
 };
@@ -96,15 +108,15 @@ export function useLang() {
     if (path === "/en" || path.startsWith("/en/")) {
       setLangState("en");
       localStorage.setItem("cinepolos_lang", "en");
-      return;
-    }
-    if (path === "/id" || path.startsWith("/id/")) {
+      document.cookie = "cinepolos_lang=en; path=/; max-age=31536000";
+    } else if (path === "/id" || path.startsWith("/id/")) {
       setLangState("id");
       localStorage.setItem("cinepolos_lang", "id");
-      return;
+      document.cookie = "cinepolos_lang=id; path=/; max-age=31536000";
+    } else {
+      const saved = localStorage.getItem("cinepolos_lang");
+      if (saved === "en" || saved === "id") setLangState(saved);
     }
-    const saved = localStorage.getItem("cinepolos_lang");
-    if (saved === "en" || saved === "id") setLangState(saved);
 
     const onSync = () => {
       const next = localStorage.getItem("cinepolos_lang");
