@@ -202,7 +202,7 @@ export default function ProfileHubPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col pb-16">
-      <SiteHeader selectedCity={city} onCityChange={setCity} />
+      <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-7 space-y-6">
         {/* Breadcrumb */}

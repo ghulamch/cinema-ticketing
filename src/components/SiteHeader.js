@@ -13,7 +13,7 @@ export function SiteHeader({
   transparentAtTop = false,
 }) {
   const router = useRouter();
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang, localePath, t } = useLang();
   const [currentUser, setCurrentUser] = useState(null);
   const [cityOpen, setCityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -79,7 +79,7 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Left: Cinépolos Logo + City Selector Pill */}
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
-          <Link href="/" className="flex items-baseline gap-1" aria-label="Cinépolos Beranda">
+          <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label="Cinépolos Beranda">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               Ciné<span style={{ color: "#D97706" }}>polos</span>
             </span>
@@ -134,30 +134,9 @@ export function SiteHeader({
 
         {/* Right: Desktop Navigation */}
         <div className="hidden sm:flex items-center gap-4">
-          <div className="inline-flex items-center rounded-full border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setLang("id")}
-              className={`px-2 py-0.5 rounded-full transition ${
-                lang === "id" ? "bg-[#18181B] text-white" : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              ID
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang("en")}
-              className={`px-2 py-0.5 rounded-full transition ${
-                lang === "en" ? "bg-[#18181B] text-white" : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              EN
-            </button>
-          </div>
-
           {currentUser && (
             <Link
-              href="/pesanan"
+              href={localePath("/pesanan")}
               className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900"
             >
               <i className="fi fi-rr-receipt text-sm text-slate-600 leading-none" aria-hidden="true" />
@@ -204,7 +183,7 @@ export function SiteHeader({
                       </span>
                     </div>
                     <Link
-                      href="/profil"
+                      href={localePath("/profil")}
                       onClick={() => setProfileOpen(false)}
                       className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-200/60 transition shrink-0"
                       title="Edit Profil"
@@ -214,7 +193,7 @@ export function SiteHeader({
                   </div>
 
                   <Link
-                    href="/profil"
+                    href={localePath("/profil")}
                     onClick={() => setProfileOpen(false)}
                     className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 border-b border-slate-100"
                   >
@@ -235,11 +214,11 @@ export function SiteHeader({
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <Link href="/login" className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-2 py-1">
+              <Link href={localePath("/login")} className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-2 py-1">
                 {t.login}
               </Link>
               <Link
-                href="/register"
+                href={localePath("/register")}
                 className="rounded-full bg-[#D97706] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#B45309] transition active:scale-95"
               >
                 {t.register}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export function middleware(request) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (
     pathname.startsWith("/admin") ||
@@ -23,7 +23,13 @@ export function middleware(request) {
     return response;
   }
 
-  return NextResponse.next();
+  // Default redirect to /id (or saved cookie locale)
+  const savedCookie = request.cookies.get("cinepolos_lang")?.value;
+  const defaultLocale = savedCookie === "en" ? "en" : "id";
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
+  redirectUrl.search = search;
+  return NextResponse.redirect(redirectUrl);
 }
 
 export const config = {

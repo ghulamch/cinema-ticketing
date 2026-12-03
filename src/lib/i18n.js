@@ -123,6 +123,7 @@ export function useLang() {
     setLangState(val);
     if (typeof window !== "undefined") {
       localStorage.setItem("cinepolos_lang", val);
+      document.cookie = `cinepolos_lang=${val}; path=/; max-age=31536000`;
       window.dispatchEvent(new Event("cinepolos_lang_change"));
       const curPath = window.location.pathname.replace(/^\/(id|en)(?=\/|$)/, "") || "/";
       const search = window.location.search || "";
@@ -131,5 +132,10 @@ export function useLang() {
     }
   };
 
-  return { lang, setLang, t: DICT[lang] || DICT.id };
+  const localePath = (path) => {
+    const clean = path === "/" ? "" : path;
+    return `/${lang}${clean}`;
+  };
+
+  return { lang, setLang, localePath, t: DICT[lang] || DICT.id };
 }
