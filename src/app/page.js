@@ -299,7 +299,10 @@ export default function CinepolosPortal() {
               setAvailableCities(res.data.cities);
               setSelectedCity((prev) => {
                 if (res.data.cities.includes(prev)) return prev;
-                const fallback = res.data.cities[0];
+                const matchedDomicile = res.data.cities.find((c) =>
+                  prev.toUpperCase().includes(c.toUpperCase())
+                );
+                const fallback = matchedDomicile || res.data.cities[0];
                 if (typeof window !== "undefined") {
                   localStorage.setItem("cinepolos_city", fallback);
                 }

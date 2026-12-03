@@ -1,32 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
-
-const DEFAULT_PROVINCES = [
-  "DKI JAKARTA",
-  "JAWA BARAT",
-  "JAWA TENGAH",
-  "DI YOGYAKARTA",
-  "JAWA TIMUR",
-  "BALI",
-  "SUMATERA UTARA",
-  "SULAWESI SELATAN",
-];
-
-const DEFAULT_CITIES = [
-  "JABODETABEK",
-  "BANDUNG",
-  "SEMARANG",
-  "YOGYAKARTA",
-  "SURABAYA",
-  "KABUPATEN SIDOARJO",
-  "BALI",
-  "MEDAN",
-  "MAKASSAR",
-];
+import wilayahData from "@/data/wilayah.json";
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -39,10 +17,15 @@ export default function EditProfilePage() {
   const [birthDate, setBirthDate] = useState("");
   const [editingBirthDate, setEditingBirthDate] = useState(false);
   const [address, setAddress] = useState("");
-  const [province, setProvince] = useState("JAWA TIMUR");
-  const [city, setCity] = useState("JABODETABEK");
+  const [province, setProvince] = useState(wilayahData[0]?.name || "JAWA TIMUR");
+  const [city, setCity] = useState(wilayahData[0]?.cities?.[0]?.name || "KABUPATEN SIDOARJO");
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
+
+  const availableCitiesForProvince = useMemo(() => {
+    const found = wilayahData.find((p) => p.name === province);
+    return found ? found.cities : [];
+  }, [province]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -254,12 +237,19 @@ export default function EditProfilePage() {
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Provinsi</label>
             <select
               value={province}
-              onChange={(e) => setProvince(e.target.value)}
+              onChange={(e) => {
+                const nextProv = e.target.value;
+                setProvince(nextProv);
+                const provObj = wilayahData.find((p) => p.name === nextProv);
+                if (provObj?.cities?.length > 0) {
+                  setCity(provObj.cities[0].name);
+                }
+              }}
               className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
             >
-              {DEFAULT_PROVINCES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {wilayahData.map((p) => (
+                <option key={p.code} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>
@@ -267,15 +257,15 @@ export default function EditProfilePage() {
 
           {/* Kota */}
           <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Kota</label>
+            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Kota / Kabupaten</label>
             <select
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
             >
-              {DEFAULT_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+              {availableCitiesForProvince.map((c) => (
+                <option key={c.code} value={c.name}>
+                  {c.name}
                 </option>
               ))}
             </select>

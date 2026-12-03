@@ -36,7 +36,7 @@ export async function POST(request) {
     await query("UPDATE email_otps SET used = TRUE WHERE id = $1", [otpRes.rows[0].id]);
 
     const userRes = await query(
-      "SELECT id, name, phone_number, email, role, cinema_id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      "SELECT id, name, phone_number, email, role, cinema_id, city FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
       [email]
     );
 
@@ -55,6 +55,7 @@ export async function POST(request) {
         email: user.email,
         role: user.role,
         cinemaId: user.cinema_id || null,
+        city: user.city || null,
       },
     });
   } catch (error) {
