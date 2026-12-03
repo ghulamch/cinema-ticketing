@@ -518,7 +518,7 @@ export default function CinepolosPortal() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#F8FAFC] text-slate-800">
+    <div className="relative min-h-screen bg-[#F1F5F9] text-slate-800">
       {/* 1. Header Bar: Fixed at top, seamless transparent at top, solid white with blur & shadow on scroll */}
       <header
         className={`fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300 ${
@@ -714,10 +714,10 @@ export default function CinepolosPortal() {
               className="absolute inset-0 bg-cover bg-center opacity-65"
               style={{ backgroundImage: "url('/cinema-seats-bg.jpg')" }}
             />
-            {/* Soft vertical fade from transparent to light page background at the bottom */}
-            <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/45 to-[#F8FAFC]" />
+            {/* Soft vertical fade from transparent to light gray page background at the bottom */}
+            <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/45 to-[#F1F5F9]" />
             {/* Gentle horizontal edge vignette */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#F8FAFC]/55 via-transparent to-[#F8FAFC]/55" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#F1F5F9]/55 via-transparent to-[#F1F5F9]/55" />
           </div>
 
           {/* Hero Content on top: Tagline, Search Input & 4 Squircle Icons */}
@@ -870,24 +870,7 @@ export default function CinepolosPortal() {
           </div>
 
           {/* Horizontal Swipeable Movie Carousel */}
-          <div className="relative group/carousel">
-            <button
-              type="button"
-              onClick={() => carouselRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
-              aria-label="Geser kiri"
-              className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full bg-white/95 border border-slate-200 shadow-md items-center justify-center text-slate-800 hover:bg-slate-50 opacity-0 group-hover/carousel:opacity-100 transition"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={() => carouselRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
-              aria-label="Geser kanan"
-              className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full bg-white/95 border border-slate-200 shadow-md items-center justify-center text-slate-800 hover:bg-slate-50 opacity-0 group-hover/carousel:opacity-100 transition"
-            >
-              ›
-            </button>
-
+          <div className="relative">
             <div
               ref={carouselRef}
               onScroll={handleCarouselScroll}

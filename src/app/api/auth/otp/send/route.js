@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 
@@ -18,7 +19,40 @@ async function ensureOtpTable() {
 }
 
 async function sendOtpEmail(toEmail, code, userName) {
-  // Support Resend HTTP API if RESEND_API_KEY is configured
+  const html = `
+    <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; max-width: 440px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
+      <h2 style="margin: 0 0 8px; color: #0f172a; font-size: 18px;">Verifikasi Akun Ciné<span style="color: #d97706;">polos</span></h2>
+      <p style="margin: 0 0 16px; color: #475569; font-size: 14px;">Halo ${userName || "Pelanggan"}, gunakan kode OTP berikut untuk masuk ke akun Anda:</p>
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 16px; text-align: center; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #0f172a;">
+        ${code}
+      </div>
+      <p style="margin: 16px 0 0; color: #64748b; font-size: 12px;">Kode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.</p>
+    </div>
+  `;
+
+  // 1. Primary: SMTP via Nodemailer
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const port = Number(process.env.SMTP_PORT || 587);
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: process.env.SMTP_SECURE === "true" || port === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL || `"Cinépolos" <${process.env.SMTP_USER}>`,
+      to: toEmail,
+      subject: `Kode Verifikasi Cinépolos: ${code}`,
+      html,
+    });
+    return { deliveredVia: "smtp" };
+  }
+
+  // 2. Optional: Resend HTTP API
   if (process.env.RESEND_API_KEY) {
     try {
       await fetch("https://api.resend.com/emails", {
@@ -31,7 +65,7 @@ async function sendOtpEmail(toEmail, code, userName) {
           from: process.env.OTP_FROM_EMAIL || "Cinépolos <no-reply@cinepolos.id>",
           to: [toEmail],
           subject: `Kode Verifikasi Cinépolos: ${code}`,
-          html: `<p>Halo ${userName || "Pelanggan"},</p><p>Kode OTP verifikasi akun Cinépolos Anda adalah: <strong style="font-size:20px;letter-spacing:4px;">${code}</strong></p><p>Kode berlaku selama 5 menit.</p>`,
+          html,
         }),
       });
       return { deliveredVia: "resend" };
