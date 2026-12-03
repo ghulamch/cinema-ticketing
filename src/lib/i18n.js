@@ -92,6 +92,17 @@ export function useLang() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const path = window.location.pathname;
+    if (path === "/en" || path.startsWith("/en/")) {
+      setLangState("en");
+      localStorage.setItem("cinepolos_lang", "en");
+      return;
+    }
+    if (path === "/id" || path.startsWith("/id/")) {
+      setLangState("id");
+      localStorage.setItem("cinepolos_lang", "id");
+      return;
+    }
     const saved = localStorage.getItem("cinepolos_lang");
     if (saved === "en" || saved === "id") setLangState(saved);
 
@@ -113,6 +124,10 @@ export function useLang() {
     if (typeof window !== "undefined") {
       localStorage.setItem("cinepolos_lang", val);
       window.dispatchEvent(new Event("cinepolos_lang_change"));
+      const curPath = window.location.pathname.replace(/^\/(id|en)(?=\/|$)/, "") || "/";
+      const search = window.location.search || "";
+      const target = `/${val}${curPath === "/" ? "" : curPath}${search}`;
+      window.history.replaceState(null, "", target);
     }
   };
 

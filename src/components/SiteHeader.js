@@ -134,14 +134,26 @@ export function SiteHeader({
 
         {/* Right: Desktop Navigation */}
         <div className="hidden sm:flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setLang(lang === "id" ? "en" : "id")}
-            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition"
-            title="Switch Language (ID / EN)"
-          >
-            {lang.toUpperCase()}
-          </button>
+          <div className="inline-flex items-center rounded-full border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setLang("id")}
+              className={`px-2 py-0.5 rounded-full transition ${
+                lang === "id" ? "bg-[#18181B] text-white" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              ID
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              className={`px-2 py-0.5 rounded-full transition ${
+                lang === "en" ? "bg-[#18181B] text-white" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              EN
+            </button>
+          </div>
 
           {currentUser && (
             <Link
