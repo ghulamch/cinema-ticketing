@@ -183,7 +183,9 @@ function MovieDetailContent() {
   }, [todayStr, isAdvanceMovie, schedules, movie?.release_date_str]);
 
   const cities = useMemo(() => {
-    const set = new Set([...CITIES, ...cinemas.map((c) => c.city).filter(Boolean)]);
+    const set = new Set(
+      cinemas.map((c) => (c.city || "").trim().toUpperCase()).filter(Boolean)
+    );
     return Array.from(set);
   }, [cinemas]);
 
@@ -852,7 +854,7 @@ function MovieDetailContent() {
           <div className="space-y-2">
             <span className="text-xs font-semibold text-[#165A48] block">
               {isAdvanceMovie
-                ? `Advance Ticket Sale • Rilis ${movie.release_date_str || "Segera"}`
+                ? `Bentar Lagi Tayang • Rilis ${movie.release_date_str || "Segera"}`
                 : "Sedang Tayang Hari Ini"}
             </span>
             <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
@@ -914,6 +916,15 @@ function MovieDetailContent() {
             <h3 className="font-bold text-sm text-slate-900">Sinopsis</h3>
             <p className="leading-relaxed">
               {movie.synopsis || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat."}
+            </p>
+          </div>
+        ) : isAdvanceMovie ? (
+          <div className="rounded-2xl bg-white border border-amber-200 p-6 text-center space-y-2">
+            <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+              Bentar Lagi Tayang
+            </span>
+            <p className="text-xs text-slate-600">
+              Film ini akan segera tayang di bioskop Cinépolos. Pemesanan tiket belum dibuka.
             </p>
           </div>
         ) : (

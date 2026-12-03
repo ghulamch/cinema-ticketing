@@ -11,13 +11,16 @@ export async function GET() {
       // Continue if already set up
     }
 
-    const moviesRes = await query("SELECT * FROM movies ORDER BY id ASC");
-    const schedulesRes = await query(`
-      SELECT s.id, s.movie_id, s.start_time, s.base_price, COALESCE(st.name, 'Studio Polos') as studio_name, st.studio_type
-      FROM schedules s
-      LEFT JOIN studios st ON s.studio_id = st.id
-      ORDER BY s.start_time ASC
-    `);
+    const [moviesRes, schedulesRes, citiesRes] = await Promise.all([
+      query("SELECT * FROM movies ORDER BY id ASC"),
+      query(`
+        SELECT s.id, s.movie_id, s.start_time, s.base_price, COALESCE(st.name, 'Studio Polos') as studio_name, st.studio_type
+        FROM schedules s
+        LEFT JOIN studios st ON s.studio_id = st.id
+        ORDER BY s.start_time ASC
+      `),
+      query("SELECT DISTINCT UPPER(TRIM(city)) AS city FROM cinemas WHERE city IS NOT NULL AND TRIM(city) <> '' ORDER BY city ASC"),
+    ]);
 
     const showtimesByMovie = {};
     for (const st of schedulesRes.rows) {
@@ -73,6 +76,7 @@ export async function GET() {
       data: {
         nowPlaying,
         advanceSales,
+        cities: citiesRes.rows.map((r) => r.city),
       },
     });
   } catch (error) {

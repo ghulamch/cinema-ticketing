@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -210,7 +210,11 @@ const OCCUPIED_SEATS = new Set(["C4", "C5", "D5", "D6", "E4", "E5", "E6", "E7", 
 
 export default function CinepolosPortal() {
   const router = useRouter();
+  const carouselRef = useRef(null);
+  const carouselScrollTimerRef = useRef(null);
+  const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
   // Navigation & Location state
+  const [availableCities, setAvailableCities] = useState(["JABODETABEK"]);
   const [selectedCity, setSelectedCity] = useState("JABODETABEK");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -289,6 +293,17 @@ export default function CinepolosPortal() {
           if (res.success && res.data) {
             setNowPlayingMovies(res.data.nowPlaying || []);
             setAdvanceMovies(res.data.advanceSales || []);
+            if (Array.isArray(res.data.cities) && res.data.cities.length > 0) {
+              setAvailableCities(res.data.cities);
+              setSelectedCity((prev) => {
+                if (res.data.cities.includes(prev)) return prev;
+                const fallback = res.data.cities[0];
+                if (typeof window !== "undefined") {
+                  localStorage.setItem("cinepolos_city", fallback);
+                }
+                return fallback;
+              });
+            }
           }
         })
         .catch(() => {})
@@ -299,6 +314,63 @@ export default function CinepolosPortal() {
     window.addEventListener("focus", loadMovies);
     return () => window.removeEventListener("focus", loadMovies);
   }, []);
+
+  // Infinite loop array (3x copies when > 1 movie)
+  const carouselMovies = useMemo(() => {
+    if (displayedMovies.length <= 1) return displayedMovies;
+    return [...displayedMovies, ...displayedMovies, ...displayedMovies];
+  }, [displayedMovies]);
+
+  // Position carousel at middle copy on load so user can swipe left/right infinitely
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el || displayedMovies.length <= 1) {
+      setActiveCarouselIdx(0);
+      return;
+    }
+    const baseLen = displayedMovies.length;
+    setActiveCarouselIdx(baseLen);
+    requestAnimationFrame(() => {
+      const targetChild = el.children[baseLen];
+      if (targetChild) {
+        const centerOffset = targetChild.offsetLeft - (el.clientWidth - targetChild.clientWidth) / 2;
+        el.scrollTo({ left: Math.max(0, centerOffset), behavior: "instant" });
+      }
+    });
+  }, [displayedMovies.length]);
+
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || carouselMovies.length === 0) return;
+    const center = el.scrollLeft + el.clientWidth / 2;
+    let closestIdx = 0;
+    let minDist = Infinity;
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i];
+      const childCenter = child.offsetLeft + child.clientWidth / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    }
+    setActiveCarouselIdx(closestIdx);
+
+    if (displayedMovies.length <= 1) return;
+    if (carouselScrollTimerRef.current) clearTimeout(carouselScrollTimerRef.current);
+    carouselScrollTimerRef.current = setTimeout(() => {
+      const baseLen = displayedMovies.length;
+      if (closestIdx < baseLen || closestIdx >= baseLen * 2) {
+        const normalizedIdx = baseLen + (closestIdx % baseLen);
+        const targetChild = el.children[normalizedIdx];
+        if (targetChild) {
+          const centerOffset = targetChild.offsetLeft - (el.clientWidth - targetChild.clientWidth) / 2;
+          el.scrollTo({ left: Math.max(0, centerOffset), behavior: "instant" });
+          setActiveCarouselIdx(normalizedIdx);
+        }
+      }
+    }, 140);
+  };
 
   // Seat toggle (blocked if not logged in)
   const toggleSeat = (code) => {
@@ -343,25 +415,13 @@ export default function CinepolosPortal() {
     setMyOrdersModalOpen(false);
   };
 
-  const openMyOrders = async () => {
-    if (!currentUser) return;
-    setMyOrdersModalOpen(true);
-    setProfileDropdownOpen(false);
-    setMyOrdersLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (currentUser.id) params.set("userId", String(currentUser.id));
-      if (currentUser.phoneNumber) params.set("phoneNumber", String(currentUser.phoneNumber));
-      const res = await fetch(`/api/bookings?${params.toString()}`);
-      const data = await res.json();
-      if (data.success) {
-        setMyOrders(data.bookings || []);
-      }
-    } catch {
-      setMyOrders([]);
-    } finally {
-      setMyOrdersLoading(false);
+  const openMyOrders = () => {
+    if (!currentUser) {
+      router.push("/login");
+      return;
     }
+    setProfileDropdownOpen(false);
+    router.push("/pesanan");
   };
 
   // m.food quantity
@@ -468,8 +528,8 @@ export default function CinepolosPortal() {
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6">
-          {/* Left: Cinépolos Logo + Location Pill */}
-          <div className="flex items-center gap-3">
+          {/* Left: Cinépolos Logo + Location Pill (full-width space-between on mobile) */}
+          <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
             <a href="#" className="flex items-baseline gap-1" aria-label="Cinépolos Beranda">
               <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
@@ -500,8 +560,8 @@ export default function CinepolosPortal() {
               </button>
 
               {cityDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50">
-                  {CITIES.map((c) => (
+                <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50">
+                  {availableCities.map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -524,8 +584,8 @@ export default function CinepolosPortal() {
             </div>
           </div>
 
-          {/* Right: Logged-in (Pesanan Saya, Promo, Profile) OR Guest (Promo, Login, Buat akun) */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Right: Desktop only (mobile uses Bottom Nav) */}
+          <div className="hidden sm:flex items-center gap-3 sm:gap-4">
             {currentUser && (
               <button
                 type="button"
@@ -716,27 +776,7 @@ export default function CinepolosPortal() {
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  {/* Amber/Gold Curved Projection Screen */}
-                  <svg className="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none">
-                    <path
-                      d="M5 10C13 12 23 12 31 10C30 17 30 20 31 26C23 24 13 24 5 26C6 20 6 17 5 10Z"
-                      fill="url(#goldScreenGrad)"
-                      stroke="#D97706"
-                      strokeWidth="1.2"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M7.5 12C14 13.5 22 13.5 28.5 12C28 17 28 19 28.5 24C22 22.5 14 22.5 7.5 24C8 19 8 17 7.5 12Z"
-                      fill="#FEF08A"
-                      opacity="0.85"
-                    />
-                    <defs>
-                      <linearGradient id="goldScreenGrad" x1="18" y1="10" x2="18" y2="26" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#F59E0B" />
-                        <stop offset="1" stopColor="#D97706" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
+                  <i className="fi fi-rr-screen text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
                   Bioskop
@@ -753,15 +793,7 @@ export default function CinepolosPortal() {
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  {/* Obsidian & Gold Clapperboard */}
-                  <svg className="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none">
-                    <path d="M6 9H30V13.5H6V9Z" fill="#18181B" rx="1" />
-                    <path d="M11 9L8.5 13.5M18 9L15.5 13.5M25 9L22.5 13.5" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
-                    <rect x="6" y="14.5" width="24" height="12.5" rx="2" fill="#27272A" stroke="#18181B" strokeWidth="1" />
-                    <line x1="9.5" y1="18.5" x2="19.5" y2="18.5" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round" />
-                    <line x1="9.5" y1="22" x2="16.5" y2="22" stroke="#A1A1AA" strokeWidth="1.5" strokeLinecap="round" />
-                    <circle cx="25.5" cy="20.5" r="2.5" fill="#D97706" />
-                  </svg>
+                  <i className="fi fi-rr-clapperboard-play text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
                   Film
@@ -785,17 +817,7 @@ export default function CinepolosPortal() {
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  {/* Butter Caramel Popcorn Bucket */}
-                  <svg className="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none">
-                    <circle cx="12" cy="10" r="3.5" fill="#FDE047" stroke="#EAB308" strokeWidth="0.8" />
-                    <circle cx="18" cy="8.5" r="4" fill="#FEF08A" stroke="#EAB308" strokeWidth="0.8" />
-                    <circle cx="24" cy="10" r="3.5" fill="#FDE047" stroke="#EAB308" strokeWidth="0.8" />
-                    <circle cx="15" cy="11.5" r="3" fill="#FEF9C3" />
-                    <circle cx="21" cy="11.5" r="3" fill="#FEF9C3" />
-                    <path d="M8 13L10.8 28H25.2L28 13H8Z" fill="#D97706" stroke="#B45309" strokeWidth="1" />
-                    <path d="M12.5 13L13.8 28H16L15 13H12.5Z" fill="#FEF3C7" />
-                    <path d="M20 13L19.2 28H21.4L22.8 13H20Z" fill="#FEF3C7" />
-                  </svg>
+                  <i className="fi fi-rr-popcorn text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
                   c.snack
@@ -819,15 +841,7 @@ export default function CinepolosPortal() {
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  {/* Luxury Red Velvet Cinema Armchair / Recliner */}
-                  <svg className="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none">
-                    <rect x="10" y="6.5" width="16" height="14" rx="3.5" fill="#DC2626" />
-                    <rect x="12" y="8.5" width="12" height="4.5" rx="2" fill="#F87171" opacity="0.85" />
-                    <rect x="8.5" y="18" width="19" height="7" rx="2.5" fill="#B91C1C" />
-                    <rect x="5.5" y="14.5" width="4.5" height="10.5" rx="2.2" fill="#991B1B" />
-                    <rect x="26" y="14.5" width="4.5" height="10.5" rx="2.2" fill="#991B1B" />
-                    <path d="M11 25L9.5 29.5H26.5L25 25H11Z" fill="#450A0A" />
-                  </svg>
+                  <i className="fi fi-rr-couch text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
                   Sewa Studio
@@ -855,12 +869,45 @@ export default function CinepolosPortal() {
             </button>
           </div>
 
-          {/* 4-Column Movie Poster Grid: EXACT MATCH TO SCREENSHOT (UPWARD HOVER EXPANSION PER m.21cineplex) */}
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-4">
-            {displayedMovies.map((movie) => (
-              <div key={movie.id} className="relative aspect-[2/3] w-full">
-                {/* Floating Popout Card on Hover: Shifts UPWARDS (-translate-y-8) so it never overlaps the section below */}
-                <div className="group absolute inset-x-0 top-0 z-10 hover:z-30 focus-within:z-30 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-2xl focus-within:shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] hover:-translate-y-8 sm:hover:-translate-y-10 hover:scale-[1.03] flex flex-col">
+          {/* Horizontal Swipeable Movie Carousel */}
+          <div className="relative group/carousel">
+            <button
+              type="button"
+              onClick={() => carouselRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
+              aria-label="Geser kiri"
+              className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full bg-white/95 border border-slate-200 shadow-md items-center justify-center text-slate-800 hover:bg-slate-50 opacity-0 group-hover/carousel:opacity-100 transition"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => carouselRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
+              aria-label="Geser kanan"
+              className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full bg-white/95 border border-slate-200 shadow-md items-center justify-center text-slate-800 hover:bg-slate-50 opacity-0 group-hover/carousel:opacity-100 transition"
+            >
+              ›
+            </button>
+
+            <div
+              ref={carouselRef}
+              onScroll={handleCarouselScroll}
+              className="flex gap-3 sm:gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pt-12 -mt-12 pb-24 -mb-8 px-[10%] sm:px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {carouselMovies.map((movie, idx) => {
+                const isCentered = idx === activeCarouselIdx;
+                return (
+                <div
+                  key={`${movie.id}-${idx}`}
+                  className={`relative aspect-[2/3] w-[80%] sm:w-[23.5%] shrink-0 snap-center sm:snap-start transition-all duration-300 ${
+                    isCentered
+                      ? "scale-[1.03] z-30 sm:scale-100 sm:z-10"
+                      : "scale-90 opacity-80 sm:scale-100 sm:opacity-100"
+                  }`}
+                >
+                {/* Floating Popout Card on Hover (Desktop) or Centered (Mobile) */}
+                <div className={`group absolute inset-x-0 top-0 z-10 hover:z-30 focus-within:z-30 rounded-2xl bg-white border border-slate-200/90 transition-all duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] sm:hover:-translate-y-10 sm:hover:scale-[1.03] flex flex-col ${
+                  isCentered ? "shadow-2xl sm:shadow-xs sm:hover:shadow-2xl" : "shadow-xs hover:shadow-2xl"
+                }`}>
                   {/* Full-bleed 2:3 Movie Poster */}
                   <div
                     onClick={() => openBooking(movie)}
@@ -880,11 +927,15 @@ export default function CinepolosPortal() {
                       {movie.rank}
                     </div>
 
-                    {/* White gradient fade over bottom portion of poster on hover */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white via-white/85 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 z-10" />
+                    {/* White gradient fade over bottom portion of poster */}
+                    <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white via-white/85 to-transparent transition-opacity duration-300 z-10 ${
+                      isCentered ? "opacity-100 sm:opacity-0 sm:group-hover:opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    }`} />
 
-                    {/* 2 Pill Buttons overlaying the bottom of the poster on hover per reference screenshot */}
-                    <div className="hidden group-hover:flex group-focus-within:flex absolute bottom-2.5 inset-x-2.5 z-20 items-center justify-center gap-2">
+                    {/* 2 Pill Buttons overlaying the bottom of the poster */}
+                    <div className={`${
+                      isCentered ? "flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex" : "hidden group-hover:flex group-focus-within:flex"
+                    } absolute bottom-2.5 inset-x-2.5 z-20 items-center justify-center gap-2`}>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -918,8 +969,10 @@ export default function CinepolosPortal() {
                     </div>
                   </div>
 
-                  {/* Compact Hover Info Drawer matching user's reference screenshot */}
-                  <div className="hidden group-hover:flex group-focus-within:flex flex-col items-center bg-white px-3 pt-2 pb-2.5 text-center rounded-b-2xl shadow-xl transition-all duration-300 z-20">
+                  {/* Compact Info Drawer */}
+                  <div className={`${
+                    isCentered ? "flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex" : "hidden group-hover:flex group-focus-within:flex"
+                  } flex-col items-center bg-white px-3 pt-2.5 pb-3 text-center rounded-b-2xl transition-all duration-300 z-20`}>
                     {/* Format & Classification Tags: 2D, Rating Triangle, Duration */}
                     <div className="flex items-center justify-center gap-1.5 text-[10px]">
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
@@ -950,33 +1003,35 @@ export default function CinepolosPortal() {
                   </div>
                 </div>
               </div>
-            ))}
+                );
+              })}
+            </div>
           </div>
         </section>
 
-        {/* 5. SECTION: "Advance ticket sales" (EXACT MATCH TO REFERENCE SCREENSHOT) */}
+        {/* 5. SECTION: "Bentar lagi tayang" */}
         <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
-              Advance ticket sales
+              Bentar lagi tayang
             </h2>
 
             {/* Warm Amber Outline Pill Button: "Lihat semua >" */}
             <button
               type="button"
-              onClick={() => alert("Daftar film pre-sale tiket di Cinépolos.")}
+              onClick={() => alert("Daftar film yang akan segera tayang di Cinépolos.")}
               className="rounded-full border border-amber-200 bg-amber-50/80 px-3.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition"
             >
               Lihat semua ›
             </button>
           </div>
 
-          {/* Advance ticket sales 6-column grid matching uploaded_media_1795424920988.png */}
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+          {/* Advance ticket sales horizontal carousel */}
+          <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {advanceMovies.map((adv) => (
               <div
                 key={adv.id}
-                className="group flex flex-col cursor-pointer transition-all duration-300"
+                className="group flex flex-col cursor-pointer transition-all duration-300 shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start"
               >
                 {/* 2:3 Vertical Movie Poster Card with Gold Ribbon & Hover Buttons */}
                 <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/90 shadow-xs group-hover:shadow-xl transition-all duration-300">
@@ -988,10 +1043,10 @@ export default function CinepolosPortal() {
                     className="object-cover group-hover:scale-105 transition duration-500"
                   />
 
-                  {/* Top-Left Signature Warm Amber Gold Ribbon Badge: "Advance ticket sales" */}
+                  {/* Top-Left Signature Warm Amber Gold Ribbon Badge: "Bentar lagi tayang" */}
                   <div className="absolute top-0 left-0 z-20 rounded-br-xl bg-[#D97706] px-2.5 py-1 shadow-md">
                     <span className="text-[9px] sm:text-[10px] font-bold text-white tracking-tight">
-                      Advance ticket sales
+                      Bentar lagi tayang
                     </span>
                   </div>
 
@@ -1014,17 +1069,10 @@ export default function CinepolosPortal() {
                       Lihat trailer
                     </button>
 
-                    {/* Button 2: [ Beli tiket ] (Solid black pill) */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        alert(`Pemesanan tiket pre-sale "${adv.title}" dibuka!`);
-                      }}
-                      className="w-full rounded-full bg-black hover:bg-zinc-800 py-1.5 px-2 text-center text-[11px] font-bold text-white shadow-sm transition active:scale-95"
-                    >
-                      Beli tiket
-                    </button>
+                    {/* Coming soon notice (no ticket booking) */}
+                    <span className="w-full rounded-full bg-black/75 border border-white/20 py-1.5 px-2 text-center text-[10px] font-semibold text-amber-300">
+                      Segera Tayang
+                    </span>
                   </div>
                 </div>
 
@@ -1052,72 +1100,26 @@ export default function CinepolosPortal() {
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
         </section>
       </main>
 
-      {/* 7. Footer Cinépolos */}
-      <footer className="border-t border-slate-200 bg-white py-10 text-slate-600 text-xs">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-baseline gap-1 mb-2">
-                <span className="text-xl font-bold tracking-tight text-slate-900">
-                  Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
-                </span>
-              </div>
-              <p className="text-slate-500 leading-relaxed text-[11px]">
-                Jaringan bioskop terkemuka yang menghadirkan pengalaman audio visual terbaik
-                melalui auditorium Studio Polos, Macro POLOS Laser, dan Cinépolos VIPolos.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-bold text-slate-900 uppercase tracking-wide mb-2">
-                Layanan & Informasi
-              </h4>
-              <ul className="space-y-1.5 text-[11px]">
-                <li><a href="#" className="hover:text-amber-700">Profil Cinépolos</a></li>
-                <li><a href="#" className="hover:text-amber-700">Daftar Bioskop & Kota</a></li>
-                <li><Link href="/login" className="hover:text-amber-700">c.polos Online Ticketing</Link></li>
-                <li><a href="#" className="hover:text-amber-700">c.snack Popcorn & Minuman</a></li>
-                <li><a href="#" className="hover:text-amber-700">Sewa Studio Polos</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-bold text-slate-900 uppercase tracking-wide mb-2">
-                Bantuan & Kontak
-              </h4>
-              <ul className="space-y-1.5 text-[11px]">
-                <li><span>Pusat Bantuan Penonton</span></li>
-                <li><span>Halo Cinépolos: 1500-POLOS</span></li>
-                <li><span>Email: cs@cinepolos.id</span></li>
-                <li><span>Ketentuan Sensor LSF (SU, 13+, 17+, 21+)</span></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-bold text-slate-900 uppercase tracking-wide mb-2">
-                Aplikasi Resmi Cinépolos
-              </h4>
-              <p className="text-slate-500 text-[11px] mb-2">
-                Unduh aplikasi c.polos di Play Store dan App Store untuk membeli tiket langsung
-                dari smartphone Anda.
-              </p>
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-800">
-                c.polos Official App
-              </div>
-            </div>
+      {/* 7. Footer Cinépolos (Ringkas) */}
+      <footer className="border-t border-slate-200 bg-white pt-6 pb-24 sm:pb-6 text-slate-600 text-xs">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-base font-bold tracking-tight text-slate-900">
+              Ciné<span style={{ color: "#D97706" }}>polos</span>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="text-[11px] text-slate-500">Nonton Polos Tanpa Modus</span>
           </div>
 
-          <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-slate-400 text-[11px] gap-2">
-            <p>© 2026 Cinépolos Cinemas Indonesia. Seluruh hak cipta dilindungi.</p>
-            <div className="flex gap-4">
-              <span>Syarat & Ketentuan</span>
-              <span>Kebijakan Privasi</span>
-            </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
+            <span>Halo Cinépolos: 1500-POLOS</span>
+            <span>cs@cinepolos.id</span>
+            <span className="text-slate-400">© 2026 Cinépolos</span>
           </div>
         </div>
       </footer>
@@ -1671,66 +1673,113 @@ export default function CinepolosPortal() {
         </div>
       )}
 
-      {/* 9. Interactive Trailer Video Player Modal */}
+      {/* 9. Trailer & Preview Modal */}
       {trailerMovie && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Trailer Resmi ${trailerMovie.title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          aria-label={`Trailer ${trailerMovie.title}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
         >
-          <div className="relative w-full max-w-2xl rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden text-white">
+          <div className="relative w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900">
             {/* Header */}
-            <div className="flex items-center justify-between p-3.5 bg-zinc-900 border-b border-zinc-800">
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-amber-500 px-2 py-0.5 text-[9px] font-black text-black uppercase tracking-wider">
-                  Trailer Resmi
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+              <div className="min-w-0 pr-4">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                  {trailerMovie.badgeFormat === "Advance Ticket" ? "Bentar Lagi Tayang" : "Cuplikan Film"}
                 </span>
-                <h3 className="text-sm font-bold text-white truncate max-w-xs sm:max-w-md">
+                <h3 className="text-sm font-bold text-slate-900 truncate">
                   {trailerMovie.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setTrailerMovie(null)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-800 transition"
+                className="rounded-full w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition shrink-0"
                 aria-label="Tutup trailer"
               >
                 ✕
               </button>
             </div>
 
-            {/* Video Player */}
-            <div className="relative aspect-video w-full bg-black">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${trailerMovie.trailerId}?autoplay=1&rel=0`}
-                title={`Trailer Resmi ${trailerMovie.title}`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
-            </div>
+            {/* Body */}
+            {trailerMovie.trailerId && trailerMovie.trailerId !== "xRj_aW03kKk" ? (
+              <div className="relative aspect-video w-full bg-black">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${trailerMovie.trailerId}?autoplay=1&rel=0`}
+                  title={`Trailer ${trailerMovie.title}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
+            ) : (
+              <div className="p-5 flex flex-col sm:flex-row gap-4 items-start">
+                {trailerMovie.posterSrc && (
+                  <img
+                    src={trailerMovie.posterSrc}
+                    alt={trailerMovie.title}
+                    className="w-28 h-40 rounded-xl object-cover border border-slate-200 shrink-0 mx-auto sm:mx-0"
+                  />
+                )}
+                <div className="flex-1 min-w-0 space-y-2.5 text-left">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">
+                      {trailerMovie.durationFormatted || trailerMovie.duration}
+                    </span>
+                    {trailerMovie.ageRating && (
+                      <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 font-bold text-amber-800">
+                        {trailerMovie.ageRating}
+                      </span>
+                    )}
+                    {trailerMovie.genre && (
+                      <span className="text-slate-500">{trailerMovie.genre}</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">
+                    {trailerMovie.synopsis || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos."}
+                  </p>
+                  <div className="pt-1">
+                    <a
+                      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${trailerMovie.title} official trailer`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 transition"
+                    >
+                      <span>▶</span>
+                      <span>Cari Trailer di YouTube</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Footer Action */}
-            <div className="flex items-center justify-between p-3.5 bg-zinc-900 border-t border-zinc-800">
-              <div className="flex items-center gap-2 text-xs text-zinc-400">
-                <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-                  {trailerMovie.badgeFormat}
-                </span>
-                <span>•</span>
-                <span>{trailerMovie.durationFormatted || trailerMovie.duration}</span>
-              </div>
+            <div className="flex items-center justify-end gap-2 px-5 py-3 bg-slate-50 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => {
-                  const m = trailerMovie;
-                  setTrailerMovie(null);
-                  openBooking(m);
-                }}
-                className="rounded-full bg-[#D97706] hover:bg-[#B45309] px-4 py-1.5 text-xs font-bold text-white transition shadow-xs active:scale-95"
+                onClick={() => setTrailerMovie(null)}
+                className="rounded-full px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition"
               >
-                Beli Tiket Sekarang ›
+                Tutup
               </button>
+              {trailerMovie.badgeFormat === "Advance Ticket" ? (
+                <span className="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
+                  Segera Tayang
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const m = trailerMovie;
+                    setTrailerMovie(null);
+                    openBooking(m);
+                  }}
+                  className="rounded-full bg-[#18181B] hover:bg-[#27272A] px-5 py-2 text-xs font-bold text-white transition"
+                >
+                  Lihat Jadwal & Kursi
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -1832,6 +1881,48 @@ export default function CinepolosPortal() {
           </div>
         </div>
       )}
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Navigasi Mobile"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+      >
+        <div className="grid grid-cols-4 items-center text-[10px] font-semibold">
+          <a
+            href="#"
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[#0E8A78]"
+          >
+            <i className="fi fi-rr-home text-lg leading-none" aria-hidden="true" />
+            <span>Home</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => (currentUser ? openMyOrders() : router.push("/login"))}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
+          >
+            <i className="fi fi-rr-receipt text-lg leading-none" aria-hidden="true" />
+            <span>Pesanan Saya</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => (currentUser ? setPromoModalOpen(true) : router.push("/login"))}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
+          >
+            <i className="fi fi-rr-badge-percent text-lg leading-none" aria-hidden="true" />
+            <span>Promo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => (currentUser ? setProfileModalOpen(true) : router.push("/login"))}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
+          >
+            <i className="fi fi-rr-circle-user text-lg leading-none" aria-hidden="true" />
+            <span>{currentUser ? "c.polos Saya" : "Login"}</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
