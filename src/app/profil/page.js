@@ -93,8 +93,21 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
 export default function ProfileHubPage() {
   const router = useRouter();
   const { lang, setLang, t } = useLang();
-  const [viewMode, setViewMode] = useState("hub"); // "hub" | "edit"
+  const [viewMode, setViewMode] = useState("hub"); // "hub" | "edit" | "security"
   const [langModalOpen, setLangModalOpen] = useState(false);
+
+  // Security / Change PIN state
+  const [pinStep, setPinStep] = useState("otp"); // "otp" | "new_pin"
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinError, setPinError] = useState("");
+  const [pinSuccess, setPinSuccess] = useState("");
 
   const [userId, setUserId] = useState(null);
   const [fullName, setFullName] = useState("");
@@ -211,12 +224,17 @@ export default function ProfileHubPage() {
             {t.breadcrumbHome}
           </Link>{" "}
           /{" "}
-          {viewMode === "edit" ? (
+          {viewMode !== "hub" ? (
             <>
               <button type="button" onClick={() => setViewMode("hub")} className="hover:underline">
                 {t.myCpolos}
               </button>{" "}
-              / <strong className="text-slate-800">{t.editProfile}</strong>
+              /{" "}
+              <strong className="text-slate-800">
+                {viewMode === "security"
+                  ? lang === "id" ? "Ganti PIN" : "Change PIN"
+                  : t.editProfile}
+              </strong>
             </>
           ) : (
             <strong className="text-slate-800">{t.myCpolos}</strong>
@@ -251,29 +269,28 @@ export default function ProfileHubPage() {
               </button>
             </div>
 
-            {/* Metode Pembayaran Card */}
-            <div className="rounded-xl bg-[#E6EFF0]/80 border border-slate-200/70 px-4 py-3.5 flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-lg bg-white/80 flex items-center justify-center text-slate-700 shrink-0">
-                <i className="fi fi-rr-wallet text-base leading-none" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">{t.paymentMethod}</p>
-                <p className="text-[11px] text-slate-500">{t.paymentSub}</p>
-              </div>
-            </div>
-
             {/* Pengaturan */}
             <div className="space-y-2 pb-4 border-b border-slate-200/80">
               <h3 className="text-xs font-semibold text-slate-500">{t.settings}</h3>
               <button
                 type="button"
-                onClick={() => setViewMode("edit")}
+                onClick={() => {
+                  setPinStep("otp");
+                  setOtpCode("");
+                  setOtpSent(false);
+                  setOtpError("");
+                  setNewPin("");
+                  setConfirmPin("");
+                  setPinError("");
+                  setPinSuccess("");
+                  setViewMode("security");
+                }}
                 className="w-full py-2.5 flex items-center gap-3 text-left text-xs font-semibold text-slate-800 hover:text-slate-950"
               >
                 <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
                   <i className="fi fi-rr-key text-sm leading-none" aria-hidden="true" />
                 </span>
-                <span>{t.accountSecurity}</span>
+                <span>{lang === "id" ? "Keamanan akun (Ganti PIN)" : "Account security (Change PIN)"}</span>
               </button>
 
               <button
@@ -312,6 +329,197 @@ export default function ProfileHubPage() {
                   <span>{item.label}</span>
                 </div>
               ))}
+            </div>
+          </>
+        ) : viewMode === "security" ? (
+          <>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("hub")}
+                className="w-8 h-8 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700"
+                aria-label="Kembali"
+              >
+                ←
+              </button>
+              <h1 className="text-xl font-bold text-slate-900">
+                {lang === "id" ? "Ganti PIN" : "Change PIN"}
+              </h1>
+            </div>
+
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
+              {pinStep === "otp" ? (
+                <>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {lang === "id"
+                      ? `Untuk keamanan akun, kami akan mengirimkan kode OTP 6 digit ke email ${email || "Anda"} sebelum Anda dapat membuat PIN baru.`
+                      : `For account security, we will send a 6-digit OTP code to ${email || "your email"} before you can set a new PIN.`}
+                  </p>
+
+                  {!otpSent ? (
+                    <button
+                      type="button"
+                      disabled={otpSending || !email}
+                      onClick={async () => {
+                        setOtpSending(true);
+                        setOtpError("");
+                        try {
+                          const res = await fetch("/api/auth/otp/send", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ email }),
+                          });
+                          const data = await res.json();
+                          if (!data.success) {
+                            setOtpError(data.error || "Gagal mengirim OTP.");
+                          } else {
+                            setOtpSent(true);
+                          }
+                        } catch {
+                          setOtpError("Terjadi kesalahan jaringan.");
+                        } finally {
+                          setOtpSending(false);
+                        }
+                      }}
+                      className="w-full rounded-full bg-slate-900 text-white py-2.5 text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition"
+                    >
+                      {otpSending
+                        ? lang === "id" ? "Mengirim OTP..." : "Sending OTP..."
+                        : lang === "id" ? "Kirim Kode OTP ke Email" : "Send OTP Code to Email"}
+                    </button>
+                  ) : (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          {lang === "id" ? "Masukkan 6 Digit Kode OTP" : "Enter 6-Digit OTP Code"}
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="000000"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-base font-bold tracking-[0.4em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={otpVerifying || otpCode.length !== 6}
+                        onClick={async () => {
+                          setOtpVerifying(true);
+                          setOtpError("");
+                          try {
+                            const res = await fetch("/api/auth/otp/verify", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ email, code: otpCode }),
+                            });
+                            const data = await res.json();
+                            if (!data.success) {
+                              setOtpError(data.error || "Kode OTP salah atau kedaluwarsa.");
+                            } else {
+                              setPinStep("new_pin");
+                            }
+                          } catch {
+                            setOtpError("Terjadi kesalahan jaringan.");
+                          } finally {
+                            setOtpVerifying(false);
+                          }
+                        }}
+                        className="w-full rounded-full bg-[#0E8A78] text-white py-2.5 text-xs font-bold hover:bg-[#0c7666] disabled:opacity-50 transition"
+                      >
+                        {otpVerifying
+                          ? lang === "id" ? "Memverifikasi..." : "Verifying..."
+                          : lang === "id" ? "Verifikasi OTP" : "Verify OTP"}
+                      </button>
+                    </div>
+                  )}
+
+                  {otpError && (
+                    <p className="text-xs font-semibold text-red-600">{otpError}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-semibold text-[#0E8A78]">
+                    {lang === "id"
+                      ? "OTP terverifikasi! Silakan masukkan PIN baru Anda (6 digit angka)."
+                      : "OTP verified! Please enter your new 6-digit PIN."}
+                  </p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        {lang === "id" ? "PIN Baru (6 digit)" : "New PIN (6 digits)"}
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={newPin}
+                        onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="••••••"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        {lang === "id" ? "Konfirmasi PIN Baru" : "Confirm New PIN"}
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={confirmPin}
+                        onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="••••••"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {pinError && <p className="text-xs font-semibold text-red-600">{pinError}</p>}
+                  {pinSuccess && <p className="text-xs font-semibold text-[#0E8A78]">{pinSuccess}</p>}
+
+                  <button
+                    type="button"
+                    disabled={pinSaving || newPin.length !== 6 || confirmPin.length !== 6}
+                    onClick={async () => {
+                      if (newPin !== confirmPin) {
+                        setPinError(lang === "id" ? "Konfirmasi PIN tidak cocok." : "PIN confirmation does not match.");
+                        return;
+                      }
+                      setPinSaving(true);
+                      setPinError("");
+                      setPinSuccess("");
+                      try {
+                        const res = await fetch("/api/auth/pin", {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ userId, email, newPin }),
+                        });
+                        const data = await res.json();
+                        if (!data.success) {
+                          setPinError(data.error || "Gagal menyimpan PIN baru.");
+                        } else {
+                          setPinSuccess(lang === "id" ? "PIN berhasil diperbarui!" : "PIN updated successfully!");
+                          setTimeout(() => setViewMode("hub"), 1200);
+                        }
+                      } catch {
+                        setPinError("Terjadi kesalahan jaringan.");
+                      } finally {
+                        setPinSaving(false);
+                      }
+                    }}
+                    className="w-full rounded-full bg-slate-900 text-white py-2.5 text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition"
+                  >
+                    {pinSaving
+                      ? lang === "id" ? "Menyimpan..." : "Saving..."
+                      : lang === "id" ? "Simpan PIN Baru" : "Save New PIN"}
+                  </button>
+                </>
+              )}
             </div>
           </>
         ) : (
