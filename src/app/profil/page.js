@@ -92,7 +92,7 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
 
 export default function ProfileHubPage() {
   const router = useRouter();
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang, t, localePath } = useLang();
   const [viewMode, setViewMode] = useState("hub"); // "hub" | "edit" | "security"
   const [langModalOpen, setLangModalOpen] = useState(false);
 
@@ -314,21 +314,34 @@ export default function ProfileHubPage() {
             <div className="space-y-2">
               <h3 className="text-xs font-semibold text-slate-500">{t.others}</h3>
               {[
-                { icon: "fi-rr-document", label: t.terms },
-                { icon: "fi-rr-interrogation", label: t.helpCenter },
-                { icon: "fi-rr-info", label: t.privacyPolicy },
-                { icon: "fi-rr-phone-call", label: t.care },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="py-2 flex items-center gap-3 text-xs font-semibold text-slate-700"
-                >
-                  <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
-                    <i className={`fi ${item.icon} text-sm leading-none`} aria-hidden="true" />
-                  </span>
-                  <span>{item.label}</span>
-                </div>
-              ))}
+                { icon: "fi-rr-document", label: t.terms, href: "/syarat-penggunaan" },
+                { icon: "fi-rr-interrogation", label: t.helpCenter, href: "/pusat-bantuan" },
+                { icon: "fi-rr-info", label: t.privacyPolicy, href: "/kebijakan-privasi" },
+                { icon: "fi-rr-phone-call", label: t.care, href: null },
+              ].map((item) =>
+                item.href ? (
+                  <Link
+                    key={item.label}
+                    href={localePath(item.href)}
+                    className="py-2 flex items-center gap-3 text-xs font-semibold text-slate-700 hover:text-slate-950 transition"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
+                      <i className={`fi ${item.icon} text-sm leading-none`} aria-hidden="true" />
+                    </span>
+                    <span>{item.label}</span>
+                  </Link>
+                ) : (
+                  <div
+                    key={item.label}
+                    className="py-2 flex items-center gap-3 text-xs font-semibold text-slate-700"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
+                      <i className={`fi ${item.icon} text-sm leading-none`} aria-hidden="true" />
+                    </span>
+                    <span>{item.label}</span>
+                  </div>
+                )
+              )}
             </div>
           </>
         ) : viewMode === "security" ? (
