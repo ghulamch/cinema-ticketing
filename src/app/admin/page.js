@@ -14,6 +14,7 @@ import {
 } from "@/lib/excel-export";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { AdminPromosTab } from "@/components/AdminPromosTab";
+import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -2096,6 +2097,7 @@ export default function AdminDashboardPage() {
       { id: "cinemas", label: "Bioskop", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
       { id: "studios", label: "Studio & Kursi", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
       { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
+      { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
       { id: "audit", label: "Audit Log", icon: "audit", category: "KONTROL" },
     ];
@@ -5166,6 +5168,9 @@ export default function AdminDashboardPage() {
 
           {/* TAB: PROMO */}
           {activeTab === "promos" && <AdminPromosTab showToast={showToast} />}
+
+          {/* TAB: PEMBAYARAN */}
+          {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
 
           {/* TAB: AUDIT LOG */}
           {activeTab === "audit" && dashboardData && (

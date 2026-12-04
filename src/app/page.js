@@ -250,6 +250,11 @@ export default function CinepolosPortal() {
   const [isBookingSubmitting, setIsBookingSubmitting] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [bookingSecondsLeft, setBookingSecondsLeft] = useState(600);
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [selectedPaymentId, setSelectedPaymentId] = useState(null);
+  const [availablePromos, setAvailablePromos] = useState([]);
+  const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [comingSoonModal, setComingSoonModal] = useState({
@@ -456,10 +461,72 @@ export default function CinepolosPortal() {
     router.push(`/film/${encodeURIComponent(slug)}`);
   };
 
+  // 10-minute countdown timer & dynamic payment/promo fetch for booking modal
+  useEffect(() => {
+    if (!bookingModalOpen || ticketIssued) return;
+    setBookingSecondsLeft(600);
+    setAppliedPromo(null);
+
+    fetch("/api/payment-methods")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.paymentMethods?.length > 0) {
+          setPaymentMethods(d.paymentMethods);
+          setSelectedPaymentId(d.paymentMethods[0].id);
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/promos")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) setAvailablePromos(d.promos || []);
+      })
+      .catch(() => {});
+
+    const timer = setInterval(() => {
+      setBookingSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          setSelectedSeats([]);
+          setBookingModalOpen(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [bookingModalOpen, ticketIssued]);
+
+  const eligiblePromos = useMemo(() => {
+    return availablePromos.filter((p) => {
+      const movieMatch = !p.target_movie_id || Number(p.target_movie_id) === Number(activeMovie?.id);
+      const minTicketsOk = selectedSeats.length >= (p.min_tickets || 1);
+      return movieMatch && minTicketsOk;
+    });
+  }, [availablePromos, activeMovie?.id, selectedSeats.length]);
+
+  const promoDiscount = useMemo(() => {
+    if (!appliedPromo || selectedSeats.length === 0) return 0;
+    const stillEligible = eligiblePromos.some((p) => p.id === appliedPromo.id);
+    if (!stillEligible) return 0;
+    if (appliedPromo.discount_type === "percent") {
+      return Math.round((grandTotal * Number(appliedPromo.discount_value || 0)) / 100);
+    }
+    if (appliedPromo.discount_type === "b1g1") {
+      return Number(activeShowtime?.price || 50000);
+    }
+    return Math.min(grandTotal, Number(appliedPromo.discount_value || 0));
+  }, [appliedPromo, eligiblePromos, grandTotal, selectedSeats.length, activeShowtime?.price]);
+
+  const finalPayableTotal = Math.max(0, grandTotal - promoDiscount);
+
   // Submit booking to PostgreSQL database
   const handleConfirmBooking = async () => {
     setIsBookingSubmitting(true);
     try {
+      const selectedPm = paymentMethods.find((m) => m.id === selectedPaymentId);
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -469,7 +536,9 @@ export default function CinepolosPortal() {
           studio: activeShowtime?.studio || "Studio Polos",
           showtime: activeShowtime?.time || "12:00",
           seats: selectedSeats,
-          totalPrice: grandTotal,
+          totalPrice: finalPayableTotal,
+          paymentMethod: selectedPm?.name || "QRIS",
+          promoTitle: appliedPromo?.title || null,
           customerName,
           customerPhone,
         }),
@@ -976,14 +1045,20 @@ export default function CinepolosPortal() {
                       Lokasi: {selectedCity} • Jam: {activeShowtime?.time} WIB ({activeShowtime?.studio})
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingModalOpen(false)}
-                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
-                    aria-label="Tutup"
-                  >
-                    ✕
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 tabular-nums">
+                      ⏱ {String(Math.floor(bookingSecondsLeft / 60)).padStart(2, "0")}:
+                      {String(bookingSecondsLeft % 60).padStart(2, "0")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBookingModalOpen(false)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
+                      aria-label="Tutup"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
 
                 {/* Showtimes Pill Switcher */}
@@ -1148,6 +1223,79 @@ export default function CinepolosPortal() {
                       className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[#D97706] focus:outline-none"
                     />
                   </div>
+
+                  {/* Pilih Promo Tersedia */}
+                  {eligiblePromos.length > 0 && (
+                    <div className="pt-1">
+                      <span className="block font-semibold text-slate-700 mb-1">
+                        Promo Tersedia (Pilih untuk Apply)
+                      </span>
+                      <div className="space-y-1.5 max-h-28 overflow-y-auto">
+                        {eligiblePromos.map((p) => {
+                          const isApplied = appliedPromo?.id === p.id;
+                          return (
+                            <div
+                              key={p.id}
+                              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
+                                isApplied
+                                  ? "border-[#0E8A78] bg-[#E6EFF0]/60"
+                                  : "border-slate-200 bg-slate-50"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-900 truncate">{p.title}</p>
+                                <p className="text-[10px] text-slate-500 truncate">
+                                  {p.discount_label || p.subtitle}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setAppliedPromo(isApplied ? null : p)}
+                                className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold transition ${
+                                  isApplied
+                                    ? "bg-slate-900 text-white"
+                                    : "bg-[#0E8A78] text-white hover:bg-[#0c7666]"
+                                }`}
+                              >
+                                {isApplied ? "Terpasang ✓" : "Apply"}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Metode Pembayaran */}
+                  {paymentMethods.length > 0 && (
+                    <div className="pt-1">
+                      <span className="block font-semibold text-slate-700 mb-1">
+                        Metode Pembayaran
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {paymentMethods.map((pm) => {
+                          const active = selectedPaymentId === pm.id;
+                          return (
+                            <button
+                              key={pm.id}
+                              type="button"
+                              onClick={() => setSelectedPaymentId(pm.id)}
+                              className={`rounded-lg border px-2.5 py-2 text-left transition ${
+                                active
+                                  ? "border-slate-900 bg-slate-900 text-white"
+                                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                              }`}
+                            >
+                              <span className="block font-bold truncate">{pm.name}</span>
+                              <span className={`block text-[10px] truncate ${active ? "text-slate-300" : "text-slate-400"}`}>
+                                {pm.category}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Total & Action */}
