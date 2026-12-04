@@ -25,7 +25,7 @@ export async function GET(request) {
          c.name AS cinema_name,
          s.start_time AS show_time,
          s.show_date,
-         s.price AS ticket_price,
+         s.base_price AS ticket_price,
          STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
        FROM bookings b
        LEFT JOIN schedules s ON b.schedule_id = s.id
@@ -45,7 +45,7 @@ export async function GET(request) {
                  RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
             )
           )
-       GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.price
+       GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.base_price
        ORDER BY b.created_at DESC
        LIMIT 30`,
       [userId ? Number(userId) : null, phoneNumber || null]
