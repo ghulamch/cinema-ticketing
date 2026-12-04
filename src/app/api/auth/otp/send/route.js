@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { verifySecret } from "@/lib/password";
 
 async function ensureOtpTable() {
   if (globalThis.__emailOtpsTableReady) return;
@@ -120,7 +121,7 @@ export async function POST(request) {
           { status: 400 }
         );
       }
-      if (user.password_hash !== pin) {
+      if (!verifySecret(pin, user.password_hash)) {
         return NextResponse.json(
           { success: false, error: "PIN yang kamu masukkan salah." },
           { status: 401 }
