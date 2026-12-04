@@ -14,11 +14,10 @@ function formatRupiah(num) {
 
 function isShowExpired(booking) {
   if (!booking?.show_date) return false;
-  const datePart = String(booking.show_date).slice(0, 10);
-  const timePart = String(booking.show_time || "23:59").slice(0, 5);
-  const showDt = new Date(`${datePart}T${timePart}:00`);
-  if (Number.isNaN(showDt.getTime())) return false;
-  return showDt.getTime() < Date.now();
+  const d = new Date(booking.show_date);
+  if (Number.isNaN(d.getTime())) return false;
+  const endOfShowDay = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+  return endOfShowDay.getTime() < Date.now();
 }
 
 function TicketDetailContent() {
