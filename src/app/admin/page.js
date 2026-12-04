@@ -18,6 +18,7 @@ import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 import { AdminBrandTab } from "@/components/AdminBrandTab";
 import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
+import { AdminPricingTab } from "@/components/AdminPricingTab";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -1829,7 +1830,7 @@ export default function AdminDashboardPage() {
         if (video && !video.srcObject) {
           video.srcObject = stream;
           video.setAttribute("playsinline", "true");
-          video.play().catch(() => {});
+          video.play().catch(() => { });
         }
 
         if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && !scanningBusy) {
@@ -2187,6 +2188,7 @@ export default function AdminDashboardPage() {
         { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "GATE" },
         { id: "movies", label: "Katalog Film", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
         { id: "studios", label: "Studio Cabang", count: displayedStudios.length, icon: "studios", category: "OPERASIONAL" },
+        { id: "pricing", label: "Harga Cabang", icon: "transactions", category: "OPERASIONAL" },
         { id: "users", label: "Kasir Cabang", icon: "users", category: "OPERASIONAL" },
       ];
     }
@@ -2201,6 +2203,7 @@ export default function AdminDashboardPage() {
       { id: "studios", label: "Studio & Kursi", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
       { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
       { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
+      { id: "pricing", label: "Harga & Layanan", icon: "transactions", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
       { id: "brand", label: "Branding Web", icon: "settings", category: "KONTROL" },
       { id: "audit", label: "Audit Log", icon: "audit", category: "KONTROL" },
@@ -2929,32 +2932,32 @@ export default function AdminDashboardPage() {
                       {dashboardData.movies
                         .filter((m) => !m.status || m.status === "NOW_SHOWING" || m.status === "ADVANCE")
                         .map((m) => (
-                        <div
-                          key={m.id}
-                          draggable={true}
-                          onDragStart={(e) => {
-                            setDraggedMovie(m);
-                            setDraggedSchedule(null);
-                            if (e.dataTransfer) {
-                              e.dataTransfer.setData("text/plain", JSON.stringify({ type: "MOVIE", id: m.id }));
-                              e.dataTransfer.effectAllowed = "copyMove";
-                            }
-                          }}
-                          onDragEnd={() => setDraggedMovie(null)}
-                          onClick={() => setQuickScheduleMovie(m)}
-                          className="px-3 py-1.5 bg-zinc-50 hover:bg-amber-50/50 border border-zinc-200 rounded-xl shadow-2xs hover:border-amber-400 cursor-pointer flex items-center gap-2 transition select-none group"
-                          title="Klik untuk Quick-Add jadwal, atau tarik ke studio"
-                        >
-                          <div className="w-1.5 h-3 flex flex-col justify-between py-0.5 opacity-40 group-hover:opacity-100">
-                            <span className="w-1 h-1 bg-zinc-500 rounded-full" />
-                            <span className="w-1 h-1 bg-zinc-500 rounded-full" />
+                          <div
+                            key={m.id}
+                            draggable={true}
+                            onDragStart={(e) => {
+                              setDraggedMovie(m);
+                              setDraggedSchedule(null);
+                              if (e.dataTransfer) {
+                                e.dataTransfer.setData("text/plain", JSON.stringify({ type: "MOVIE", id: m.id }));
+                                e.dataTransfer.effectAllowed = "copyMove";
+                              }
+                            }}
+                            onDragEnd={() => setDraggedMovie(null)}
+                            onClick={() => setQuickScheduleMovie(m)}
+                            className="px-3 py-1.5 bg-zinc-50 hover:bg-amber-50/50 border border-zinc-200 rounded-xl shadow-2xs hover:border-amber-400 cursor-pointer flex items-center gap-2 transition select-none group"
+                            title="Klik untuk Quick-Add jadwal, atau tarik ke studio"
+                          >
+                            <div className="w-1.5 h-3 flex flex-col justify-between py-0.5 opacity-40 group-hover:opacity-100">
+                              <span className="w-1 h-1 bg-zinc-500 rounded-full" />
+                              <span className="w-1 h-1 bg-zinc-500 rounded-full" />
+                            </div>
+                            <span className="font-semibold text-zinc-900 text-xs">{m.title}</span>
+                            <span className="text-[10px] text-zinc-500 tabular-nums tabular-nums px-1.5 py-0.5 bg-zinc-200/70 rounded">
+                              {m.duration_minutes}m
+                            </span>
                           </div>
-                          <span className="font-semibold text-zinc-900 text-xs">{m.title}</span>
-                          <span className="text-[10px] text-zinc-500 tabular-nums tabular-nums px-1.5 py-0.5 bg-zinc-200/70 rounded">
-                            {m.duration_minutes}m
-                          </span>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   </div>
                 )}
@@ -5112,245 +5115,248 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-          {/* TAB: PENGGUNA & STAF */}
-          {activeTab === "users" && dashboardData && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                {isAdmin ? (
-                  <div className="flex flex-wrap gap-1 bg-zinc-100 border border-zinc-200/80 rounded-xl p-1 w-fit">
-                    <button
-                      onClick={() => setUserRoleFilter("ALL")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        userRoleFilter === "ALL" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                      }`}
-                    >
-                      Semua ({dashboardData.users.length})
-                    </button>
-                    <button
-                      onClick={() => setUserRoleFilter("ADMIN")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        userRoleFilter === "ADMIN" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                      }`}
-                    >
-                      Admin Pusat
-                    </button>
-                    <button
-                      onClick={() => setUserRoleFilter("PETUGAS_BIOSKOP")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        userRoleFilter === "PETUGAS_BIOSKOP" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                      }`}
-                    >
-                      Admin Cabang
-                    </button>
-                    <button
-                      onClick={() => setUserRoleFilter("PETUGAS_OUTLET")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        userRoleFilter === "PETUGAS_OUTLET" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                      }`}
-                    >
-                      Kasir
-                    </button>
-                    <button
-                      onClick={() => setUserRoleFilter("USER")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        userRoleFilter === "USER" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                      }`}
-                    >
-                      Member
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">Akun Kasir Cabang</h2>
-                    <span className="text-[11px] text-slate-500">
-                      Kelola akun kasir / petugas gate untuk cabang bioskop Anda.
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2">
-                  {isAdmin && (
-                    <button
-                      onClick={handleExportUsers}
-                      className="px-3.5 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition shrink-0"
-                      title="Ekspor Data Pengguna ke Excel (.xls)"
-                    >
-                      <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Ekspor Pengguna (.xls)</span>
-                      <span className="sm:hidden">.xls</span>
-                    </button>
+            {/* TAB: PENGGUNA & STAF */}
+            {activeTab === "users" && dashboardData && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                  {isAdmin ? (
+                    <div className="flex flex-wrap gap-1 bg-zinc-100 border border-zinc-200/80 rounded-xl p-1 w-fit">
+                      <button
+                        onClick={() => setUserRoleFilter("ALL")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "ALL" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                      >
+                        Semua ({dashboardData.users.length})
+                      </button>
+                      <button
+                        onClick={() => setUserRoleFilter("ADMIN")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "ADMIN" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                      >
+                        Admin Pusat
+                      </button>
+                      <button
+                        onClick={() => setUserRoleFilter("PETUGAS_BIOSKOP")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "PETUGAS_BIOSKOP" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                      >
+                        Admin Cabang
+                      </button>
+                      <button
+                        onClick={() => setUserRoleFilter("PETUGAS_OUTLET")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "PETUGAS_OUTLET" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                      >
+                        Kasir
+                      </button>
+                      <button
+                        onClick={() => setUserRoleFilter("USER")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "USER" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                      >
+                        Member
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">Akun Kasir Cabang</h2>
+                      <span className="text-[11px] text-slate-500">
+                        Kelola akun kasir / petugas gate untuk cabang bioskop Anda.
+                      </span>
+                    </div>
                   )}
 
-                  {(isAdmin || isCinemaOfficer) && (
-                    <button
-                      onClick={openAddUserModal}
-                      className="px-3.5 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
-                    >
-                      <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
-                      <span>{isCinemaOfficer ? "Tambah Kasir" : "Tambah Admin Cabang"}</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isAdmin && (
+                      <button
+                        onClick={handleExportUsers}
+                        className="px-3.5 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition shrink-0"
+                        title="Ekspor Data Pengguna ke Excel (.xls)"
+                      >
+                        <IconDownload className="w-3.5 h-3.5 text-amber-600" />
+                        <span className="hidden sm:inline">Ekspor Pengguna (.xls)</span>
+                        <span className="sm:hidden">.xls</span>
+                      </button>
+                    )}
+
+                    {(isAdmin || isCinemaOfficer) && (
+                      <button
+                        onClick={openAddUserModal}
+                        className="px-3.5 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
+                      >
+                        <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
+                        <span>{isCinemaOfficer ? "Tambah Kasir" : "Tambah Admin Cabang"}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="border border-zinc-200/90 rounded-2xl overflow-hidden bg-white shadow-xs overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead className="bg-[#121215] border-b border-zinc-800 text-zinc-200 text-[11px] uppercase tracking-wider font-semibold">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">Nama</th>
+                        <th className="py-3 px-4 font-semibold">Email</th>
+                        <th className="py-3 px-4 font-semibold">Telepon</th>
+                        <th className="py-3 px-4 font-semibold">Role</th>
+                        <th className="py-3 px-4 font-semibold">Cabang</th>
+                        <th className="py-3 px-4 font-semibold text-right">Terdaftar</th>
+                        {(isAdmin || isCinemaOfficer) && <th className="py-3 px-4 font-semibold text-right">Aksi</th>}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 text-xs">
+                      {filteredUsers.length > 0 ? (
+                        filteredUsers.map((u) => {
+                          const canDelete =
+                            Number(u.id) !== Number(currentUser?.id) &&
+                            ((isAdmin && u.role !== "USER") ||
+                              (isCinemaOfficer && u.role === "PETUGAS_OUTLET"));
+                          return (
+                            <tr key={u.id} className="hover:bg-zinc-50/70 transition">
+                              <td className="py-3 px-4 font-semibold text-zinc-900">{u.name}</td>
+                              <td className="py-3 px-4 tabular-nums text-[11px] text-zinc-600">{u.email}</td>
+                              <td className="py-3 px-4 tabular-nums text-[11px] text-zinc-800">
+                                {u.phone_number}
+                              </td>
+                              <td className="py-3 px-4">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${u.role === "ADMIN"
+                                    ? "border-purple-200 bg-purple-50 text-purple-800"
+                                    : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
+                                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                                      : u.role === "PETUGAS_OUTLET"
+                                        ? "border-blue-200 bg-blue-50 text-blue-800"
+                                        : "border-zinc-200 bg-zinc-50 text-zinc-700"
+                                    }`}
+                                >
+                                  {u.role === "ADMIN"
+                                    ? "Admin Pusat"
+                                    : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
+                                      ? "Admin Cabang"
+                                      : u.role === "PETUGAS_OUTLET"
+                                        ? "Kasir"
+                                        : "Member"}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-[11px] text-zinc-600">
+                                {u.role === "ADMIN"
+                                  ? "Pusat (Semua Cabang)"
+                                  : u.cinema_name || (u.role === "USER" ? "-" : "Belum ditugaskan")}
+                              </td>
+                              <td className="py-3 px-4 text-right tabular-nums text-[11px] text-zinc-500">
+                                {new Date(u.created_at).toLocaleDateString("id-ID")}
+                              </td>
+                              {(isAdmin || isCinemaOfficer) && (
+                                <td className="py-3 px-4 text-right">
+                                  {canDelete ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteUser(u)}
+                                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
+                                      title="Hapus Akun"
+                                    >
+                                      <IconTrash className="w-3.5 h-3.5" />
+                                    </button>
+                                  ) : (
+                                    <span className="text-[11px] text-zinc-300">-</span>
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-zinc-400">
+                            {isCinemaOfficer
+                              ? "Belum ada akun kasir untuk cabang ini. Klik Tambah Kasir untuk membuat akun."
+                              : "Tidak ada data pengguna."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
+            )}
 
+            {/* TAB: PROMO */}
+            {activeTab === "promos" && <AdminPromosTab showToast={showToast} movies={dashboardData?.movies || []} />}
+
+            {quickScheduleMovie && (
+              <QuickScheduleModal
+                movie={quickScheduleMovie}
+                studios={displayedStudios}
+                selectedDate={selectedDate}
+                repeatDays={dragRepeatDays}
+                onClose={() => setQuickScheduleMovie(null)}
+                onSaved={() => fetchDashboardData?.()}
+                showToast={showToast}
+              />
+            )}
+
+            {/* TAB: PEMBAYARAN */}
+            {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
+
+            {/* TAB: HARGA & LAYANAN */}
+            {activeTab === "pricing" && (
+              <AdminPricingTab
+                isAdmin={isAdmin}
+                userRole={currentUser?.role}
+                cinemaId={currentUser?.cinemaId}
+                showToast={showToast}
+              />
+            )}
+
+            {/* TAB: BRANDING WEB */}
+            {activeTab === "brand" && isAdmin && <AdminBrandTab showToast={showToast} />}
+
+            {/* TAB: AUDIT LOG */}
+            {activeTab === "audit" && dashboardData && (
               <div className="border border-zinc-200/90 rounded-2xl overflow-hidden bg-white shadow-xs overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="bg-[#121215] border-b border-zinc-800 text-zinc-200 text-[11px] uppercase tracking-wider font-semibold">
                     <tr>
-                      <th className="py-3 px-4 font-semibold">Nama</th>
-                      <th className="py-3 px-4 font-semibold">Email</th>
-                      <th className="py-3 px-4 font-semibold">Telepon</th>
-                      <th className="py-3 px-4 font-semibold">Role</th>
-                      <th className="py-3 px-4 font-semibold">Cabang</th>
-                      <th className="py-3 px-4 font-semibold text-right">Terdaftar</th>
-                      {(isAdmin || isCinemaOfficer) && <th className="py-3 px-4 font-semibold text-right">Aksi</th>}
+                      <th className="py-3 px-4 font-semibold">Tabel</th>
+                      <th className="py-3 px-4 font-semibold">Aksi</th>
+                      <th className="py-3 px-4 font-semibold">Oleh</th>
+                      <th className="py-3 px-4 font-semibold text-right">Waktu</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100 text-xs">
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map((u) => {
-                        const canDelete =
-                          Number(u.id) !== Number(currentUser?.id) &&
-                          ((isAdmin && u.role !== "USER") ||
-                            (isCinemaOfficer && u.role === "PETUGAS_OUTLET"));
-                        return (
-                          <tr key={u.id} className="hover:bg-zinc-50/70 transition">
-                            <td className="py-3 px-4 font-semibold text-zinc-900">{u.name}</td>
-                            <td className="py-3 px-4 tabular-nums text-[11px] text-zinc-600">{u.email}</td>
-                            <td className="py-3 px-4 tabular-nums text-[11px] text-zinc-800">
-                              {u.phone_number}
-                            </td>
-                            <td className="py-3 px-4">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                  u.role === "ADMIN"
-                                    ? "border-purple-200 bg-purple-50 text-purple-800"
-                                    : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
-                                    ? "border-amber-200 bg-amber-50 text-amber-800"
-                                    : u.role === "PETUGAS_OUTLET"
-                                    ? "border-blue-200 bg-blue-50 text-blue-800"
-                                    : "border-zinc-200 bg-zinc-50 text-zinc-700"
+                  <tbody className="divide-y divide-zinc-100 text-xs tabular-nums">
+                    {dashboardData.auditLogs && dashboardData.auditLogs.length > 0 ? (
+                      dashboardData.auditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-zinc-50/70 transition">
+                          <td className="py-3 px-4 font-semibold text-zinc-900">{log.table_name}</td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.action_type === "INSERT"
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : log.action_type === "UPDATE"
+                                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                  : "bg-rose-50 text-rose-800 border border-rose-200"
                                 }`}
-                              >
-                                {u.role === "ADMIN"
-                                  ? "Admin Pusat"
-                                  : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
-                                  ? "Admin Cabang"
-                                  : u.role === "PETUGAS_OUTLET"
-                                  ? "Kasir"
-                                  : "Member"}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 text-[11px] text-zinc-600">
-                              {u.role === "ADMIN"
-                                ? "Pusat (Semua Cabang)"
-                                : u.cinema_name || (u.role === "USER" ? "-" : "Belum ditugaskan")}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-[11px] text-zinc-500">
-                              {new Date(u.created_at).toLocaleDateString("id-ID")}
-                            </td>
-                            {(isAdmin || isCinemaOfficer) && (
-                              <td className="py-3 px-4 text-right">
-                                {canDelete ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteUser(u)}
-                                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
-                                    title="Hapus Akun"
-                                  >
-                                    <IconTrash className="w-3.5 h-3.5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-[11px] text-zinc-300">-</span>
-                                )}
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })
+                            >
+                              {log.action_type}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-zinc-700">{log.changed_by}</td>
+                          <td className="py-3 px-4 text-right text-zinc-500 tabular-nums">
+                            {new Date(log.created_at).toLocaleString("id-ID")}
+                          </td>
+                        </tr>
+                      ))
                     ) : (
                       <tr>
-                        <td colSpan={7} className="py-10 text-center text-zinc-400">
-                          {isCinemaOfficer
-                            ? "Belum ada akun kasir untuk cabang ini. Klik Tambah Kasir untuk membuat akun."
-                            : "Tidak ada data pengguna."}
+                        <td colSpan={4} className="py-12 text-center text-zinc-400">
+                          Belum ada aktivitas tercatat di audit log.
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
-
-          {/* TAB: PROMO */}
-          {activeTab === "promos" && <AdminPromosTab showToast={showToast} movies={dashboardData?.movies || []} />}
-
-          {quickScheduleMovie && (
-            <QuickScheduleModal
-              movie={quickScheduleMovie}
-              studios={displayedStudios}
-              selectedDate={selectedDate}
-              repeatDays={dragRepeatDays}
-              onClose={() => setQuickScheduleMovie(null)}
-              onSaved={() => fetchDashboardData?.()}
-              showToast={showToast}
-            />
-          )}
-
-          {/* TAB: PEMBAYARAN */}
-          {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
-
-          {/* TAB: BRANDING WEB */}
-          {activeTab === "brand" && isAdmin && <AdminBrandTab showToast={showToast} />}
-
-          {/* TAB: AUDIT LOG */}
-          {activeTab === "audit" && dashboardData && (
-            <div className="border border-zinc-200/90 rounded-2xl overflow-hidden bg-white shadow-xs overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-[#121215] border-b border-zinc-800 text-zinc-200 text-[11px] uppercase tracking-wider font-semibold">
-                  <tr>
-                    <th className="py-3 px-4 font-semibold">Tabel</th>
-                    <th className="py-3 px-4 font-semibold">Aksi</th>
-                    <th className="py-3 px-4 font-semibold">Oleh</th>
-                    <th className="py-3 px-4 font-semibold text-right">Waktu</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 text-xs tabular-nums">
-                  {dashboardData.auditLogs && dashboardData.auditLogs.length > 0 ? (
-                    dashboardData.auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-zinc-50/70 transition">
-                        <td className="py-3 px-4 font-semibold text-zinc-900">{log.table_name}</td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              log.action_type === "INSERT"
-                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                : log.action_type === "UPDATE"
-                                ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                : "bg-rose-50 text-rose-800 border border-rose-200"
-                            }`}
-                          >
-                            {log.action_type}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-zinc-700">{log.changed_by}</td>
-                        <td className="py-3 px-4 text-right text-zinc-500 tabular-nums">
-                          {new Date(log.created_at).toLocaleString("id-ID")}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={4} className="py-12 text-center text-zinc-400">
-                        Belum ada aktivitas tercatat di audit log.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+            )}
 
             {/* ADD / EDIT MOVIE MODAL (ADMIN ONLY) */}
             {movieModalOpen && isAdmin && (
@@ -5684,158 +5690,158 @@ export default function AdminDashboardPage() {
                   </form>
                 </div>
               </div>
-          )}
+            )}
 
-          {/* ADD USER / STAFF MODAL (Admin -> Admin Cabang, Admin Cabang -> Kasir) */}
-          {userModalOpen && (isAdmin || isCinemaOfficer) && (
-            <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">
-                      {isCinemaOfficer ? "Tambah Akun Kasir" : "Tambah Akun Pengguna"}
-                    </h3>
-                    <span className="text-[11px] text-slate-500 block mt-0.5">
-                      {isCinemaOfficer
-                        ? "Buat akun kasir / petugas gate untuk cabang Anda."
-                        : "Tambahkan Admin Cabang atau staf untuk cabang bioskop."}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setUserModalOpen(false)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-                  >
-                    <IconClose className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddUser} className="space-y-3 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                    <input
-                      type="text"
-                      placeholder={isCinemaOfficer ? "Contoh: Rina Kasir" : "Contoh: Budi Admin Cabang"}
-                      value={userForm.name}
-                      onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
+            {/* ADD USER / STAFF MODAL (Admin -> Admin Cabang, Admin Cabang -> Kasir) */}
+            {userModalOpen && (isAdmin || isCinemaOfficer) && (
+              <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+                <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                  <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
+                      <h3 className="font-bold text-slate-900 text-sm">
+                        {isCinemaOfficer ? "Tambah Akun Kasir" : "Tambah Akun Pengguna"}
+                      </h3>
+                      <span className="text-[11px] text-slate-500 block mt-0.5">
+                        {isCinemaOfficer
+                          ? "Buat akun kasir / petugas gate untuk cabang Anda."
+                          : "Tambahkan Admin Cabang atau staf untuk cabang bioskop."}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setUserModalOpen(false)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                    >
+                      <IconClose className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleAddUser} className="space-y-3 text-xs">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap</label>
                       <input
-                        type="email"
-                        placeholder="staff@cinepolos.id"
-                        value={userForm.email}
-                        onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
+                        type="text"
+                        placeholder={isCinemaOfficer ? "Contoh: Rina Kasir" : "Contoh: Budi Admin Cabang"}
+                        value={userForm.name}
+                        onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
                         required
                       />
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
+                        <input
+                          type="email"
+                          placeholder="staff@cinepolos.id"
+                          value={userForm.email}
+                          onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">No. Telepon</label>
+                        <input
+                          type="tel"
+                          placeholder="081234567890"
+                          value={userForm.phoneNumber}
+                          onChange={(e) => setUserForm((prev) => ({ ...prev, phoneNumber: e.target.value }))}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[#165A48]"
+                          required
+                        />
+                      </div>
+                    </div>
+
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">No. Telepon</label>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Password Login</label>
                       <input
-                        type="tel"
-                        placeholder="081234567890"
-                        value={userForm.phoneNumber}
-                        onChange={(e) => setUserForm((prev) => ({ ...prev, phoneNumber: e.target.value }))}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[#165A48]"
+                        type="password"
+                        placeholder="Minimal 6 karakter"
+                        value={userForm.password}
+                        onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
                         required
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Password Login</label>
-                    <input
-                      type="password"
-                      placeholder="Minimal 6 karakter"
-                      value={userForm.password}
-                      onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Role Akun</label>
-                      {isCinemaOfficer ? (
-                        <input
-                          type="text"
-                          value="Kasir Cabang"
-                          disabled
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 font-semibold"
-                        />
-                      ) : (
-                        <select
-                          value={userForm.role}
-                          onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
-                          className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#165A48]"
-                        >
-                          <option value="PETUGAS_BIOSKOP">Admin Cabang</option>
-                          <option value="PETUGAS_OUTLET">Kasir Cabang</option>
-                          <option value="ADMIN">Admin Pusat</option>
-                        </select>
-                      )}
-                    </div>
-
-                    {userForm.role !== "ADMIN" && (
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cabang Bioskop</label>
-                        {isCinemaOfficer && currentUser?.cinemaId ? (
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Role Akun</label>
+                        {isCinemaOfficer ? (
                           <input
                             type="text"
-                            value={
-                              dashboardData?.cinemas?.find((c) => Number(c.id) === Number(currentUser.cinemaId))?.name ||
-                              "Cabang Anda"
-                            }
+                            value="Kasir Cabang"
                             disabled
-                            className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 font-semibold truncate"
+                            className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 font-semibold"
                           />
                         ) : (
                           <select
-                            value={userForm.cinemaId}
-                            onChange={(e) => setUserForm((prev) => ({ ...prev, cinemaId: e.target.value }))}
+                            value={userForm.role}
+                            onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
                             className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#165A48]"
-                            required
                           >
-                            {dashboardData?.cinemas?.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
+                            <option value="PETUGAS_BIOSKOP">Admin Cabang</option>
+                            <option value="PETUGAS_OUTLET">Kasir Cabang</option>
+                            <option value="ADMIN">Admin Pusat</option>
                           </select>
                         )}
                       </div>
-                    )}
-                  </div>
 
-                  <div className="pt-2 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setUserModalOpen(false)}
-                      className="px-3.5 py-2 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingUser}
-                      className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold disabled:opacity-50"
-                    >
-                      {isSubmittingUser ? "Menyimpan..." : isCinemaOfficer ? "Simpan Akun Kasir" : "Simpan Akun"}
-                    </button>
-                  </div>
-                </form>
+                      {userForm.role !== "ADMIN" && (
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cabang Bioskop</label>
+                          {isCinemaOfficer && currentUser?.cinemaId ? (
+                            <input
+                              type="text"
+                              value={
+                                dashboardData?.cinemas?.find((c) => Number(c.id) === Number(currentUser.cinemaId))?.name ||
+                                "Cabang Anda"
+                              }
+                              disabled
+                              className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 font-semibold truncate"
+                            />
+                          ) : (
+                            <select
+                              value={userForm.cinemaId}
+                              onChange={(e) => setUserForm((prev) => ({ ...prev, cinemaId: e.target.value }))}
+                              className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#165A48]"
+                              required
+                            >
+                              {dashboardData?.cinemas?.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setUserModalOpen(false)}
+                        className="px-3.5 py-2 border border-slate-200 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSubmittingUser}
+                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold disabled:opacity-50"
+                      >
+                        {isSubmittingUser ? "Menyimpan..." : isCinemaOfficer ? "Simpan Akun Kasir" : "Simpan Akun"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
-            </div>
-          )}
-        </main>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
 
       {/* Real-time Non-blocking Notification Toast (Zero Browser Alert / Pure Craft) */}
       {toast && (

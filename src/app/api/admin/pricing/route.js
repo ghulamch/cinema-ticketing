@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { ensurePricingSchema, getPricingSettings } from "@/lib/pricing-db";
+
+export async function GET(request) {
+  try {
+    await ensurePricingSchema();
+    const { searchParams } = new URL(request.url);
+    const cinemaId = searchParams.get("cinemaId");
+
+    const settings = await getPricingSettings();
+    const studiosRes = await query(
+      `SELECT st.id, st.name, st.studio_type, st.cinema_id, c.name AS cinema_name, c.city,
+              COALESCE(st.weekday_price, 35000) AS weekday_price,
+              COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+              COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
+       FROM studios st
+       LEFT JOIN cinemas c ON st.cinema_id = c.id
+       ${cinemaId && cinemaId !== "ALL" ? "WHERE st.cinema_id = $1" : ""}
+       ORDER BY c.name ASC, st.name ASC`,
+      cinemaId && cinemaId !== "ALL" ? [Number(cinemaId)] : []
+    );
+
+    return NextResponse.json({
+      success: true,
+      settings,
+      studios: studiosRes.rows,
+    });
+  } catch (error) {
+    console.error("GET /api/admin/pricing error:", error);
+    return NextResponse.json({ success: false, error: "Gagal memuat pengaturan harga." }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  try {
+    await ensurePricingSchema();
+    const body = await request.json();
+
+    if (body.type === "GLOBAL") {
+      if (body.role !== "ADMIN") {
+        return NextResponse.json(
+          { success: false, error: "Hanya Admin Master yang dapat mengubah biaya layanan & hari libur nasional." },
+          { status: 403 }
+        );
+      }
+      const fee = Math.max(0, Number(body.serviceFeePerTicket ?? 4000));
+      const holidayDates = JSON.stringify(Array.isArray(body.holidayDates) ? body.holidayDates : []);
+      const weekendDays = JSON.stringify(Array.isArray(body.weekendDays) ? body.weekendDays : [0, 6]);
+
+      await query(
+        `UPDATE pricing_settings
+         SET service_fee_per_ticket = $1,
+             holiday_dates = $2,
+             weekend_days = $3,
+             updated_at = NOW()
+         WHERE id = (SELECT id FROM pricing_settings ORDER BY id ASC LIMIT 1)`,
+        [fee, holidayDates, weekendDays]
+      );
+      return NextResponse.json({ success: true });
+    }
+
+    if (body.type === "STUDIO") {
+      const studioId = Number(body.studioId);
+      if (!studioId) {
+        return NextResponse.json({ success: false, error: "ID studio tidak valid." }, { status: 400 });
+      }
+      await query(
+        `UPDATE studios
+         SET weekday_price = $1,
+             weekend_surcharge = $2,
+             holiday_surcharge = $3
+         WHERE id = $4`,
+        [
+          Math.max(0, Number(body.weekdayPrice ?? 35000)),
+          Math.max(0, Number(body.weekendSurcharge ?? 10000)),
+          Math.max(0, Number(body.holidaySurcharge ?? 10000)),
+          studioId,
+        ]
+      );
+      return NextResponse.json({ success: true });
+    }
+
+    return NextResponse.json({ success: false, error: "Tipe pembaruan tidak valid." }, { status: 400 });
+  } catch (error) {
+    console.error("PUT /api/admin/pricing error:", error);
+    return NextResponse.json({ success: false, error: "Gagal menyimpan pengaturan harga." }, { status: 500 });
+  }
+}

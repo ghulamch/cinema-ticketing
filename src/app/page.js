@@ -256,6 +256,7 @@ export default function CinepolosPortal() {
   const [selectedPaymentId, setSelectedPaymentId] = useState(null);
   const [availablePromos, setAvailablePromos] = useState([]);
   const [appliedPromo, setAppliedPromo] = useState(null);
+  const [serviceFeePerTicket, setServiceFeePerTicket] = useState(4000);
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [comingSoonModal, setComingSoonModal] = useState({
@@ -485,6 +486,15 @@ export default function CinepolosPortal() {
       })
       .catch(() => {});
 
+    fetch("/api/pricing")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && typeof d.serviceFeePerTicket === "number") {
+          setServiceFeePerTicket(d.serviceFeePerTicket);
+        }
+      })
+      .catch(() => {});
+
     const timer = setInterval(() => {
       setBookingSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -543,7 +553,8 @@ export default function CinepolosPortal() {
     return Math.min(grandTotal, Number(appliedPromo.discount_value || 0));
   }, [appliedPromo, eligiblePromos, grandTotal, selectedSeats.length, activeShowtime?.price]);
 
-  const finalPayableTotal = Math.max(0, grandTotal - promoDiscount);
+  const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
+  const finalPayableTotal = Math.max(0, grandTotal - promoDiscount + serviceFeeTotal);
 
   // Submit booking to PostgreSQL database
   const handleConfirmBooking = async () => {
@@ -1320,11 +1331,12 @@ export default function CinepolosPortal() {
                 <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-slate-500 block uppercase">Total Bayar:</span>
-                    <span className="text-base font-black text-slate-900">
-                      {formatRupiah(grandTotal)}
+                    <span className="text-base font-black text-slate-900 tabular-nums">
+                      {formatRupiah(finalPayableTotal)}
                     </span>
-                    <span className="text-[10px] text-slate-400 block">
-                      {selectedSeats.length} Kursi ({selectedSeats.join(", ")})
+                    <span className="text-[10px] text-slate-500 block tabular-nums">
+                      {selectedSeats.length} Kursi • Layanan {selectedSeats.length}× {formatRupiah(serviceFeePerTicket)}
+                      {promoDiscount > 0 ? ` • Promo -${formatRupiah(promoDiscount)}` : ""}
                     </span>
                   </div>
 

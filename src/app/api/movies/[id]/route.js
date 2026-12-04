@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
+import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 
 export async function GET(request, context) {
   try {
@@ -34,7 +35,7 @@ export async function GET(request, context) {
       return NextResponse.json({ success: false, error: "Film tidak ditemukan." }, { status: 404 });
     }
 
-    const [cinemasRes, schedulesRes] = await Promise.all([
+    const [cinemasRes, schedulesRes, pricingSettings] = await Promise.all([
       query("SELECT id, name, city, address FROM cinemas ORDER BY id ASC"),
       query(
         `SELECT
@@ -49,6 +50,9 @@ export async function GET(request, context) {
            st.name AS studio_name,
            st.studio_type,
            st.cinema_id,
+           COALESCE(st.weekday_price, 35000) AS weekday_price,
+           COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+           COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
            c.name AS cinema_name,
            c.city AS cinema_city
          FROM schedules s
@@ -58,7 +62,27 @@ export async function GET(request, context) {
          ORDER BY s.show_date ASC, s.start_time ASC`,
         [movie.id]
       ),
+      getPricingSettings(),
     ]);
+
+    const enrichedSchedules = schedulesRes.rows.map((sc) => {
+      const effective = computeEffectiveTicketPrice({
+        basePrice: sc.base_price,
+        studioWeekdayPrice: sc.weekday_price,
+        weekendSurcharge: sc.weekend_surcharge,
+        holidaySurcharge: sc.holiday_surcharge,
+        showDate: sc.show_date,
+        holidayDates: pricingSettings.holidayDates,
+        weekendDays: pricingSettings.weekendDays,
+      });
+      return {
+        ...sc,
+        base_price: effective.price,
+        weekday_base_price: Number(sc.base_price || sc.weekday_price || 35000),
+        price_type: effective.priceType,
+        surcharge: effective.surcharge,
+      };
+    });
 
     return NextResponse.json({
       success: true,
@@ -69,7 +93,8 @@ export async function GET(request, context) {
           : null,
       },
       cinemas: cinemasRes.rows,
-      schedules: schedulesRes.rows,
+      schedules: enrichedSchedules,
+      serviceFeePerTicket: pricingSettings.serviceFeePerTicket,
     });
   } catch (error) {
     console.error("GET /api/movies/[id] error:", error);

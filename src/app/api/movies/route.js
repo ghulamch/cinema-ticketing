@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
+import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 
 export async function GET() {
   try {
@@ -11,15 +12,20 @@ export async function GET() {
       // Continue if already set up
     }
 
-    const [moviesRes, schedulesRes, citiesRes] = await Promise.all([
+    const [moviesRes, schedulesRes, citiesRes, pricingSettings] = await Promise.all([
       query("SELECT * FROM movies ORDER BY id ASC"),
       query(`
-        SELECT s.id, s.movie_id, s.start_time, s.base_price, COALESCE(st.name, 'Studio Polos') as studio_name, st.studio_type
+        SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
+               COALESCE(st.name, 'Studio Polos') as studio_name, st.studio_type,
+               COALESCE(st.weekday_price, 35000) AS weekday_price,
+               COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+               COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
         FROM schedules s
         LEFT JOIN studios st ON s.studio_id = st.id
         ORDER BY s.start_time ASC
       `),
       query("SELECT DISTINCT UPPER(TRIM(city)) AS city FROM cinemas WHERE city IS NOT NULL AND TRIM(city) <> '' ORDER BY city ASC"),
+      getPricingSettings(),
     ]);
 
     const showtimesByMovie = {};
@@ -28,11 +34,22 @@ export async function GET() {
         showtimesByMovie[st.movie_id] = [];
       }
       const timeStr = String(st.start_time).slice(0, 5);
+      const effective = computeEffectiveTicketPrice({
+        basePrice: st.base_price,
+        studioWeekdayPrice: st.weekday_price,
+        weekendSurcharge: st.weekend_surcharge,
+        holidaySurcharge: st.holiday_surcharge,
+        showDate: st.show_date,
+        holidayDates: pricingSettings.holidayDates,
+        weekendDays: pricingSettings.weekendDays,
+      });
       showtimesByMovie[st.movie_id].push({
         id: String(st.id),
         time: timeStr,
         studio: st.studio_name,
-        price: Number(st.base_price),
+        price: effective.price,
+        priceType: effective.priceType,
+        surcharge: effective.surcharge,
       });
     }
 
