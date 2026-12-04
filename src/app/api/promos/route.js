@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { ensurePromosTable } from "@/lib/promos-db";
+
+export async function GET() {
+  try {
+    await ensurePromosTable();
+    const res = await query(
+      "SELECT id, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active, created_at FROM promos WHERE is_active = TRUE ORDER BY id DESC"
+    );
+    return NextResponse.json({ success: true, promos: res.rows });
+  } catch (error) {
+    console.error("GET /api/promos error:", error);
+    return NextResponse.json(
+      { success: false, error: "Gagal memuat daftar promo." },
+      { status: 500 }
+    );
+  }
+}

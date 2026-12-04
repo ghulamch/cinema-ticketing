@@ -13,6 +13,7 @@ import {
   exportScanLogsToExcel,
 } from "@/lib/excel-export";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
+import { AdminPromosTab } from "@/components/AdminPromosTab";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -2094,6 +2095,7 @@ export default function AdminDashboardPage() {
       { id: "movies", label: "Katalog Film", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
       { id: "cinemas", label: "Bioskop", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
       { id: "studios", label: "Studio & Kursi", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
+      { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
       { id: "audit", label: "Audit Log", icon: "audit", category: "KONTROL" },
     ];
@@ -5161,6 +5163,9 @@ export default function AdminDashboardPage() {
               </div>
             </div>
           )}
+
+          {/* TAB: PROMO */}
+          {activeTab === "promos" && <AdminPromosTab showToast={showToast} />}
 
           {/* TAB: AUDIT LOG */}
           {activeTab === "audit" && dashboardData && (

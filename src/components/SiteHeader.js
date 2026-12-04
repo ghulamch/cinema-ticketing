@@ -144,7 +144,7 @@ export function SiteHeader({
             </Link>
           )}
 
-          {onOpenPromo && (
+          {onOpenPromo ? (
             <button
               type="button"
               onClick={onOpenPromo}
@@ -153,6 +153,14 @@ export function SiteHeader({
               <i className="fi fi-rr-badge-percent text-sm text-slate-500 leading-none" aria-hidden="true" />
               <span>{t.promo}</span>
             </button>
+          ) : (
+            <Link
+              href={localePath("/promo")}
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+            >
+              <i className="fi fi-rr-badge-percent text-sm text-slate-500 leading-none" aria-hidden="true" />
+              <span>{t.promo}</span>
+            </Link>
           )}
 
           {currentUser ? (

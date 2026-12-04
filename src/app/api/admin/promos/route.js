@@ -1,0 +1,113 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { ensurePromosTable } from "@/lib/promos-db";
+
+export async function GET() {
+  try {
+    await ensurePromosTable();
+    const res = await query(
+      "SELECT id, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active, created_at FROM promos ORDER BY id DESC"
+    );
+    return NextResponse.json({ success: true, promos: res.rows });
+  } catch (error) {
+    console.error("GET /api/admin/promos error:", error);
+    return NextResponse.json({ success: false, error: "Gagal memuat promo." }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    await ensurePromosTable();
+    const body = await request.json();
+    const title = (body.title || "").trim();
+    if (!title) {
+      return NextResponse.json({ success: false, error: "Judul promo wajib diisi." }, { status: 400 });
+    }
+
+    const res = await query(
+      `INSERT INTO promos (title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING *`,
+      [
+        title,
+        (body.subtitle || "").trim() || null,
+        (body.description || "").trim() || null,
+        (body.code || "").trim().toUpperCase() || null,
+        (body.discount_label || "").trim() || null,
+        (body.category || "Tiket").trim(),
+        (body.image_url || "").trim() || null,
+        (body.valid_until || "").trim() || null,
+        (body.terms || "").trim() || null,
+        body.is_active !== false,
+      ]
+    );
+    return NextResponse.json({ success: true, promo: res.rows[0] }, { status: 201 });
+  } catch (error) {
+    console.error("POST /api/admin/promos error:", error);
+    return NextResponse.json({ success: false, error: "Gagal menambah promo." }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  try {
+    await ensurePromosTable();
+    const body = await request.json();
+    const id = Number(body.id);
+    if (!id) {
+      return NextResponse.json({ success: false, error: "ID promo tidak valid." }, { status: 400 });
+    }
+
+    const res = await query(
+      `UPDATE promos
+       SET title = $1,
+           subtitle = $2,
+           description = $3,
+           code = $4,
+           discount_label = $5,
+           category = $6,
+           image_url = $7,
+           valid_until = $8,
+           terms = $9,
+           is_active = $10
+       WHERE id = $11
+       RETURNING *`,
+      [
+        (body.title || "").trim(),
+        (body.subtitle || "").trim() || null,
+        (body.description || "").trim() || null,
+        (body.code || "").trim().toUpperCase() || null,
+        (body.discount_label || "").trim() || null,
+        (body.category || "Tiket").trim(),
+        (body.image_url || "").trim() || null,
+        (body.valid_until || "").trim() || null,
+        (body.terms || "").trim() || null,
+        body.is_active !== false,
+        id,
+      ]
+    );
+
+    if (res.rows.length === 0) {
+      return NextResponse.json({ success: false, error: "Promo tidak ditemukan." }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, promo: res.rows[0] });
+  } catch (error) {
+    console.error("PUT /api/admin/promos error:", error);
+    return NextResponse.json({ success: false, error: "Gagal memperbarui promo." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    await ensurePromosTable();
+    const { searchParams } = new URL(request.url);
+    const id = Number(searchParams.get("id"));
+    if (!id) {
+      return NextResponse.json({ success: false, error: "ID promo tidak valid." }, { status: 400 });
+    }
+    await query("DELETE FROM promos WHERE id = $1", [id]);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/promos error:", error);
+    return NextResponse.json({ success: false, error: "Gagal menghapus promo." }, { status: 500 });
+  }
+}
