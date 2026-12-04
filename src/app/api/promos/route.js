@@ -6,7 +6,11 @@ export async function GET() {
   try {
     await ensurePromosTable();
     const res = await query(
-      "SELECT id, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active, created_at FROM promos WHERE is_active = TRUE ORDER BY id DESC"
+      `SELECT id, slug, title, subtitle, description, discount_label, category, image_url, valid_until, terms,
+              target_movie_id, min_tickets, discount_type, discount_value, is_active, created_at
+       FROM promos
+       WHERE is_active = TRUE
+       ORDER BY id DESC`
     );
     return NextResponse.json({ success: true, promos: res.rows });
   } catch (error) {

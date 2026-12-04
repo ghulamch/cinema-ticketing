@@ -72,7 +72,7 @@ export default function PromoPage() {
               {promos.map((promo) => (
                 <Link
                   key={promo.id}
-                  href={localePath(`/promo/${promo.id}`)}
+                  href={localePath(`/promo/${promo.slug || promo.id}`)}
                   className="group block overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-900 shadow-xs hover:shadow-md transition-all"
                 >
                   <div className="aspect-[16/9] w-full overflow-hidden">

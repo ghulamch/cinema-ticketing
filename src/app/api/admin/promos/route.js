@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { ensurePromosTable } from "@/lib/promos-db";
+import { ensurePromosTable, slugifyPromo } from "@/lib/promos-db";
 
 export async function GET() {
   try {
     await ensurePromosTable();
     const res = await query(
-      "SELECT id, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active, created_at FROM promos ORDER BY id DESC"
+      `SELECT id, slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms,
+              target_movie_id, min_tickets, discount_type, discount_value, is_active, created_at
+       FROM promos
+       ORDER BY id DESC`
     );
     return NextResponse.json({ success: true, promos: res.rows });
   } catch (error) {
@@ -24,11 +27,15 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: "Judul promo wajib diisi." }, { status: 400 });
     }
 
+    const baseSlug = slugifyPromo(title) || "promo";
+    const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+
     const res = await query(
-      `INSERT INTO promos (title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, min_tickets, discount_type, discount_value, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING *`,
       [
+        slug,
         title,
         (body.subtitle || "").trim() || null,
         (body.description || "").trim() || null,
@@ -38,6 +45,10 @@ export async function POST(request) {
         (body.image_url || "").trim() || null,
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
+        body.target_movie_id ? Number(body.target_movie_id) : null,
+        Math.max(1, Number(body.min_tickets || 1)),
+        body.discount_type || "fixed",
+        Number(body.discount_value || 0),
         body.is_active !== false,
       ]
     );
@@ -68,8 +79,12 @@ export async function PUT(request) {
            image_url = $7,
            valid_until = $8,
            terms = $9,
-           is_active = $10
-       WHERE id = $11
+           target_movie_id = $10,
+           min_tickets = $11,
+           discount_type = $12,
+           discount_value = $13,
+           is_active = $14
+       WHERE id = $15
        RETURNING *`,
       [
         (body.title || "").trim(),
@@ -81,6 +96,10 @@ export async function PUT(request) {
         (body.image_url || "").trim() || null,
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
+        body.target_movie_id ? Number(body.target_movie_id) : null,
+        Math.max(1, Number(body.min_tickets || 1)),
+        body.discount_type || "fixed",
+        Number(body.discount_value || 0),
         body.is_active !== false,
         id,
       ]

@@ -16,7 +16,6 @@ function PromoDetailContent() {
   const [loading, setLoading] = useState(true);
   const [openDesc, setOpenDesc] = useState(true);
   const [openTerms, setOpenTerms] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -24,7 +23,9 @@ function PromoDetailContent() {
       .then((r) => r.json())
       .then((data) => {
         if (active && data.success) {
-          const found = (data.promos || []).find((p) => String(p.id) === String(params?.id));
+          const found = (data.promos || []).find(
+            (p) => p.slug === params?.id || String(p.id) === String(params?.id)
+          );
           setPromo(found || null);
         }
       })
@@ -121,19 +122,6 @@ function PromoDetailContent() {
                     <strong className="text-slate-800">{promo.valid_until || "31 Desember 2026"}</strong>
                   </span>
                 </p>
-
-                {promo.code && (
-                  <div className="flex items-center gap-2 rounded-full bg-slate-900 text-white pl-4 pr-1.5 py-1">
-                    <span className="text-xs font-extrabold tracking-widest">{promo.code}</span>
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300 transition"
-                    >
-                      {copied ? (isId ? "Tersalin!" : "Copied!") : isId ? "Salin Kode" : "Copy Code"}
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
 

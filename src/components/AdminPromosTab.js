@@ -13,11 +13,16 @@ const EMPTY_FORM = {
   image_url: "",
   valid_until: "",
   terms: "",
+  target_movie_id: "",
+  min_tickets: 1,
+  discount_type: "fixed",
+  discount_value: 0,
   is_active: true,
 };
 
 export function AdminPromosTab({ showToast }) {
   const [promos, setPromos] = useState([]);
+  const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -40,6 +45,12 @@ export function AdminPromosTab({ showToast }) {
 
   useEffect(() => {
     loadPromos();
+    fetch("/api/movies")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.movies) setMovies(d.movies);
+      })
+      .catch(() => {});
   }, []);
 
   function openCreate() {
@@ -59,6 +70,10 @@ export function AdminPromosTab({ showToast }) {
       image_url: promo.image_url || "",
       valid_until: promo.valid_until || "",
       terms: promo.terms || "",
+      target_movie_id: promo.target_movie_id ? String(promo.target_movie_id) : "",
+      min_tickets: promo.min_tickets || 1,
+      discount_type: promo.discount_type || "fixed",
+      discount_value: promo.discount_value || 0,
       is_active: promo.is_active !== false,
     });
     setModalOpen(true);
@@ -306,6 +321,59 @@ export function AdminPromosTab({ showToast }) {
                   onChange={(e) => setForm({ ...form, valid_until: e.target.value })}
                   className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
                   placeholder="31 Des 2026"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Berlaku Untuk Film</label>
+                <select
+                  value={form.target_movie_id}
+                  onChange={(e) => setForm({ ...form, target_movie_id: e.target.value })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white"
+                >
+                  <option value="">Semua Film</option>
+                  {movies.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Minimal Tiket</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={form.min_tickets}
+                  onChange={(e) => setForm({ ...form, min_tickets: Number(e.target.value || 1) })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Tipe Diskon</label>
+                <select
+                  value={form.discount_type}
+                  onChange={(e) => setForm({ ...form, discount_type: e.target.value })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white"
+                >
+                  <option value="fixed">Potongan Harga (Rp)</option>
+                  <option value="percent">Diskon Persen (%)</option>
+                  <option value="b1g1">Buy 1 Get 1 (Gratis 1 Tiket)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Nilai Diskon</label>
+                <input
+                  type="number"
+                  min={0}
+                  disabled={form.discount_type === "b1g1"}
+                  value={form.discount_value}
+                  onChange={(e) => setForm({ ...form, discount_value: Number(e.target.value || 0) })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs disabled:bg-zinc-100"
+                  placeholder="15000 atau 20"
                 />
               </div>
 
