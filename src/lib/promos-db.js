@@ -22,11 +22,12 @@ export async function ensurePromosTable() {
   const countRes = await query("SELECT COUNT(*)::int AS total FROM promos");
   if ((countRes.rows[0]?.total || 0) === 0) {
     await query(
-      `INSERT INTO promos (title, subtitle, description, code, discount_label, category, valid_until, terms, is_active)
+      `INSERT INTO promos (title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, is_active)
        VALUES
-       ($1, $2, $3, $4, $5, $6, $7, $8, TRUE),
-       ($9, $10, $11, $12, $13, $14, $15, $16, TRUE),
-       ($17, $18, $19, $20, $21, $22, $23, $24, TRUE)`,
+       ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE),
+       ($10, $11, $12, $13, $14, $15, $16, $17, $18, TRUE),
+       ($19, $20, $21, $22, $23, $24, $25, $26, $27, TRUE),
+       ($28, $29, $30, $31, $32, $33, $34, $35, $36, TRUE)`,
       [
         "Nonton Hemat Akhir Pekan",
         "Potongan langsung Rp 15.000 untuk semua film 2D",
@@ -34,7 +35,8 @@ export async function ensurePromosTable() {
         "POLOSWEEKEND",
         "Diskon Rp 15.000",
         "Tiket",
-        "31 Des 2026",
+        "/promos/promo-weekend.jpg",
+        "31 Desember 2026",
         "Berlaku untuk minimal pembelian 2 tiket. Tidak dapat digabungkan dengan promo lain.",
         "Combo Popcorn & Cola Spesial",
         "Hemat 30% untuk pembelian paket c.snack",
@@ -42,7 +44,8 @@ export async function ensurePromosTable() {
         "SNACKPOLOS30",
         "Hemat 30%",
         "F&B",
-        "31 Des 2026",
+        "/promos/promo-snack.jpg",
+        "31 Desember 2026",
         "Berlaku untuk pembelian langsung di outlet maupun melalui pemesanan online.",
         "Cashback QRIS & E-Wallet",
         "Cashback hingga Rp 20.000 setiap transaksi",
@@ -50,10 +53,26 @@ export async function ensurePromosTable() {
         "QRISPOLOS20",
         "Cashback 20%",
         "Bank & E-Wallet",
-        "31 Des 2026",
+        "/promos/promo-qris.jpg",
+        "31 Desember 2026",
         "Minimal transaksi Rp 50.000. Kuota promo terbatas setiap harinya.",
+        "Buy 1 Get 1 Tiket Cinépolos",
+        "Beli 1 dapat 2 tiket untuk penayangan pilihan",
+        "Ajak teman atau pasangan nonton bareng lebih hemat dengan promo Buy 1 Get 1 khusus member Cinépolos.",
+        "B1G1POLOS",
+        "Buy 1 Get 1",
+        "Member",
+        "/promos/promo-b1g1.jpg",
+        "31 Desember 2026",
+        "Berlaku untuk 1x transaksi per akun per minggu. Hanya berlaku untuk studio reguler 2D.",
       ]
     );
+  } else {
+    // Backfill default images if seeded rows have null or .png image_url
+    await query(`UPDATE promos SET image_url = '/promos/promo-weekend.jpg' WHERE code = 'POLOSWEEKEND' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
+    await query(`UPDATE promos SET image_url = '/promos/promo-snack.jpg' WHERE code = 'SNACKPOLOS30' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
+    await query(`UPDATE promos SET image_url = '/promos/promo-qris.jpg' WHERE code = 'QRISPOLOS20' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
+    await query(`UPDATE promos SET image_url = '/promos/promo-b1g1.jpg' WHERE code = 'B1G1POLOS' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
   }
   globalThis.__promosTableReady = true;
 }
