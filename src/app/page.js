@@ -706,10 +706,7 @@ export default function CinepolosPortal() {
               {/* 1. Bioskop (Squircle with warm amber border & golden screen) */}
               <button
                 type="button"
-                onClick={() => {
-                  const elem = document.getElementById("lagi-tayang");
-                  if (elem) elem.scrollIntoView({ behavior: "smooth" });
-                }}
+                onClick={() => router.push(localePath("/bioskop"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
@@ -723,10 +720,7 @@ export default function CinepolosPortal() {
               {/* 2. Film (Squircle with warm amber border & retro obsidian clapperboard) */}
               <button
                 type="button"
-                onClick={() => {
-                  const elem = document.getElementById("lagi-tayang");
-                  if (elem) elem.scrollIntoView({ behavior: "smooth" });
-                }}
+                onClick={() => router.push(localePath("/film"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
