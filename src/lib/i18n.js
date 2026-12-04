@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BRAND } from "@/lib/brand";
 
 export const DICT = {
   id: {
@@ -11,7 +12,7 @@ export const DICT = {
     login: "Login",
     register: "Buat akun",
     home: "Home",
-    myAccount: "c.polos Saya",
+    myAccount: `${BRAND.brandShort} Saya`,
     nowPlaying: "Lagi tayang",
     seeAll: "See All",
     comingSoon: "Bentar lagi tayang",
@@ -21,7 +22,7 @@ export const DICT = {
     soonLabel: "Segera Tayang",
     searchPlaceholder: "Cari film, bioskop, atau genre...",
     breadcrumbHome: "Beranda",
-    myCpolos: "My c.polos",
+    myCpolos: BRAND.myAccountLabel,
     editProfile: "Edit profil",
     paymentMethod: "Metode pembayaran",
     paymentSub: "Atur kartu dan e-wallet",
@@ -32,7 +33,7 @@ export const DICT = {
     terms: "Syarat penggunaan",
     helpCenter: "Pusat bantuan",
     privacyPolicy: "Kebijakan privasi",
-    care: "c.polos care",
+    care: `${BRAND.brandShort} care`,
     save: "Simpan",
     saving: "Menyimpan...",
     activeOrdersEmptyTitle: "Hari ini kita nonton, yuk!",
@@ -42,12 +43,12 @@ export const DICT = {
     movieSuggestion: "Rekomendasi Film",
     selectSeats: "Pilih kursi kamu",
     seatsNeeded: "Berapa kursi yang dibutuhkan?",
-    heroTitle1: "Nonton Polos",
-    heroTitle2: "Sensasi Seru",
+    heroTitle1: BRAND.taglineId,
+    heroTitle2: "",
     cinemasLabel: "Bioskop",
     moviesLabel: "Film",
     rentStudioLabel: "Sewa Studio",
-    footerTagline: "Nonton Polos Tanpa Modus",
+    footerTagline: BRAND.footerTaglineId,
     continueBtn: "Lanjut",
   },
   en: {
@@ -68,7 +69,7 @@ export const DICT = {
     soonLabel: "Coming Soon",
     searchPlaceholder: "Search movies, cinemas, or genres...",
     breadcrumbHome: "Home",
-    myCpolos: "My c.polos",
+    myCpolos: BRAND.myAccountLabel,
     editProfile: "Edit profile",
     paymentMethod: "Payment methods",
     paymentSub: "Manage cards and e-wallets",
@@ -79,7 +80,7 @@ export const DICT = {
     terms: "Terms of use",
     helpCenter: "Help center",
     privacyPolicy: "Privacy policy",
-    care: "c.polos care",
+    care: `${BRAND.brandShort} care`,
     save: "Save",
     saving: "Saving...",
     activeOrdersEmptyTitle: "Let's watch a movie today!",
@@ -89,12 +90,12 @@ export const DICT = {
     movieSuggestion: "Movie Suggestion",
     selectSeats: "Select your seats",
     seatsNeeded: "How many seats needed?",
-    heroTitle1: "Pure Cinema",
-    heroTitle2: "Real Thrills",
+    heroTitle1: BRAND.taglineEn,
+    heroTitle2: "",
     cinemasLabel: "Cinemas",
     moviesLabel: "Movies",
     rentStudioLabel: "Rent Studio",
-    footerTagline: "Pure Cinema Experience",
+    footerTagline: BRAND.footerTaglineEn,
     continueBtn: "Continue",
   },
 };

@@ -1,9 +1,9 @@
 import "./globals.css";
+import { BRAND } from "@/lib/brand";
 
 export const metadata = {
-  title: "Cinépolos: Nonton Polos Tanpa Modus | Pesan Tiket Bioskop & c.snack",
-  description:
-    "Situs resmi Cinépolos Cinemas Indonesia. Cek jadwal tayang film di Jabodetabek, pesan tiket bioskop Studio Polos, Macro POLOS, dan Cinépolos VIPolos, serta pesan camilan c.snack online.",
+  title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Pesan Tiket Bioskop & ${BRAND.snackBrand}`,
+  description: `Situs resmi ${BRAND.brandName} Cinemas Indonesia. Cek jadwal tayang film, pesan tiket bioskop, serta pesan camilan ${BRAND.snackBrand} online.`,
 };
 
 export default function RootLayout({ children }) {

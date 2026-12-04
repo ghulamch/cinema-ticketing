@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
+import { BRAND } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
@@ -638,7 +639,7 @@ export default function CinepolosPortal() {
           <div className="relative z-10 mx-auto max-w-3xl text-center">
             {/* Tagline Plesetan Cinépolos */}
             <h1 className="text-2xl sm:text-3xl md:text-[32px] font-extrabold tracking-tight text-[#1F2937]">
-              {t.heroTitle1}, {t.heroTitle2}
+              {t.heroTitle1}
             </h1>
 
             {/* Exact Pill Search Input: "Cari film atau bioskop" */}
@@ -734,7 +735,7 @@ export default function CinepolosPortal() {
                   <i className="fi fi-rr-popcorn text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  c.snack
+                  {BRAND.snackBrand}
                 </span>
               </button>
 
@@ -1007,16 +1008,16 @@ export default function CinepolosPortal() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold tracking-tight text-slate-900">
-              Ciné<span style={{ color: "#D97706" }}>polos</span>
+              {BRAND.brandPrefix}<span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
             </span>
             <span className="text-slate-300">•</span>
             <span className="text-[11px] text-slate-500">{t.footerTagline}</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-            <span>Halo Cinépolos: 1500-POLOS</span>
-            <span>cs@cinepolos.id</span>
-            <span className="text-slate-400">© 2026 Cinépolos</span>
+            <span>Halo {BRAND.brandName}: 1500-POLOS</span>
+            <span>cs@{BRAND.brandName.toLowerCase().replace(/[^a-z0-9]/g, "")}.id</span>
+            <span className="text-slate-400">© 2026 {BRAND.brandName}</span>
           </div>
         </div>
       </footer>

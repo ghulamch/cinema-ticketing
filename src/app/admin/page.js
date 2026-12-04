@@ -15,6 +15,7 @@ import {
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { AdminPromosTab } from "@/components/AdminPromosTab";
 import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
+import { AdminBrandTab } from "@/components/AdminBrandTab";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -2099,6 +2100,7 @@ export default function AdminDashboardPage() {
       { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
       { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
+      { id: "brand", label: "Branding Web", icon: "settings", category: "KONTROL" },
       { id: "audit", label: "Audit Log", icon: "audit", category: "KONTROL" },
     ];
   }, [
@@ -5171,6 +5173,9 @@ export default function AdminDashboardPage() {
 
           {/* TAB: PEMBAYARAN */}
           {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
+
+          {/* TAB: BRANDING WEB */}
+          {activeTab === "brand" && isAdmin && <AdminBrandTab showToast={showToast} />}
 
           {/* TAB: AUDIT LOG */}
           {activeTab === "audit" && dashboardData && (
