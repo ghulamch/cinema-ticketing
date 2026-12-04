@@ -145,11 +145,22 @@ export default function ProfileHubPage() {
       setFullName(parsed.fullName || "");
       setPhoneNumber(parsed.phoneNumber || "");
       setEmail(parsed.email || "");
-      if (parsed.city) setCity(parsed.city);
-      else {
-        const savedCity = localStorage.getItem("cinepolos_city");
-        if (savedCity) setCity(savedCity);
-      }
+      const applyDomicile = (cityName) => {
+        if (!cityName) return;
+        const target = cityName.trim().toUpperCase();
+        for (const prov of wilayahData) {
+          const match = prov.cities.find(
+            (c) => c.name.toUpperCase() === target || c.name.toUpperCase().includes(target)
+          );
+          if (match) {
+            setProvince(prov.name);
+            setCity(match.name);
+            return;
+          }
+        }
+      };
+
+      if (parsed.city) applyDomicile(parsed.city);
 
       if (parsed.id) {
         fetch(`/api/auth/profile?userId=${parsed.id}`, { cache: "no-store" })
