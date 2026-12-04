@@ -27,3 +27,4 @@ export async function ensurePaymentMethodsTable() {
   }
   globalThis.__paymentMethodsTableReady = true;
 }
+
