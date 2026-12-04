@@ -1,4 +1,5 @@
 import { query } from "./db.js";
+import { hashSecret } from "./password.js";
 
 export async function initDatabase({ force = false } = {}) {
   if (!force && globalThis.__cinepolosDbInitialized) {
@@ -418,21 +419,6 @@ export async function initDatabase({ force = false } = {}) {
       pin: "123456",
       role: "USER",
     },
-    // Backward compatibility aliases
-    {
-      name: "Cinema Administrator",
-      email: "admin@cinemaxxii.co.id",
-      phone: "08111222333",
-      pin: "admin123",
-      role: "ADMIN",
-    },
-    {
-      name: "Cinema Officer XXII",
-      email: "petugas@cinemaxxii.co.id",
-      phone: "08111999888",
-      pin: "petugas123",
-      role: "OFFICER",
-    },
   ];
 
   for (const acc of defaultAccounts) {
@@ -441,7 +427,7 @@ export async function initDatabase({ force = false } = {}) {
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (email) DO UPDATE 
        SET role = EXCLUDED.role, name = EXCLUDED.name, phone_number = EXCLUDED.phone_number, password_hash = EXCLUDED.password_hash`,
-      [acc.name, acc.email, acc.phone, acc.pin, acc.role]
+      [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
     );
   }
 

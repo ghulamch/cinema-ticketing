@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { hashSecret, verifySecret } from "@/lib/password";
 import { initDatabase } from "@/lib/init-db";
 
 export async function POST(request) {
@@ -45,7 +46,7 @@ export async function POST(request) {
       );
     }
 
-    if (user.password_hash !== secret) {
+    if (!verifySecret(secret, user.password_hash)) {
       return NextResponse.json(
         {
           success: false,
@@ -55,6 +56,14 @@ export async function POST(request) {
         },
         { status: 401 }
       );
+    }
+
+    // Auto-upgrade legacy plaintext/SHA-256 hash to scrypt on login
+    if (!String(user.password_hash || "").startsWith("scrypt$")) {
+      await query("UPDATE users SET password_hash = $1 WHERE id = $2", [
+        hashSecret(secret),
+        user.id,
+      ]).catch(() => {});
     }
 
     return NextResponse.json({

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { hashSecret } from "@/lib/password";
 
 export async function PUT(request) {
   try {
@@ -22,9 +23,10 @@ export async function PUT(request) {
       );
     }
 
+    const hashedPin = hashSecret(newPin);
     const res = await query(
       "UPDATE users SET password_hash = $1 WHERE id = $2 AND LOWER(email) = LOWER($3) RETURNING id",
-      [newPin, userId, email]
+      [hashedPin, userId, email]
     );
 
     if (res.rows.length === 0) {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { hashSecret } from "@/lib/password";
 
 export async function POST(request) {
   try {
@@ -21,21 +22,26 @@ export async function POST(request) {
       // Continue if already initialized
     }
 
-    // Check if phone number already registered
-    const existing = await query("SELECT id FROM users WHERE phone_number = $1", [phoneNumber]);
+    // Check if phone number or email already registered
+    const existing = await query(
+      "SELECT id FROM users WHERE phone_number = $1 OR LOWER(email) = LOWER($2) LIMIT 1",
+      [phoneNumber, email]
+    );
     if (existing.rows.length > 0) {
       return NextResponse.json(
-        { success: false, error: "Nomor telepon sudah terdaftar di m.tixx." },
+        { success: false, error: "Nomor telepon atau email sudah terdaftar." },
         { status: 409 }
       );
     }
+
+    const hashedPin = hashSecret(pin || "123456");
 
     // Insert new user matching table users schema (name, email, phone_number, password_hash, role)
     const res = await query(
       `INSERT INTO users (name, email, phone_number, password_hash, role)
        VALUES ($1, $2, $3, $4, 'USER')
        RETURNING id, name, phone_number, email, role, created_at`,
-      [fullName, email, phoneNumber, pin || "123456"]
+      [fullName, email, phoneNumber, hashedPin]
     );
 
     return NextResponse.json({
