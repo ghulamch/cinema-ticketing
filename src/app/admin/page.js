@@ -2737,7 +2737,7 @@ export default function AdminDashboardPage() {
                     <div className="flex bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/80">
                       <button
                         onClick={() => setTimetableMode("grid")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${timetableMode === "grid"
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${timetableMode === "grid"
                           ? "bg-white text-zinc-900 shadow-xs"
                           : "text-zinc-600 hover:text-zinc-900"
                           }`}
@@ -2746,7 +2746,7 @@ export default function AdminDashboardPage() {
                       </button>
                       <button
                         onClick={() => setTimetableMode("table")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${timetableMode === "table"
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${timetableMode === "table"
                           ? "bg-white text-zinc-900 shadow-xs"
                           : "text-zinc-600 hover:text-zinc-900"
                           }`}
@@ -2757,12 +2757,12 @@ export default function AdminDashboardPage() {
 
                     <button
                       onClick={handleExportSchedules}
-                      className="px-3 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition"
-                      title="Ekspor Jadwal Tayang ke Excel (.xls)"
+                      className="px-3 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 whitespace-nowrap shadow-2xs hover:border-zinc-300 transition"
+                      title="Ekspor Jadwal Tayang ke Excel (.xlsx)"
                     >
-                      <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Ekspor Jadwal (.xls)</span>
-                      <span className="sm:hidden">.xls</span>
+                      <IconDownload className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span className="hidden sm:inline">Ekspor Jadwal (.xlsx)</span>
+                      <span className="sm:hidden">.xlsx</span>
                     </button>
 
                     {!isScheduleReadOnly ? (
@@ -2788,7 +2788,7 @@ export default function AdminDashboardPage() {
                         </button>
                       </div>
                     ) : isAdmin && String(selectedCinemaId) === "ALL" ? (
-                      <span className="px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl font-semibold text-[11px] flex items-center gap-1.5">
+                      <span className="px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl font-semibold text-[11px] flex items-center gap-1.5 whitespace-nowrap">
                         <span>Mode Pantau • Pilih cabang untuk atur jadwal</span>
                       </span>
                     ) : null}
