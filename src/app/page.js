@@ -212,7 +212,7 @@ const OCCUPIED_SEATS = new Set(["C4", "C5", "D5", "D6", "E4", "E5", "E6", "E7", 
 
 export default function CinepolosPortal() {
   const router = useRouter();
-  const { t } = useLang();
+  const { t, localePath } = useLang();
   const carouselRef = useRef(null);
   const carouselScrollTimerRef = useRef(null);
   const cityDropdownRef = useRef(null);
