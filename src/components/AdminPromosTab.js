@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { convertToWebpFile } from "@/lib/webp-upload";
 
 const EMPTY_FORM = {
   id: null,
@@ -431,8 +432,9 @@ export function AdminPromosTab({ showToast }) {
                       if (!file) return;
                       setUploadingImage(true);
                       try {
+                        const webpFile = await convertToWebpFile(file);
                         const fd = new FormData();
-                        fd.append("file", file);
+                        fd.append("file", webpFile);
                         const res = await fetch("/api/admin/promos/upload", { method: "POST", body: fd });
                         const data = await res.json();
                         if (data.success && data.url) {

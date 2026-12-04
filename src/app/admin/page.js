@@ -16,6 +16,7 @@ import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { AdminPromosTab } from "@/components/AdminPromosTab";
 import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 import { AdminBrandTab } from "@/components/AdminBrandTab";
+import { convertToWebpFile } from "@/lib/webp-upload";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -1327,9 +1328,10 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handlePosterFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handlePosterFileChange = async (e) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+    const file = await convertToWebpFile(rawFile);
     if (file.size > 3 * 1024 * 1024) {
       showToast("warning", "Ukuran Terlalu Besar", "Maksimal ukuran gambar cover adalah 3 MB.");
       return;
