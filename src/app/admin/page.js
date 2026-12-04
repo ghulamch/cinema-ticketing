@@ -673,14 +673,16 @@ export default function AdminDashboardPage() {
     try {
       const cinemaObj = dashboardData?.cinemas?.find((c) => String(c.id) === String(selectedCinemaId));
       const cinemaLabel = selectedCinemaId === "ALL" ? "Semua Bioskop" : cinemaObj ? cinemaObj.name : "Cinépolos";
-      const filename = `Jadwal_Tayang_Cinepolos_${selectedDate || "Semua"}.xls`;
-      const success = exportSchedulesToExcel(filteredSchedules, {
+      const filename = `Jadwal_Tayang_Cinepolos_${selectedDate || "Semua"}.xlsx`;
+      const success = exportSchedulesToExcel(daySchedules, {
         filename,
         cinemaName: cinemaLabel,
         date: selectedDate,
       });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${filteredSchedules.length} sesi tayang berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${daySchedules.length} sesi tayang berhasil diunduh ke Excel.`);
+      } else {
+        showToast("warning", "Data Kosong", "Tidak ada jadwal tayang pada tanggal/cabang ini untuk diekspor.");
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
