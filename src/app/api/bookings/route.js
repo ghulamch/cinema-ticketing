@@ -22,7 +22,7 @@ export async function GET(request) {
          m.title AS movie_title,
          st.name AS studio_name,
          c.name AS cinema_name,
-         s.show_time,
+         s.start_time AS show_time,
          s.show_date,
          STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
        FROM bookings b
@@ -43,7 +43,7 @@ export async function GET(request) {
                  RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
             )
           )
-       GROUP BY b.id, m.title, st.name, c.name, s.show_time, s.show_date
+       GROUP BY b.id, m.title, st.name, c.name, s.start_time, s.show_date
        ORDER BY b.created_at DESC
        LIMIT 30`,
       [userId ? Number(userId) : null, phoneNumber || null]
