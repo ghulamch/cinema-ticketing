@@ -55,8 +55,8 @@ export async function POST(request) {
     const finalPosterSrc = await resolvePosterSrc(posterSrc, posterDataUrl, title);
 
     const insertRes = await query(
-      `INSERT INTO movies (title, genre, duration_minutes, age_rating, release_date, status, poster_src, badge_format, synopsis)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO movies (title, genre, duration_minutes, age_rating, release_date, status, poster_src, badge_format, synopsis, base_price)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [
         title.trim(),
@@ -68,6 +68,7 @@ export async function POST(request) {
         finalPosterSrc,
         badgeFormat,
         synopsis.trim(),
+        Number(body.basePrice || 35000),
       ]
     );
 
@@ -138,8 +139,9 @@ export async function PUT(request) {
            status = $6,
            poster_src = $7,
            badge_format = $8,
-           synopsis = $9
-       WHERE id = $10
+           synopsis = $9,
+           base_price = $10
+       WHERE id = $11
        RETURNING *`,
       [
         title.trim(),
@@ -151,6 +153,7 @@ export async function PUT(request) {
         finalPosterSrc,
         badgeFormat || oldMovie.badge_format || "Cinépolos Regular",
         synopsis.trim(),
+        Number(body.basePrice ?? oldMovie.base_price ?? 35000),
         movieId,
       ]
     );

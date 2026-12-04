@@ -427,6 +427,7 @@ export default function AdminDashboardPage() {
     releaseDate: "",
     status: "NOW_SHOWING",
     badgeFormat: "Cinépolos Regular",
+    basePrice: 35000,
     posterSrc: "",
     posterDataUrl: "",
     synopsis: "",
@@ -1359,6 +1360,7 @@ export default function AdminDashboardPage() {
     releaseDate: "",
     status: "NOW_SHOWING",
     badgeFormat: "Cinépolos Regular",
+    basePrice: 35000,
     posterSrc: "",
     posterDataUrl: "",
     synopsis: "",
@@ -1383,6 +1385,7 @@ export default function AdminDashboardPage() {
       releaseDate: formattedDate,
       status: movie.status || "NOW_SHOWING",
       badgeFormat: movie.badge_format || "Cinépolos Regular",
+      basePrice: Number(movie.base_price) || 35000,
       posterSrc: movie.poster_src || "",
       posterDataUrl: "",
       synopsis: movie.synopsis || "",
@@ -5464,6 +5467,22 @@ export default function AdminDashboardPage() {
                           required
                         />
                       </div>
+                    </div>
+
+                    {/* Base Price per Film */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Harga Dasar Weekday / Base Price (Rp)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={5000}
+                        value={movieForm.basePrice ?? 35000}
+                        onChange={(e) => setMovieForm({ ...movieForm, basePrice: Number(e.target.value || 0) })}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums text-xs font-semibold"
+                        placeholder="35000"
+                      />
                     </div>
 
                     {/* Cover Poster Upload & URL */}
