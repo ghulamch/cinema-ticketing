@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-
-const CATEGORIES = ["Semua", "Tiket", "F&B", "Bank & E-Wallet", "Member"];
 
 export default function PromoPage() {
   const { lang, localePath } = useLang();
@@ -13,7 +11,6 @@ export default function PromoPage() {
 
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState("Semua");
 
   useEffect(() => {
     let active = true;
@@ -32,11 +29,6 @@ export default function PromoPage() {
       active = false;
     };
   }, []);
-
-  const filteredPromos = useMemo(() => {
-    if (selectedCategory === "Semua") return promos;
-    return promos.filter((p) => (p.category || "Tiket") === selectedCategory);
-  }, [promos, selectedCategory]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
@@ -102,41 +94,6 @@ export default function PromoPage() {
             {isId ? "Nikmati top promo kami!" : "Enjoy our top promos!"}
           </h2>
 
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat;
-              const label =
-                cat === "Semua"
-                  ? isId
-                    ? "Semua"
-                    : "All"
-                  : cat === "Tiket"
-                    ? isId
-                      ? "Hanya di c.polos"
-                      : "Only on c.polos"
-                    : cat === "F&B"
-                      ? isId
-                        ? "Hanya di outlet"
-                        : "At outlet only"
-                      : cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
-                    active
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "bg-white text-slate-700 border border-slate-300/80 hover:border-slate-400"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
           {/* 2-Column Wide Banner Grid */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -144,18 +101,15 @@ export default function PromoPage() {
                 <div key={n} className="aspect-[16/9] rounded-2xl bg-white/80 border border-slate-200 animate-pulse" />
               ))}
             </div>
-          ) : filteredPromos.length === 0 ? (
+          ) : promos.length === 0 ? (
             <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-2">
               <p className="text-sm font-bold text-slate-800">
-                {isId ? "Belum ada promo di kategori ini" : "No promos in this category yet"}
-              </p>
-              <p className="text-xs text-slate-500">
-                {isId ? "Cek kategori lainnya atau kembali lagi nanti." : "Check other categories or come back later."}
+                {isId ? "Belum ada promo tersedia" : "No promos available yet"}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {filteredPromos.map((promo) => (
+              {promos.map((promo) => (
                 <Link
                   key={promo.id}
                   href={localePath(`/promo/${promo.id}`)}
