@@ -3,24 +3,45 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import QRCode from "qrcode";
 import { slugifyTitle } from "@/lib/slug";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useLang } from "@/lib/i18n";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
 }
 
+function isShowExpired(booking) {
+  if (!booking?.show_date) return false;
+  const datePart = String(booking.show_date).slice(0, 10);
+  const timePart = String(booking.show_time || "23:59").slice(0, 5);
+  const showDt = new Date(`${datePart}T${timePart}:00`);
+  if (Number.isNaN(showDt.getTime())) return false;
+  return showDt.getTime() < Date.now();
+}
+
+function formatShowDate(dateStr, isId) {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return String(dateStr).slice(0, 10);
+  return d.toLocaleDateString(isId ? "id-ID" : "en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export default function MyOrdersPage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState(null);
+  const { lang, localePath } = useLang();
+  const isId = lang === "id";
+
   const [bookings, setBookings] = useState([]);
   const [suggestedMovies, setSuggestedMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("active"); // "active" | "history"
   const [historyRange, setHistoryRange] = useState("2_MONTHS"); // "30_DAYS" | "2_MONTHS" | "ALL"
-  const [selectedTicket, setSelectedTicket] = useState(null);
-  const [qrDataUrl, setQrDataUrl] = useState("");
   const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
@@ -33,7 +54,6 @@ export default function MyOrdersPage() {
     }
     try {
       const parsed = JSON.parse(raw);
-      setCurrentUser(parsed);
       const params = new URLSearchParams();
       if (parsed.id) params.set("userId", String(parsed.id));
       if (parsed.phoneNumber) params.set("phoneNumber", String(parsed.phoneNumber));
@@ -56,7 +76,7 @@ export default function MyOrdersPage() {
   }, [router]);
 
   const activeBookings = useMemo(() => {
-    return bookings.filter((b) => b.status === "PAID" || b.status === "CONFIRMED");
+    return bookings.filter((b) => (b.status === "PAID" || b.status === "CONFIRMED") && !isShowExpired(b));
   }, [bookings]);
 
   const historyBookings = useMemo(() => {
@@ -68,294 +88,231 @@ export default function MyOrdersPage() {
     });
   }, [bookings, historyRange, nowMs]);
 
-  const handleOpenRedeemTicket = async (booking) => {
-    setSelectedTicket(booking);
-    setQrDataUrl("");
-    try {
-      const url = await QRCode.toDataURL(booking.booking_code, {
-        width: 240,
-        margin: 1,
-        color: { dark: "#18181B", light: "#FFFFFF" },
-      });
-      setQrDataUrl(url);
-    } catch {
-      setQrDataUrl("");
-    }
-  };
+  const listToRender = viewMode === "active" ? activeBookings : historyBookings;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col pb-24 sm:pb-12">
+    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
       <SiteHeader />
 
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-7 space-y-6">
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 pb-24 space-y-6">
         {/* Breadcrumb */}
-        <div className="text-[11px] text-slate-500">
-          <Link href="/" className="hover:underline">
-            Beranda
+        <div className="text-xs text-slate-500">
+          <Link href={localePath("/")} className="hover:underline">
+            {isId ? "Beranda" : "Home"}
           </Link>{" "}
           /{" "}
-          {viewMode === "history" ? (
+          {viewMode === "active" ? (
+            <strong className="text-slate-800">{isId ? "Pesanan Saya" : "My Orders"}</strong>
+          ) : (
             <>
               <button type="button" onClick={() => setViewMode("active")} className="hover:underline">
-                Pesanan Saya
+                {isId ? "Pesanan Saya" : "My Orders"}
               </button>{" "}
-              / <strong className="text-slate-800">Riwayat pesanan</strong>
+              / <strong className="text-slate-800">{isId ? "Riwayat pesanan" : "Order history"}</strong>
             </>
-          ) : (
-            <strong className="text-slate-800">Pesanan Saya</strong>
           )}
         </div>
 
-        {viewMode === "active" ? (
-          <>
-            {/* Active Orders Header */}
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-xl font-bold text-slate-900">Pesanan Saya</h1>
-              <button
-                type="button"
-                onClick={() => setViewMode("history")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-900 bg-white hover:bg-slate-50 px-4 py-1.5 text-xs font-bold text-slate-900 transition"
-              >
-                <i className="fi fi-rr-time-past text-xs leading-none" aria-hidden="true" />
-                <span>Riwayat pesanan</span>
-              </button>
-            </div>
-
-            {/* Active Orders List or Empty State */}
-            {loading ? (
-              <div className="rounded-2xl bg-slate-200/50 border border-slate-200/70 py-14 text-center text-xs text-slate-500">
-                Memuat pesanan aktif...
-              </div>
-            ) : activeBookings.length === 0 ? (
-              <div className="rounded-2xl bg-[#E6EFF0]/80 border border-slate-200/70 py-12 px-6 text-center space-y-3">
-                <div className="mx-auto w-10 h-10 flex items-center justify-center text-[#0E8A78]">
-                  <i className="fi fi-rr-clapperboard-play text-2xl leading-none" aria-hidden="true" />
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-slate-900">Hari ini kita nonton, yuk!</h2>
-                  <p className="text-xs text-slate-500">
-                    Nikmatin waktu luang kamu dengan nonton film!
-                  </p>
-                </div>
-                <div className="pt-1">
-                  <Link
-                    href="/#lagi-tayang"
-                    className="inline-block rounded-full border border-slate-900 bg-white hover:bg-slate-50 px-5 py-2 text-xs font-bold text-slate-900 transition"
-                  >
-                    Lihat yang lagi tayang
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {activeBookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
-                          {b.movie_title || "Tiket Cinépolos"}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                          Aktif
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
-                        <span>
-                          Kode: <strong className="text-slate-900">{b.booking_code}</strong>
-                        </span>
-                        {b.cinema_name && <span>{b.cinema_name}</span>}
-                        {b.studio_name && <span>{b.studio_name}</span>}
-                        {b.show_time && <span>{String(b.show_time).slice(0, 5)} WIB</span>}
-                      </div>
-                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3">
-                        {b.seats_list && (
-                          <span>
-                            Kursi: <strong className="text-amber-700">{b.seats_list}</strong>
-                          </span>
-                        )}
-                        <span className="font-bold text-slate-900">{formatRupiah(b.total_amount)}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenRedeemTicket(b)}
-                      className="rounded-full bg-[#165A48] hover:bg-[#11493A] text-white px-5 py-2.5 text-xs font-bold shrink-0 transition active:scale-95"
-                    >
-                      Redeem / QR Tiket
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Movie Suggestion */}
-            {suggestedMovies.length > 0 && (
-              <div className="pt-2 space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">Movie Suggestion</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                  {suggestedMovies.map((m) => (
-                    <Link
-                      key={m.id}
-                      href={`/film/${encodeURIComponent(m.slug || slugifyTitle(m.title))}`}
-                      className="group block space-y-1.5"
-                    >
-                      <div className="aspect-[2/3] w-full rounded-xl overflow-hidden border border-slate-200/80 bg-slate-100">
-                        <img
-                          src={m.posterSrc || "/poster-hunger-games.jpg"}
-                          alt={m.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                        />
-                      </div>
-                      <p className="text-[11px] font-bold text-slate-800 uppercase truncate">
-                        {m.title}
-                      </p>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            {/* History Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Title & Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {viewMode === "history" && (
               <button
                 type="button"
                 onClick={() => setViewMode("active")}
-                className="inline-flex items-center gap-2 text-lg font-bold text-slate-900 hover:text-slate-700"
+                className="w-8 h-8 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-700"
+                aria-label="Kembali"
               >
-                <span>←</span>
-                <span>Riwayat pesanan</span>
+                ←
               </button>
-
-              <select
-                value={historyRange}
-                onChange={(e) => setHistoryRange(e.target.value)}
-                className="rounded-full border border-slate-900 bg-white px-4 py-1.5 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
-              >
-                <option value="30_DAYS">Tampilkan: 30 hari terakhir</option>
-                <option value="2_MONTHS">Tampilkan: 2 bulan lebih</option>
-                <option value="ALL">Tampilkan: Semua riwayat</option>
-              </select>
-            </div>
-
-            {historyBookings.length === 0 ? (
-              <div className="py-20 text-center space-y-2">
-                <div className="mx-auto w-10 h-10 flex items-center justify-center text-[#0E8A78]">
-                  <i className="fi fi-rr-time-past text-2xl leading-none" aria-hidden="true" />
-                </div>
-                <p className="text-sm font-bold text-slate-900">Gak ada pesanan di periode ini</p>
-                <p className="text-xs text-slate-500">
-                  Coba filter lain untuk lihat riwayat pesananmu.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {historyBookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="rounded-2xl bg-white/90 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
-                          {b.movie_title || "Tiket Cinépolos"}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold">
-                          {b.status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {b.booking_code} • {b.cinema_name || "Cinépolos"} •{" "}
-                        {new Date(b.created_at).toLocaleDateString("id-ID")}
-                      </p>
-                    </div>
-                    <span className="text-xs font-bold text-slate-900">
-                      {formatRupiah(b.total_amount)}
-                    </span>
-                  </div>
-                ))}
-              </div>
             )}
-          </>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {viewMode === "active"
+                ? isId ? "Pesanan Saya" : "My Orders"
+                : isId ? "Riwayat pesanan" : "Order history"}
+            </h1>
+          </div>
+
+          {viewMode === "active" && (
+            <button
+              type="button"
+              onClick={() => setViewMode("history")}
+              className="flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs"
+            >
+              <i className="fi fi-rr-time-past text-sm leading-none text-slate-600" aria-hidden="true" />
+              <span>{isId ? "Riwayat pesanan" : "Order history"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* History Range Filter */}
+        {viewMode === "history" && (
+          <div className="flex items-center gap-2">
+            {[
+              { id: "30_DAYS", label: isId ? "30 hari terakhir" : "Last 30 days" },
+              { id: "2_MONTHS", label: isId ? "2 bulan terakhir" : "Last 2 months" },
+              { id: "ALL", label: isId ? "Semua" : "All" },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setHistoryRange(pill.id)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  historyRange === pill.id
+                    ? "bg-slate-900 text-white"
+                    : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
         )}
-      </main>
 
-      {/* Redeem E-Ticket Modal with Scannable QR Code */}
-      {selectedTicket && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#165A48] text-white flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold block">
-                  E-Ticket Resmi Cinépolos
-                </span>
-                <span className="text-sm font-bold">{selectedTicket.booking_code}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedTicket(null)}
-                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs"
-              >
-                ✕
-              </button>
+        {/* Orders List */}
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2].map((n) => (
+              <div key={n} className="h-32 rounded-2xl bg-white/80 border border-slate-200 animate-pulse" />
+            ))}
+          </div>
+        ) : listToRender.length === 0 ? (
+          <div className="rounded-2xl bg-[#E6EFF0]/70 border border-slate-200/70 py-14 px-6 text-center space-y-3">
+            <div className="mx-auto w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0E8A78]">
+              <i className="fi fi-rr-clapperboard-play text-xl leading-none" aria-hidden="true" />
             </div>
-
-            <div className="p-5 space-y-4 text-center">
-              <div className="text-left bg-[#FAF9F5] border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="font-bold text-slate-900 text-sm">
-                  {selectedTicket.movie_title || "Tiket Cinépolos"}
-                </div>
-                <div className="text-slate-600">
-                  {selectedTicket.cinema_name || "Cinépolos"} • {selectedTicket.studio_name || "Studio"}
-                </div>
-                <div className="text-slate-600">
-                  Jam:{" "}
-                  <strong>
-                    {selectedTicket.show_time ? `${String(selectedTicket.show_time).slice(0, 5)} WIB` : "-"}
-                  </strong>
-                </div>
-                <div className="text-slate-600">
-                  Kursi: <strong className="text-amber-700">{selectedTicket.seats_list || "-"}</strong>
-                </div>
-              </div>
-
-              <div className="py-2 border-t border-dashed border-slate-300 flex flex-col items-center">
-                {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR Code ${selectedTicket.booking_code}`}
-                    className="w-48 h-48 rounded-xl border border-slate-200 p-2 bg-white"
-                  />
-                ) : (
-                  <div className="w-48 h-48 flex items-center justify-center text-xs text-slate-400">
-                    Membuat QR Code...
-                  </div>
-                )}
-                <p className="mt-2 text-[11px] text-slate-500">
-                  Tunjukkan QR Code ini kepada petugas gate untuk di-scan.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedTicket(null)}
-                className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-2.5 text-xs font-bold text-white"
+            <h2 className="text-base font-bold text-slate-900">
+              {viewMode === "active"
+                ? isId ? "Hari ini kita nonton, yuk!" : "Let's watch a movie today!"
+                : isId ? "Belum ada riwayat pesanan" : "No order history yet"}
+            </h2>
+            <p className="text-xs text-slate-600">
+              {isId
+                ? "Nikmatin waktu luang kamu dengan nonton film!"
+                : "Enjoy your free time with a great film!"}
+            </p>
+            <div className="pt-2">
+              <Link
+                href={localePath("/film")}
+                className="inline-block rounded-full border border-slate-800 bg-white px-5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 transition"
               >
-                Tutup
-              </button>
+                {isId ? "Lihat yang lagi tayang" : "Browse now playing"}
+              </Link>
             </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="space-y-3.5">
+            {listToRender.map((b) => {
+              const expired = isShowExpired(b);
+              const detailHref = localePath(`/pesanan/${encodeURIComponent(b.booking_code)}`);
+              return (
+                <Link
+                  key={b.id}
+                  href={detailHref}
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-slate-300 transition"
+                >
+                  <div className="flex items-start gap-4 min-w-0">
+                    {/* Left Movie Poster */}
+                    <img
+                      src={b.poster_src || "/poster-hunger-games.jpg"}
+                      alt={b.movie_title || "Film"}
+                      className="w-20 sm:w-22 aspect-[2/3] rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-200/70"
+                    />
+
+                    {/* Ticket Info */}
+                    <div className="min-w-0 space-y-1.5 py-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                          {b.movie_title || "Film Cinépolos"}
+                        </h3>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                            expired
+                              ? "bg-slate-100 text-slate-600 border-slate-200"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          }`}
+                        >
+                          {expired
+                            ? isId ? "Sudah Tayang" : "Ended"
+                            : isId ? "Tiket Aktif" : "Active"}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-slate-600 truncate">
+                        {b.cinema_name || "Cinépolos"} • {b.studio_name || "Studio 1"}
+                      </p>
+
+                      <p className="text-xs text-slate-500 tabular-nums">
+                        {formatShowDate(b.show_date, isId)} •{" "}
+                        {b.show_time ? `${String(b.show_time).slice(0, 5)} WIB` : "12:00 WIB"}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs">
+                        <span className="text-slate-500">
+                          {isId ? "Kode:" : "Code:"}{" "}
+                          <strong className="font-mono text-slate-800">{b.booking_code}</strong>
+                        </span>
+                        <span className="text-slate-500">
+                          {isId ? "Kursi:" : "Seats:"}{" "}
+                          <strong className="text-amber-700">{b.seats_list || "-"}</strong>
+                        </span>
+                        <span className="font-extrabold text-slate-900 tabular-nums">
+                          {formatRupiah(b.total_amount)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Pill */}
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+                        expired
+                          ? "border border-slate-300 bg-white text-slate-800 group-hover:bg-slate-50"
+                          : "bg-[#165A48] text-white group-hover:bg-[#11493A]"
+                      }`}
+                    >
+                      <span>
+                        {expired
+                          ? isId ? "Lihat Detail" : "View Details"
+                          : isId ? "Redeem & Detail" : "Redeem & Details"}
+                      </span>
+                      <span>→</span>
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Movie Suggestion */}
+        {suggestedMovies.length > 0 && (
+          <section className="pt-4 space-y-4">
+            <h2 className="text-base font-bold text-slate-900">
+              {isId ? "Rekomendasi Film" : "Movie Suggestion"}
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {suggestedMovies.map((m) => (
+                <Link
+                  key={m.id}
+                  href={localePath(`/film/${slugifyTitle(m.title)}`)}
+                  className="group space-y-2"
+                >
+                  <div className="aspect-[2/3] w-full overflow-hidden rounded-xl bg-slate-200 shadow-xs">
+                    <img
+                      src={m.posterSrc || "/poster-hunger-games.jpg"}
+                      alt={m.title}
+                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-900 uppercase truncate">{m.title}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
     </div>
   );
 }

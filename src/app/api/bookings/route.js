@@ -20,10 +20,12 @@ export async function GET(request) {
          b.status,
          b.created_at,
          m.title AS movie_title,
+         m.poster_src,
          st.name AS studio_name,
          c.name AS cinema_name,
          s.start_time AS show_time,
          s.show_date,
+         s.price AS ticket_price,
          STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
        FROM bookings b
        LEFT JOIN schedules s ON b.schedule_id = s.id
@@ -43,7 +45,7 @@ export async function GET(request) {
                  RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
             )
           )
-       GROUP BY b.id, m.title, st.name, c.name, s.start_time, s.show_date
+       GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.price
        ORDER BY b.created_at DESC
        LIMIT 30`,
       [userId ? Number(userId) : null, phoneNumber || null]
@@ -212,7 +214,7 @@ export async function POST(request) {
       await query("DELETE FROM seat_locks WHERE schedule_id = $1 AND session_id = $2", [
         scheduleId,
         sessionId,
-      ]).catch(() => {});
+      ]).catch(() => { });
     }
 
     // 7. Insert into payments
