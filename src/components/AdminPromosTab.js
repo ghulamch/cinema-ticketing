@@ -36,9 +36,10 @@ function parseJsonArray(val, fallback = []) {
   return fallback;
 }
 
-export function AdminPromosTab({ showToast }) {
+export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
   const [promos, setPromos] = useState([]);
-  const [movies, setMovies] = useState([]);
+  const [fetchedMovies, setFetchedMovies] = useState([]);
+  const movies = propMovies.length > 0 ? propMovies : fetchedMovies;
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -63,15 +64,17 @@ export function AdminPromosTab({ showToast }) {
 
   useEffect(() => {
     loadPromos();
-    fetch("/api/movies")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success && d.data) {
-          const all = [...(d.data.nowPlaying || []), ...(d.data.advanceSales || [])];
-          setMovies(all);
-        }
-      })
-      .catch(() => {});
+    if (propMovies.length === 0) {
+      fetch("/api/movies")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.success && d.data) {
+            const all = [...(d.data.nowPlaying || []), ...(d.data.advanceSales || [])];
+            setFetchedMovies(all);
+          }
+        })
+        .catch(() => {});
+    }
     fetch("/api/admin/payment-methods")
       .then((r) => r.json())
       .then((d) => {

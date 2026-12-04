@@ -5171,7 +5171,7 @@ export default function AdminDashboardPage() {
           )}
 
           {/* TAB: PROMO */}
-          {activeTab === "promos" && <AdminPromosTab showToast={showToast} />}
+          {activeTab === "promos" && <AdminPromosTab showToast={showToast} movies={dashboardData?.movies || []} />}
 
           {/* TAB: PEMBAYARAN */}
           {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
