@@ -11,7 +11,7 @@ export async function GET(request) {
     const settings = await getPricingSettings();
     const studiosRes = await query(
       `SELECT st.id, st.name, st.studio_type, st.cinema_id, c.name AS cinema_name, c.city,
-              COALESCE(st.weekday_price, 35000) AS weekday_price,
+              COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
               COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
               COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
        FROM studios st
@@ -67,12 +67,12 @@ export async function PUT(request) {
       }
       await query(
         `UPDATE studios
-         SET weekday_price = $1,
+         SET weekday_surcharge = $1,
              weekend_surcharge = $2,
              holiday_surcharge = $3
          WHERE id = $4`,
         [
-          Math.max(0, Number(body.weekdayPrice ?? 35000)),
+          Math.max(0, Number(body.weekdaySurcharge ?? 0)),
           Math.max(0, Number(body.weekendSurcharge ?? 10000)),
           Math.max(0, Number(body.holidaySurcharge ?? 10000)),
           studioId,

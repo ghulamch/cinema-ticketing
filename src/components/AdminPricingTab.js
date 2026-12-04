@@ -76,7 +76,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
         body: JSON.stringify({
           type: "STUDIO",
           studioId: st.id,
-          weekdayPrice: st.weekday_price,
+          weekdaySurcharge: st.weekday_surcharge,
           weekendSurcharge: st.weekend_surcharge,
           holidaySurcharge: st.holiday_surcharge,
         }),
@@ -294,8 +294,9 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {visibleStudios.map((st) => {
-            const weekendTotal = Number(st.weekday_price || 0) + Number(st.weekend_surcharge || 0);
-            const holidayTotal = Number(st.weekday_price || 0) + Number(st.holiday_surcharge || 0);
+            const weekdayExtra = Number(st.weekday_surcharge || 0);
+            const weekendTotal = weekdayExtra + Number(st.weekend_surcharge || 0);
+            const holidayTotal = weekdayExtra + Number(st.holiday_surcharge || 0);
             return (
               <div
                 key={st.id}
@@ -321,14 +322,14 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] font-semibold text-zinc-600 mb-1">
-                      Weekday (Rp)
+                      + Weekday (Rp)
                     </label>
                     <input
                       type="number"
                       min={0}
                       step={5000}
-                      value={st.weekday_price}
-                      onChange={(e) => updateStudioField(st.id, "weekday_price", e.target.value)}
+                      value={st.weekday_surcharge ?? 0}
+                      onChange={(e) => updateStudioField(st.id, "weekday_surcharge", e.target.value)}
                       className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums"
                     />
                   </div>
@@ -362,13 +363,13 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
 
                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600 pt-1">
                   <span>
-                    Weekday: <strong className="text-zinc-900">{formatRp(st.weekday_price)}</strong>
+                    Weekday: <strong className="text-zinc-900">Base + {formatRp(weekdayExtra)}</strong>
                   </span>
                   <span>
-                    Weekend: <strong className="text-amber-700">{formatRp(weekendTotal)}</strong>
+                    Weekend: <strong className="text-amber-700">Base + {formatRp(weekendTotal)}</strong>
                   </span>
                   <span>
-                    Libur: <strong className="text-rose-700">{formatRp(holidayTotal)}</strong>
+                    Libur: <strong className="text-rose-700">Base + {formatRp(holidayTotal)}</strong>
                   </span>
                 </div>
               </div>

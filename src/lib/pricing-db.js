@@ -12,7 +12,9 @@ export async function ensurePricingSchema() {
     )
   `);
 
+  await query(`ALTER TABLE movies ADD COLUMN IF NOT EXISTS base_price INTEGER DEFAULT 35000`);
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekday_price INTEGER DEFAULT 35000`);
+  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekday_surcharge INTEGER DEFAULT 0`);
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekend_surcharge INTEGER DEFAULT 10000`);
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS holiday_surcharge INTEGER DEFAULT 10000`);
 
@@ -48,13 +50,14 @@ export async function getPricingSettings() {
 export function computeEffectiveTicketPrice({
   basePrice,
   studioWeekdayPrice,
+  studioWeekdaySurcharge = 0,
   weekendSurcharge = 10000,
   holidaySurcharge = 10000,
   showDate,
   holidayDates = [],
   weekendDays = [0, 6],
 }) {
-  const base = Number(basePrice || studioWeekdayPrice || 35000);
+  const base = Number(basePrice || studioWeekdayPrice || 35000) + Number(studioWeekdaySurcharge || 0);
   if (!showDate) return { price: base, priceType: "WEEKDAY", surcharge: 0 };
 
   const d = new Date(showDate);
