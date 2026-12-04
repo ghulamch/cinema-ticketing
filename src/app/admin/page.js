@@ -17,6 +17,7 @@ import { AdminPromosTab } from "@/components/AdminPromosTab";
 import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 import { AdminBrandTab } from "@/components/AdminBrandTab";
 import { convertToWebpFile } from "@/lib/webp-upload";
+import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -390,6 +391,7 @@ export default function AdminDashboardPage() {
   const [draggedMovie, setDraggedMovie] = useState(null);
   const [draggedSchedule, setDraggedSchedule] = useState(null);
   const [dragRepeatDays, setDragRepeatDays] = useState(1);
+  const [quickScheduleMovie, setQuickScheduleMovie] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [toast, setToast] = useState(null);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -2805,7 +2807,7 @@ export default function AdminDashboardPage() {
                           Katalog Film
                         </span>
                         <span className="text-[11px] text-slate-400 hidden md:inline">
-                          (Tarik & letakkan ke slot 5 menit)
+                          (Klik film untuk Quick-Add atau tarik ke slot)
                         </span>
                       </div>
 
@@ -2841,8 +2843,9 @@ export default function AdminDashboardPage() {
                             }
                           }}
                           onDragEnd={() => setDraggedMovie(null)}
-                          className="px-3 py-1.5 bg-zinc-50 hover:bg-amber-50/50 border border-zinc-200 rounded-xl shadow-2xs hover:border-amber-400 cursor-grab active:cursor-grabbing flex items-center gap-2 transition select-none group"
-                          title="Tarik dan letakkan di studio untuk langsung simpan ke database"
+                          onClick={() => setQuickScheduleMovie(m)}
+                          className="px-3 py-1.5 bg-zinc-50 hover:bg-amber-50/50 border border-zinc-200 rounded-xl shadow-2xs hover:border-amber-400 cursor-pointer flex items-center gap-2 transition select-none group"
+                          title="Klik untuk Quick-Add jadwal, atau tarik ke studio"
                         >
                           <div className="w-1.5 h-3 flex flex-col justify-between py-0.5 opacity-40 group-hover:opacity-100">
                             <span className="w-1 h-1 bg-zinc-500 rounded-full" />
@@ -5174,6 +5177,18 @@ export default function AdminDashboardPage() {
 
           {/* TAB: PROMO */}
           {activeTab === "promos" && <AdminPromosTab showToast={showToast} movies={dashboardData?.movies || []} />}
+
+          {quickScheduleMovie && (
+            <QuickScheduleModal
+              movie={quickScheduleMovie}
+              studios={displayedStudios}
+              selectedDate={selectedDate}
+              repeatDays={dragRepeatDays}
+              onClose={() => setQuickScheduleMovie(null)}
+              onSaved={() => fetchDashboardData?.()}
+              showToast={showToast}
+            />
+          )}
 
           {/* TAB: PEMBAYARAN */}
           {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
