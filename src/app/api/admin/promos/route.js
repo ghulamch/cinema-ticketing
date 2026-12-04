@@ -7,7 +7,7 @@ export async function GET() {
     await ensurePromosTable();
     const res = await query(
       `SELECT id, slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms,
-              target_movie_id, min_tickets, discount_type, discount_value, is_active, created_at
+              target_movie_id, target_movie_ids, target_payment_methods, min_tickets, discount_type, discount_value, is_active, created_at
        FROM promos
        ORDER BY id DESC`
     );
@@ -30,9 +30,12 @@ export async function POST(request) {
     const baseSlug = slugifyPromo(title) || "promo";
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
 
+    const targetMovieIdsJson = JSON.stringify(Array.isArray(body.target_movie_ids) ? body.target_movie_ids.map(Number) : []);
+    const targetPaymentMethodsJson = JSON.stringify(Array.isArray(body.target_payment_methods) ? body.target_payment_methods : []);
+
     const res = await query(
-      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, min_tickets, discount_type, discount_value, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, target_movie_ids, target_payment_methods, min_tickets, discount_type, discount_value, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        RETURNING *`,
       [
         slug,
@@ -46,6 +49,8 @@ export async function POST(request) {
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
         body.target_movie_id ? Number(body.target_movie_id) : null,
+        targetMovieIdsJson,
+        targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
         body.discount_type || "fixed",
         Number(body.discount_value || 0),
@@ -68,6 +73,9 @@ export async function PUT(request) {
       return NextResponse.json({ success: false, error: "ID promo tidak valid." }, { status: 400 });
     }
 
+    const targetMovieIdsJson = JSON.stringify(Array.isArray(body.target_movie_ids) ? body.target_movie_ids.map(Number) : []);
+    const targetPaymentMethodsJson = JSON.stringify(Array.isArray(body.target_payment_methods) ? body.target_payment_methods : []);
+
     const res = await query(
       `UPDATE promos
        SET title = $1,
@@ -80,11 +88,13 @@ export async function PUT(request) {
            valid_until = $8,
            terms = $9,
            target_movie_id = $10,
-           min_tickets = $11,
-           discount_type = $12,
-           discount_value = $13,
-           is_active = $14
-       WHERE id = $15
+           target_movie_ids = $11,
+           target_payment_methods = $12,
+           min_tickets = $13,
+           discount_type = $14,
+           discount_value = $15,
+           is_active = $16
+       WHERE id = $17
        RETURNING *`,
       [
         (body.title || "").trim(),
@@ -97,6 +107,8 @@ export async function PUT(request) {
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
         body.target_movie_id ? Number(body.target_movie_id) : null,
+        targetMovieIdsJson,
+        targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
         body.discount_type || "fixed",
         Number(body.discount_value || 0),

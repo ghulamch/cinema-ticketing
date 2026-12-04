@@ -501,12 +501,33 @@ export default function CinepolosPortal() {
   }, [bookingModalOpen, ticketIssued]);
 
   const eligiblePromos = useMemo(() => {
+    const selectedPm = paymentMethods.find((m) => m.id === selectedPaymentId);
+    const selectedPmName = selectedPm?.name || "";
+
     return availablePromos.filter((p) => {
-      const movieMatch = !p.target_movie_id || Number(p.target_movie_id) === Number(activeMovie?.id);
+      let movieIds = [];
+      try {
+        movieIds = Array.isArray(p.target_movie_ids)
+          ? p.target_movie_ids.map(Number)
+          : JSON.parse(p.target_movie_ids || "[]").map(Number);
+      } catch {}
+      if (movieIds.length === 0 && p.target_movie_id) {
+        movieIds = [Number(p.target_movie_id)];
+      }
+      const movieMatch = movieIds.length === 0 || movieIds.includes(Number(activeMovie?.id));
+
+      let pmNames = [];
+      try {
+        pmNames = Array.isArray(p.target_payment_methods)
+          ? p.target_payment_methods
+          : JSON.parse(p.target_payment_methods || "[]");
+      } catch {}
+      const paymentMatch = pmNames.length === 0 || (selectedPmName && pmNames.includes(selectedPmName));
+
       const minTicketsOk = selectedSeats.length >= (p.min_tickets || 1);
-      return movieMatch && minTicketsOk;
+      return movieMatch && paymentMatch && minTicketsOk;
     });
-  }, [availablePromos, activeMovie?.id, selectedSeats.length]);
+  }, [availablePromos, activeMovie?.id, selectedSeats.length, paymentMethods, selectedPaymentId]);
 
   const promoDiscount = useMemo(() => {
     if (!appliedPromo || selectedSeats.length === 0) return 0;

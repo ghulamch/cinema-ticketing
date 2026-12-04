@@ -13,16 +13,31 @@ const EMPTY_FORM = {
   image_url: "",
   valid_until: "",
   terms: "",
-  target_movie_id: "",
+  target_movie_ids: [],
+  target_payment_methods: [],
   min_tickets: 1,
   discount_type: "fixed",
   discount_value: 0,
   is_active: true,
 };
 
+function parseJsonArray(val, fallback = []) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
+}
+
 export function AdminPromosTab({ showToast }) {
   const [promos, setPromos] = useState([]);
   const [movies, setMovies] = useState([]);
+  const [paymentMethods, setPaymentMethods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -51,6 +66,12 @@ export function AdminPromosTab({ showToast }) {
         if (d.movies) setMovies(d.movies);
       })
       .catch(() => {});
+    fetch("/api/admin/payment-methods")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.paymentMethods) setPaymentMethods(d.paymentMethods);
+      })
+      .catch(() => {});
   }, []);
 
   function openCreate() {
@@ -70,7 +91,8 @@ export function AdminPromosTab({ showToast }) {
       image_url: promo.image_url || "",
       valid_until: promo.valid_until || "",
       terms: promo.terms || "",
-      target_movie_id: promo.target_movie_id ? String(promo.target_movie_id) : "",
+      target_movie_ids: parseJsonArray(promo.target_movie_ids, promo.target_movie_id ? [Number(promo.target_movie_id)] : []),
+      target_payment_methods: parseJsonArray(promo.target_payment_methods, []),
       min_tickets: promo.min_tickets || 1,
       discount_type: promo.discount_type || "fixed",
       discount_value: promo.discount_value || 0,
@@ -324,20 +346,56 @@ export function AdminPromosTab({ showToast }) {
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Berlaku Untuk Film</label>
-                <select
-                  value={form.target_movie_id}
-                  onChange={(e) => setForm({ ...form, target_movie_id: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white"
-                >
-                  <option value="">Semua Film</option>
-                  {movies.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                  Berlaku Untuk Film (kosongkan = Semua Film)
+                </label>
+                <div className="max-h-28 overflow-y-auto rounded-xl border border-zinc-200 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-zinc-50/50">
+                  {movies.map((m) => {
+                    const checked = form.target_movie_ids.includes(Number(m.id));
+                    return (
+                      <label key={m.id} className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...form.target_movie_ids, Number(m.id)]
+                              : form.target_movie_ids.filter((id) => id !== Number(m.id));
+                            setForm({ ...form, target_movie_ids: next });
+                          }}
+                        />
+                        <span className="truncate">{m.title}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                  Berlaku Untuk Metode Pembayaran (kosongkan = Semua Metode)
+                </label>
+                <div className="max-h-28 overflow-y-auto rounded-xl border border-zinc-200 p-2.5 grid grid-cols-2 gap-1.5 bg-zinc-50/50">
+                  {paymentMethods.map((pm) => {
+                    const checked = form.target_payment_methods.includes(pm.name);
+                    return (
+                      <label key={pm.id} className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...form.target_payment_methods, pm.name]
+                              : form.target_payment_methods.filter((n) => n !== pm.name);
+                            setForm({ ...form, target_payment_methods: next });
+                          }}
+                        />
+                        <span className="truncate">{pm.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>
