@@ -16,6 +16,7 @@ const EMPTY_FORM = {
   target_movie_ids: [],
   target_payment_methods: [],
   min_tickets: 1,
+  min_spend: 0,
   discount_type: "fixed",
   discount_value: 0,
   is_active: true,
@@ -42,6 +43,7 @@ export function AdminPromosTab({ showToast }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   async function loadPromos() {
     setLoading(true);
@@ -60,7 +62,7 @@ export function AdminPromosTab({ showToast }) {
 
   useEffect(() => {
     loadPromos();
-    fetch("/api/movies")
+    fetch("/api/admin/movies")
       .then((r) => r.json())
       .then((d) => {
         if (d.movies) setMovies(d.movies);
@@ -94,6 +96,7 @@ export function AdminPromosTab({ showToast }) {
       target_movie_ids: parseJsonArray(promo.target_movie_ids, promo.target_movie_id ? [Number(promo.target_movie_id)] : []),
       target_payment_methods: parseJsonArray(promo.target_payment_methods, []),
       min_tickets: promo.min_tickets || 1,
+      min_spend: promo.min_spend || 0,
       discount_type: promo.discount_type || "fixed",
       discount_value: promo.discount_value || 0,
       is_active: promo.is_active !== false,
@@ -301,13 +304,29 @@ export function AdminPromosTab({ showToast }) {
 
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Kode Promo</label>
-                <input
-                  type="text"
-                  value={form.code}
-                  onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs uppercase"
-                  placeholder="POLOSWEEKEND"
-                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={form.code}
+                    onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                    className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs uppercase"
+                    placeholder="POLOSWEEKEND"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prefix = (form.title || "POLOS")
+                        .replace(/[^a-zA-Z0-9]/g, "")
+                        .slice(0, 5)
+                        .toUpperCase() || "POLOS";
+                      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                      setForm({ ...form, code: `${prefix}${rand}` });
+                    }}
+                    className="shrink-0 rounded-xl bg-zinc-100 border border-zinc-300 px-2.5 py-2 text-[11px] font-bold text-zinc-700 hover:bg-zinc-200"
+                  >
+                    Auto
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -398,6 +417,48 @@ export function AdminPromosTab({ showToast }) {
                 </div>
               </div>
 
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                  Gambar Sampul Promo
+                </label>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingImage}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingImage(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/admin/promos/upload", { method: "POST", body: fd });
+                        const data = await res.json();
+                        if (data.success && data.url) {
+                          setForm((prev) => ({ ...prev, image_url: data.url }));
+                        } else {
+                          showToast?.("error", "Upload Gagal", data.error || "Gagal unggah gambar.");
+                        }
+                      } catch {
+                        showToast?.("error", "Upload Error", "Gagal unggah gambar.");
+                      } finally {
+                        setUploadingImage(false);
+                      }
+                    }}
+                    className="text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800"
+                  />
+                  {uploadingImage && <span className="text-[11px] text-zinc-500">Mengunggah...</span>}
+                </div>
+                {form.image_url && (
+                  <img
+                    src={form.image_url}
+                    alt="Preview sampul"
+                    className="mt-2 h-24 w-44 rounded-xl object-cover border border-zinc-200"
+                  />
+                )}
+              </div>
+
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Minimal Tiket</label>
                 <input
@@ -406,6 +467,18 @@ export function AdminPromosTab({ showToast }) {
                   value={form.min_tickets}
                   onChange={(e) => setForm({ ...form, min_tickets: Number(e.target.value || 1) })}
                   className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Minimal Pembelanjaan (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.min_spend}
+                  onChange={(e) => setForm({ ...form, min_spend: Number(e.target.value || 0) })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                  placeholder="0"
                 />
               </div>
 

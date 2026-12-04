@@ -525,9 +525,10 @@ export default function CinepolosPortal() {
       const paymentMatch = pmNames.length === 0 || (selectedPmName && pmNames.includes(selectedPmName));
 
       const minTicketsOk = selectedSeats.length >= (p.min_tickets || 1);
-      return movieMatch && paymentMatch && minTicketsOk;
+      const minSpendOk = grandTotal >= (p.min_spend || 0);
+      return movieMatch && paymentMatch && minTicketsOk && minSpendOk;
     });
-  }, [availablePromos, activeMovie?.id, selectedSeats.length, paymentMethods, selectedPaymentId]);
+  }, [availablePromos, activeMovie?.id, selectedSeats.length, grandTotal, paymentMethods, selectedPaymentId]);
 
   const promoDiscount = useMemo(() => {
     if (!appliedPromo || selectedSeats.length === 0) return 0;

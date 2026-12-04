@@ -8,7 +8,7 @@ export function slugifyPromo(text) {
 }
 
 export async function ensurePromosTable() {
-  if (globalThis.__promosTableReadyV3) return;
+  if (globalThis.__promosTableReadyV4) return;
   await query(`
     CREATE TABLE IF NOT EXISTS promos (
       id SERIAL PRIMARY KEY,
@@ -36,6 +36,7 @@ export async function ensurePromosTable() {
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS target_movie_id INTEGER`);
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS target_movie_ids TEXT DEFAULT '[]'`);
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS target_payment_methods TEXT DEFAULT '[]'`);
+  await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS min_spend INTEGER DEFAULT 0`);
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS min_tickets INTEGER DEFAULT 1`);
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS discount_type VARCHAR(30) DEFAULT 'fixed'`);
   await query(`ALTER TABLE promos ADD COLUMN IF NOT EXISTS discount_value INTEGER DEFAULT 0`);
@@ -121,5 +122,5 @@ export async function ensurePromosTable() {
     await query(`UPDATE promos SET image_url = '/promos/promo-qris.jpg' WHERE code = 'QRISPOLOS20' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
     await query(`UPDATE promos SET image_url = '/promos/promo-b1g1.jpg' WHERE code = 'B1G1POLOS' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
   }
-  globalThis.__promosTableReadyV3 = true;
+  globalThis.__promosTableReadyV4 = true;
 }

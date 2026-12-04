@@ -7,7 +7,7 @@ export async function GET() {
     await ensurePromosTable();
     const res = await query(
       `SELECT id, slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms,
-              target_movie_id, target_movie_ids, target_payment_methods, min_tickets, discount_type, discount_value, is_active, created_at
+              target_movie_id, target_movie_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active, created_at
        FROM promos
        ORDER BY id DESC`
     );
@@ -34,8 +34,8 @@ export async function POST(request) {
     const targetPaymentMethodsJson = JSON.stringify(Array.isArray(body.target_payment_methods) ? body.target_payment_methods : []);
 
     const res = await query(
-      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, target_movie_ids, target_payment_methods, min_tickets, discount_type, discount_value, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, target_movie_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
        RETURNING *`,
       [
         slug,
@@ -52,6 +52,7 @@ export async function POST(request) {
         targetMovieIdsJson,
         targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
+        Math.max(0, Number(body.min_spend || 0)),
         body.discount_type || "fixed",
         Number(body.discount_value || 0),
         body.is_active !== false,
@@ -91,10 +92,11 @@ export async function PUT(request) {
            target_movie_ids = $11,
            target_payment_methods = $12,
            min_tickets = $13,
-           discount_type = $14,
-           discount_value = $15,
-           is_active = $16
-       WHERE id = $17
+           min_spend = $14,
+           discount_type = $15,
+           discount_value = $16,
+           is_active = $17
+       WHERE id = $18
        RETURNING *`,
       [
         (body.title || "").trim(),
@@ -110,6 +112,7 @@ export async function PUT(request) {
         targetMovieIdsJson,
         targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
+        Math.max(0, Number(body.min_spend || 0)),
         body.discount_type || "fixed",
         Number(body.discount_value || 0),
         body.is_active !== false,
