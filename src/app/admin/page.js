@@ -2830,7 +2830,9 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {dashboardData.movies.map((m) => (
+                      {dashboardData.movies
+                        .filter((m) => !m.status || m.status === "NOW_SHOWING" || m.status === "ADVANCE")
+                        .map((m) => (
                         <div
                           key={m.id}
                           draggable={true}
