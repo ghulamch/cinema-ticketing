@@ -1794,6 +1794,9 @@ export default function AdminDashboardPage() {
     setCameraActive(false);
   };
 
+  const scannerInputRef = useRef(null);
+  const wasCameraActiveRef = useRef(false);
+
   const startCamera = async () => {
     setCameraError("");
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -1840,6 +1843,7 @@ export default function AdminDashboardPage() {
               const barcodes = await detector.detect(video);
               if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
                 const val = barcodes[0].rawValue.trim();
+                wasCameraActiveRef.current = true;
                 stopCamera();
                 showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
                 verifyTicketByCode(val);
@@ -1858,6 +1862,7 @@ export default function AdminDashboardPage() {
               });
               if (code && code.data) {
                 const val = code.data.trim();
+                wasCameraActiveRef.current = true;
                 stopCamera();
                 showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
                 verifyTicketByCode(val);
@@ -1883,6 +1888,8 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (activeTab !== "scanner") {
       stopCamera();
+    } else {
+      setTimeout(() => scannerInputRef.current?.focus(), 60);
     }
     return () => stopCamera();
   }, [activeTab]);
@@ -1983,6 +1990,15 @@ export default function AdminDashboardPage() {
         fetchDashboardData();
         if (!data.alreadyCheckedIn) {
           printPhysicalTicket(data);
+        }
+        // Reset scanner state for next ticket & restore camera if it was active
+        setTicketInput("");
+        setVerifiedTicket(null);
+        setScannerMessage(null);
+        setTimeout(() => scannerInputRef.current?.focus(), 120);
+        if (wasCameraActiveRef.current) {
+          wasCameraActiveRef.current = false;
+          setTimeout(() => startCamera(), 200);
         }
       }
     } catch {
@@ -4550,6 +4566,7 @@ export default function AdminDashboardPage() {
                   <form onSubmit={handleVerifyTicket} className="flex gap-2">
                     <div className="relative flex-1">
                       <input
+                        ref={scannerInputRef}
                         type="text"
                         value={ticketInput}
                         onChange={(e) => setTicketInput(e.target.value)}
