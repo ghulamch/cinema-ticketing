@@ -130,6 +130,10 @@ export default function ProfileHubPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "edit") {
+      setViewMode("edit");
+    }
     const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
     if (!raw) {
       router.replace("/login");

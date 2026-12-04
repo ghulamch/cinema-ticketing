@@ -180,7 +180,7 @@ export function SiteHeader({
                       </span>
                     </div>
                     <Link
-                      href={localePath("/profil")}
+                      href={localePath("/profil?mode=edit")}
                       onClick={() => setProfileOpen(false)}
                       className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-200/60 transition shrink-0"
                       title="Edit Profil"
