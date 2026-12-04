@@ -1815,18 +1815,37 @@ export default function AdminDashboardPage() {
       setCameraActive(true);
 
       // Attach stream after video element renders
-      setTimeout(() => {
-        if (!videoRef.current) return;
-        videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute("playsinline", "true");
-        videoRef.current.play().catch(() => { });
+      const detector =
+        typeof window !== "undefined" && "BarcodeDetector" in window
+          ? new window.BarcodeDetector({ formats: ["qr_code"] })
+          : null;
 
-        const scanFrame = () => {
-          const video = videoRef.current;
-          const canvas = canvasRef.current;
-          if (!video || !canvas || !streamRef.current) return;
+      let scanningBusy = false;
+      const scanFrame = async () => {
+        if (!streamRef.current) return;
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
 
-          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        if (video && !video.srcObject) {
+          video.srcObject = stream;
+          video.setAttribute("playsinline", "true");
+          video.play().catch(() => {});
+        }
+
+        if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && !scanningBusy) {
+          scanningBusy = true;
+          try {
+            if (detector) {
+              const barcodes = await detector.detect(video);
+              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                const val = barcodes[0].rawValue.trim();
+                stopCamera();
+                showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
+                verifyTicketByCode(val);
+                return;
+              }
+            }
+
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
             const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -1834,21 +1853,26 @@ export default function AdminDashboardPage() {
               ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
               const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
               const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                inversionAttempts: "dontInvert",
+                inversionAttempts: "attemptBoth",
               });
               if (code && code.data) {
+                const val = code.data.trim();
                 stopCamera();
-                showToast("info", "QR Terdeteksi", `Memeriksa kode: ${code.data}`);
-                verifyTicketByCode(code.data);
+                showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
+                verifyTicketByCode(val);
                 return;
               }
             }
+          } catch {
+            // Continue scanning next frame
+          } finally {
+            scanningBusy = false;
           }
-          rafRef.current = requestAnimationFrame(scanFrame);
-        };
-
+        }
         rafRef.current = requestAnimationFrame(scanFrame);
-      }, 80);
+      };
+
+      rafRef.current = requestAnimationFrame(scanFrame);
     } catch (err) {
       setCameraError("Izin kamera ditolak atau kamera tidak tersedia.");
       setCameraActive(false);
@@ -1861,6 +1885,75 @@ export default function AdminDashboardPage() {
     }
     return () => stopCamera();
   }, [activeTab]);
+
+  const printPhysicalTicket = (ticketData) => {
+    if (!ticketData?.booking || typeof window === "undefined") return;
+    const b = ticketData.booking;
+    const seatStr = (ticketData.seats || []).map((s) => `${s.row_label}${s.seat_number}`).join(", ") || "-";
+    const showTimeStr = b.start_time ? `${String(b.start_time).slice(0, 5)} WIB` : "-";
+    const showDateStr = b.show_date
+      ? new Date(b.show_date).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+      : "-";
+
+    const win = window.open("", "_blank", "width=420,height=680");
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Tiket ${b.booking_code}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', Arial, sans-serif; }
+    body { background: #f4f4f5; padding: 20px; display: flex; justify-content: center; }
+    .ticket { width: 320px; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid #e4e4e7; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .head { background: #18181b; color: #fff; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { color: #d97706; }
+    .badge { background: #165a48; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.06em; }
+    .body { padding: 20px; }
+    .movie { font-size: 17px; font-weight: 800; color: #09090b; line-height: 1.25; margin-bottom: 4px; text-transform: uppercase; }
+    .cinema { font-size: 11px; color: #52525b; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 0; border-top: 1px dashed #d4d4d8; border-bottom: 1px dashed #d4d4d8; }
+    .lbl { font-size: 9px; text-transform: uppercase; color: #71717a; letter-spacing: 0.06em; margin-bottom: 2px; }
+    .val { font-size: 13px; font-weight: 700; color: #18181b; }
+    .seat-box { margin-top: 14px; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .seat-val { font-size: 18px; font-weight: 900; color: #92400e; }
+    .stub { padding: 16px 20px; background: #fafafa; border-top: 2px dashed #d4d4d8; text-align: center; }
+    .code { font-family: monospace; font-size: 16px; font-weight: 800; letter-spacing: 2px; color: #18181b; }
+    .note { font-size: 10px; color: #71717a; margin-top: 4px; }
+    @media print { body { background: #fff; padding: 0; } .ticket { box-shadow: none; border: 1px solid #d4d4d8; } }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="head">
+      <div class="brand">Ciné<span>polos</span></div>
+      <div class="badge">ADMIT ONE</div>
+    </div>
+    <div class="body">
+      <div class="movie">${b.movie_title || "Film Cinépolos"}</div>
+      <div class="cinema">${b.cinema_name || "Cinépolos"} • ${b.studio_name || "Studio"}</div>
+      <div class="grid">
+        <div><div class="lbl">Tanggal</div><div class="val">${showDateStr}</div></div>
+        <div><div class="lbl">Jam Tayang</div><div class="val">${showTimeStr}</div></div>
+        <div><div class="lbl">Pemesan</div><div class="val">${b.customer_name || "-"}</div></div>
+        <div><div class="lbl">Status</div><div class="val">CHECKED-IN</div></div>
+      </div>
+      <div class="seat-box">
+        <div><div class="lbl" style="color:#92400e">Nomor Kursi</div></div>
+        <div class="seat-val">${seatStr}</div>
+      </div>
+    </div>
+    <div class="stub">
+      <div class="code">${b.booking_code}</div>
+      <div class="note">Selamat menyaksikan film Anda di Cinépolos</div>
+    </div>
+  </div>
+  <script>window.onload = () => { window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
+  };
 
   const handleCheckInTicket = async () => {
     if (!verifiedTicket?.booking?.booking_code) return;
@@ -1887,6 +1980,9 @@ export default function AdminDashboardPage() {
         });
         showToast("success", "Check-in Berhasil", "Penonton telah diverifikasi masuk gate.");
         fetchDashboardData();
+        if (!data.alreadyCheckedIn) {
+          printPhysicalTicket(data);
+        }
       }
     } catch {
       showToast("error", "Koneksi Terputus", "Gagal memproses check-in.");
@@ -4557,21 +4653,31 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={handleCheckInTicket}
-                        disabled={
-                          scannerLoading ||
-                          verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
-                        }
-                        className="w-full py-3 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2"
-                      >
-                        <IconCheck className="w-4 h-4" />
-                        <span>
-                          {verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
-                            ? "Tiket Sudah Digunakan"
-                            : "Check-in Penonton"}
-                        </span>
-                      </button>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button
+                          onClick={handleCheckInTicket}
+                          disabled={
+                            scannerLoading ||
+                            verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
+                          }
+                          className="flex-1 py-3 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2"
+                        >
+                          <IconCheck className="w-4 h-4" />
+                          <span>
+                            {verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
+                              ? "Tiket Sudah Digunakan"
+                              : "Check-in & Cetak Tiket"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => printPhysicalTicket(verifiedTicket)}
+                          className="px-4 py-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2"
+                        >
+                          <span>🖨 Cetak Tiket</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="rounded-2xl bg-white border border-dashed border-[#DCE8E2] p-10 text-center flex flex-col items-center justify-center space-y-2">
