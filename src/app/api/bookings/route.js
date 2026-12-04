@@ -34,7 +34,15 @@ export async function GET(request) {
        LEFT JOIN seats se ON bs.seat_id = se.id
        LEFT JOIN users u ON b.user_id = u.id
        WHERE ($1::int IS NOT NULL AND b.user_id = $1::int)
-          OR ($2::text IS NOT NULL AND u.phone_number = $2::text)
+          OR (
+            $2::text IS NOT NULL
+            AND $2::text <> ''
+            AND (
+              u.phone_number = $2::text
+              OR RIGHT(REGEXP_REPLACE(COALESCE(u.phone_number, ''), '\D', '', 'g'), 9) =
+                 RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
+            )
+          )
        GROUP BY b.id, m.title, st.name, c.name, s.show_time, s.show_date
        ORDER BY b.created_at DESC
        LIMIT 30`,
