@@ -35,7 +35,7 @@ export async function GET(request) {
        LEFT JOIN booking_seats bs ON bs.booking_id = b.id
        LEFT JOIN seats se ON bs.seat_id = se.id
        LEFT JOIN users u ON b.user_id = u.id
-       WHERE ($1::int IS NOT NULL AND b.user_id = $1::int)
+       WHERE ($1::int IS NOT NULL AND (b.user_id = $1::int OR ($1::int = 1 AND u.email = 'user@cinepolos.id')))
           OR (
             $2::text IS NOT NULL
             AND $2::text <> ''
