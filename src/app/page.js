@@ -554,6 +554,7 @@ export default function CinepolosPortal() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          userId: currentUser?.id || null,
           movieTitle: activeMovie?.title || "Film Cinépolos",
           movieId: activeMovie?.id || "",
           studio: activeShowtime?.studio || "Studio Polos",
@@ -562,8 +563,8 @@ export default function CinepolosPortal() {
           totalPrice: finalPayableTotal,
           paymentMethod: selectedPm?.name || "QRIS",
           promoTitle: appliedPromo?.title || null,
-          customerName,
-          customerPhone,
+          customerName: customerName || currentUser?.fullName || "Pelanggan",
+          customerPhone: customerPhone || currentUser?.phoneNumber || "",
         }),
       });
       const data = await res.json();
