@@ -1887,7 +1887,7 @@ export default function CinepolosPortal() {
 
           <button
             type="button"
-            onClick={() => (currentUser ? openMyOrders() : router.push("/login"))}
+            onClick={() => (currentUser ? router.push(localePath("/pesanan")) : router.push(localePath("/login")))}
             className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
           >
             <i className="fi fi-rr-receipt text-lg leading-none" aria-hidden="true" />

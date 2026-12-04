@@ -61,7 +61,6 @@ export default function MyOrdersPage() {
 
   const historyBookings = useMemo(() => {
     return bookings.filter((b) => {
-      if (b.status === "PAID" || b.status === "CONFIRMED") return false;
       if (historyRange === "ALL" || !nowMs) return true;
       const created = new Date(b.created_at).getTime();
       const diffDays = (nowMs - created) / (1000 * 60 * 60 * 24);
