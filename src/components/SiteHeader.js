@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
+import { BRAND } from "@/lib/brand";
 
 export function SiteHeader({
   selectedCity,
@@ -79,9 +80,9 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Left: Cinépolos Logo + City Selector Pill */}
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
-          <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label="Cinépolos Beranda">
+          <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label={`${BRAND.brandName} Beranda`}>
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Ciné<span style={{ color: "#D97706" }}>polos</span>
+              {BRAND.brandPrefix}<span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
 
