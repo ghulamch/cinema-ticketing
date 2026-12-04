@@ -1734,7 +1734,7 @@ export default function CinepolosPortal() {
 
           <button
             type="button"
-            onClick={() => (currentUser ? setPromoModalOpen(true) : router.push("/login"))}
+            onClick={() => router.push(localePath("/promo"))}
             className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
           >
             <i className="fi fi-rr-badge-percent text-lg leading-none" aria-hidden="true" />
