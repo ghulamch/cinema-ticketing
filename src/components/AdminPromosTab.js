@@ -63,10 +63,13 @@ export function AdminPromosTab({ showToast }) {
 
   useEffect(() => {
     loadPromos();
-    fetch("/api/admin/movies")
+    fetch("/api/movies")
       .then((r) => r.json())
       .then((d) => {
-        if (d.movies) setMovies(d.movies);
+        if (d.success && d.data) {
+          const all = [...(d.data.nowPlaying || []), ...(d.data.advanceSales || [])];
+          setMovies(all);
+        }
       })
       .catch(() => {});
     fetch("/api/admin/payment-methods")
@@ -371,24 +374,28 @@ export function AdminPromosTab({ showToast }) {
                   Berlaku Untuk Film (kosongkan = Semua Film)
                 </label>
                 <div className="max-h-28 overflow-y-auto rounded-xl border border-zinc-200 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-zinc-50/50">
-                  {movies.map((m) => {
-                    const checked = form.target_movie_ids.includes(Number(m.id));
-                    return (
-                      <label key={m.id} className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => {
-                            const next = e.target.checked
-                              ? [...form.target_movie_ids, Number(m.id)]
-                              : form.target_movie_ids.filter((id) => id !== Number(m.id));
-                            setForm({ ...form, target_movie_ids: next });
-                          }}
-                        />
-                        <span className="truncate">{m.title}</span>
-                      </label>
-                    );
-                  })}
+                  {movies.length === 0 ? (
+                    <span className="text-xs text-zinc-400 col-span-2">Tidak ada film ditemukan.</span>
+                  ) : (
+                    movies.map((m) => {
+                      const checked = form.target_movie_ids.includes(Number(m.id));
+                      return (
+                        <label key={m.id} className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? [...form.target_movie_ids, Number(m.id)]
+                                : form.target_movie_ids.filter((id) => id !== Number(m.id));
+                              setForm({ ...form, target_movie_ids: next });
+                            }}
+                          />
+                          <span className="truncate">{m.title}</span>
+                        </label>
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
