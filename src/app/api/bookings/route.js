@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 
 export async function GET(request) {
   try {
@@ -12,46 +13,73 @@ export async function GET(request) {
       return NextResponse.json({ success: true, bookings: [] });
     }
 
-    const res = await query(
-      `SELECT
-         b.id,
-         b.booking_code,
-         b.total_amount,
-         b.status,
-         b.created_at,
-         m.title AS movie_title,
-         m.poster_src,
-         st.name AS studio_name,
-         c.name AS cinema_name,
-         s.start_time AS show_time,
-         s.show_date,
-         s.base_price AS ticket_price,
-         STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
-       FROM bookings b
-       LEFT JOIN schedules s ON b.schedule_id = s.id
-       LEFT JOIN movies m ON s.movie_id = m.id
-       LEFT JOIN studios st ON s.studio_id = st.id
-       LEFT JOIN cinemas c ON st.cinema_id = c.id
-       LEFT JOIN booking_seats bs ON bs.booking_id = b.id
-       LEFT JOIN seats se ON bs.seat_id = se.id
-       LEFT JOIN users u ON b.user_id = u.id
-       WHERE ($1::int IS NOT NULL AND (b.user_id = $1::int OR ($1::int = 1 AND u.email = 'user@cinepolos.id')))
-          OR (
-            $2::text IS NOT NULL
-            AND $2::text <> ''
-            AND (
-              u.phone_number = $2::text
-              OR RIGHT(REGEXP_REPLACE(COALESCE(u.phone_number, ''), '\D', '', 'g'), 9) =
-                 RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
+    const [res, pricingSettings] = await Promise.all([
+      query(
+        `SELECT
+           b.id,
+           b.booking_code,
+           b.total_amount,
+           b.status,
+           b.created_at,
+           m.title AS movie_title,
+           m.poster_src,
+           st.name AS studio_name,
+           c.name AS cinema_name,
+           s.start_time AS show_time,
+           s.show_date,
+           s.base_price AS ticket_price,
+           COALESCE(st.weekday_price, 35000) AS weekday_price,
+           COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+           COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+           STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
+         FROM bookings b
+         LEFT JOIN schedules s ON b.schedule_id = s.id
+         LEFT JOIN movies m ON s.movie_id = m.id
+         LEFT JOIN studios st ON s.studio_id = st.id
+         LEFT JOIN cinemas c ON st.cinema_id = c.id
+         LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+         LEFT JOIN seats se ON bs.seat_id = se.id
+         LEFT JOIN users u ON b.user_id = u.id
+         WHERE ($1::int IS NOT NULL AND (b.user_id = $1::int OR ($1::int = 1 AND u.email = 'user@cinepolos.id')))
+            OR (
+              $2::text IS NOT NULL
+              AND $2::text <> ''
+              AND (
+                u.phone_number = $2::text
+                OR RIGHT(REGEXP_REPLACE(COALESCE(u.phone_number, ''), '\D', '', 'g'), 9) =
+                   RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
+              )
             )
-          )
-       GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.base_price
-       ORDER BY b.created_at DESC
-       LIMIT 30`,
-      [userId ? Number(userId) : null, phoneNumber || null]
-    );
+         GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekend_surcharge, st.holiday_surcharge
+         ORDER BY b.created_at DESC
+         LIMIT 30`,
+        [userId ? Number(userId) : null, phoneNumber || null]
+      ),
+      getPricingSettings(),
+    ]);
 
-    return NextResponse.json({ success: true, bookings: res.rows });
+    const enrichedBookings = res.rows.map((b) => {
+      const effective = computeEffectiveTicketPrice({
+        basePrice: b.ticket_price,
+        studioWeekdayPrice: b.weekday_price,
+        weekendSurcharge: b.weekend_surcharge,
+        holidaySurcharge: b.holiday_surcharge,
+        showDate: b.show_date,
+        holidayDates: pricingSettings.holidayDates,
+        weekendDays: pricingSettings.weekendDays,
+      });
+      return {
+        ...b,
+        ticket_price: effective.price,
+        price_type: effective.priceType,
+      };
+    });
+
+    return NextResponse.json({
+      success: true,
+      bookings: enrichedBookings,
+      serviceFeePerTicket: pricingSettings.serviceFeePerTicket,
+    });
   } catch (error) {
     console.error("Get bookings error:", error.message);
     return NextResponse.json({ success: false, error: error.message, bookings: [] }, { status: 500 });

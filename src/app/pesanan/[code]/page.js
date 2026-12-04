@@ -28,6 +28,7 @@ function TicketDetailContent() {
 
   const code = decodeURIComponent(String(params?.code || ""));
   const [booking, setBooking] = useState(null);
+  const [serviceFeePerTicket, setServiceFeePerTicket] = useState(0);
   const [loading, setLoading] = useState(true);
   const [qrDataUrl, setQrDataUrl] = useState("");
 
@@ -48,6 +49,9 @@ function TicketDetailContent() {
         .then((r) => r.json())
         .then(async (res) => {
           if (res?.success) {
+            if (typeof res.serviceFeePerTicket === "number") {
+              setServiceFeePerTicket(res.serviceFeePerTicket);
+            }
             const found = (res.bookings || []).find(
               (b) => String(b.booking_code).toUpperCase() === code.toUpperCase()
             );
@@ -82,7 +86,8 @@ function TicketDetailContent() {
   const unitPrice = Number(booking?.ticket_price || 0) || Math.round(Number(booking?.total_amount || 0) / seatCount);
   const subtotal = unitPrice * seatCount;
   const totalPaid = Number(booking?.total_amount || subtotal);
-  const discountAmount = Math.max(0, subtotal - totalPaid);
+  const serviceFeeTotal = seatCount * serviceFeePerTicket;
+  const discountAmount = Math.max(0, subtotal + serviceFeeTotal - totalPaid);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
@@ -219,8 +224,12 @@ function TicketDetailContent() {
                     <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>{isId ? "Biaya Layanan" : "Service Fee"}</span>
-                    <span className="font-semibold text-slate-900 tabular-nums">Rp0</span>
+                    <span>
+                      {isId ? "Biaya Layanan" : "Service Fee"} ({seatCount}× {formatRupiah(serviceFeePerTicket)})
+                    </span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatRupiah(serviceFeeTotal)}
+                    </span>
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-[#0E8A78]">
