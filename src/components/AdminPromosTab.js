@@ -39,7 +39,10 @@ function parseJsonArray(val, fallback = []) {
 export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
   const [promos, setPromos] = useState([]);
   const [fetchedMovies, setFetchedMovies] = useState([]);
-  const movies = propMovies.length > 0 ? propMovies : fetchedMovies;
+  const rawMovies = propMovies.length > 0 ? propMovies : fetchedMovies;
+  const movies = rawMovies.filter(
+    (m) => !m.status || m.status === "NOW_SHOWING" || m.status === "ADVANCE"
+  );
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
