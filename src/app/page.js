@@ -1385,21 +1385,17 @@ export default function CinepolosPortal() {
 
                   {/* QR Code */}
                   <div className="pt-2.5 border-t border-dashed border-slate-300 text-center">
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded bg-white p-1.5 border border-slate-200">
-                      <svg className="h-full w-full text-slate-900" viewBox="0 0 100 100" fill="currentColor">
-                        <rect x="10" y="10" width="25" height="25" />
-                        <rect x="65" y="10" width="25" height="25" />
-                        <rect x="10" y="65" width="25" height="25" />
-                        <rect x="15" y="15" width="15" height="15" fill="white" />
-                        <rect x="70" y="15" width="15" height="15" fill="white" />
-                        <rect x="15" y="70" width="15" height="15" fill="white" />
-                        <rect x="45" y="15" width="10" height="15" />
-                        <rect x="45" y="45" width="15" height="15" />
-                        <rect x="65" y="55" width="20" height="10" />
-                        <rect x="70" y="75" width="15" height="15" />
-                      </svg>
+                    <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-xl bg-white p-2 border border-slate-200 shadow-2xs">
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(bookingCode)}`}
+                        alt={`QR Code ${bookingCode}`}
+                        className="h-full w-full object-contain"
+                      />
                     </div>
-                    <p className="text-[9px] text-slate-400 mt-1">
+                    <p className="text-[10px] font-bold text-slate-700 mt-1.5 tracking-wider">
+                      {bookingCode}
+                    </p>
+                    <p className="text-[9px] text-slate-400 mt-0.5">
                       Pindai QR ini pada turnstile gate studio bioskop.
                     </p>
                   </div>
