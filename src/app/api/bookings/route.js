@@ -86,11 +86,15 @@ export async function POST(request) {
       // Continue
     }
 
-    // 1. Resolve user
-    let userId = reqUserId ? Number(reqUserId) : 1;
+    // 1. Resolve user (guarantee userId exists in users table)
+    let userId = reqUserId ? Number(reqUserId) : null;
     const phone = customerPhone || "081234567890";
     const name = customerName || "Penonton Cinépolos";
-    if (!reqUserId) {
+    if (userId) {
+      const checkUser = await query("SELECT id FROM users WHERE id = $1 LIMIT 1", [userId]);
+      if (checkUser.rows.length === 0) userId = null;
+    }
+    if (!userId) {
       const userRes = await query(
         "SELECT id FROM users WHERE phone_number = $1 LIMIT 1",
         [phone]
@@ -98,19 +102,10 @@ export async function POST(request) {
       if (userRes.rows.length > 0) {
         userId = userRes.rows[0].id;
       } else {
-        const newUser = await query(
-          `INSERT INTO users (name, email, phone_number, password_hash, role)
-           VALUES ($1, $2, $3, '123456', 'USER')
-           ON CONFLICT (email) DO NOTHING
-           RETURNING id`,
-          [name, `user_${Date.now()}@cinepolos.id`, phone]
+        const fallbackUser = await query(
+          "SELECT id FROM users ORDER BY (email = 'user@cinepolos.id') DESC, id ASC LIMIT 1"
         );
-        if (newUser.rows.length > 0) {
-          userId = newUser.rows[0].id;
-        } else {
-          const fallbackUser = await query("SELECT id FROM users LIMIT 1");
-          if (fallbackUser.rows.length > 0) userId = fallbackUser.rows[0].id;
-        }
+        userId = fallbackUser.rows[0]?.id || null;
       }
     }
 
