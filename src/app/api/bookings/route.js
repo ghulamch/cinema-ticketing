@@ -323,15 +323,20 @@ export async function POST(request) {
     }));
     const ticketSubtotal = seatPrices.reduce((sum, s) => sum + s.finalPrice, 0);
 
-    // Validate payment method against active payment_methods
+    // Validate payment method against active payment_methods (staff POS may also use Tunai/Cash)
     let verifiedPaymentMethod = "QRIS";
     if (paymentMethod && String(paymentMethod).trim()) {
-      const pmRes = await client.query(
-        "SELECT name FROM payment_methods WHERE LOWER(name) = LOWER($1) AND is_active = true LIMIT 1",
-        [String(paymentMethod).trim()]
-      );
-      if (pmRes.rows.length > 0) {
-        verifiedPaymentMethod = pmRes.rows[0].name;
+      const trimmedPm = String(paymentMethod).trim();
+      if (isStaffUser && ["tunai", "cash"].includes(trimmedPm.toLowerCase())) {
+        verifiedPaymentMethod = "Tunai";
+      } else {
+        const pmRes = await client.query(
+          "SELECT name FROM payment_methods WHERE LOWER(name) = LOWER($1) AND is_active = true LIMIT 1",
+          [trimmedPm]
+        );
+        if (pmRes.rows.length > 0) {
+          verifiedPaymentMethod = pmRes.rows[0].name;
+        }
       }
     }
 

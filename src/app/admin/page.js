@@ -16,6 +16,7 @@ import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { AdminPromosTab } from "@/components/AdminPromosTab";
 import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 import { AdminBrandTab } from "@/components/AdminBrandTab";
+import AdminPosTab from "@/components/AdminPosTab";
 import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
@@ -2296,6 +2297,7 @@ export default function AdminDashboardPage() {
   const navItems = useMemo(() => {
     if (isOutletStaff) {
       return [
+        { id: "pos", label: "Kasir POS", icon: "transactions", category: "POS" },
         { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "POS" },
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "POS" },
         { id: "schedules", label: "Jadwal Hari Ini", count: daySchedules.length, icon: "schedules", category: "POS" },
@@ -2304,6 +2306,7 @@ export default function AdminDashboardPage() {
     if (isCinemaOfficer) {
       return [
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
+        { id: "pos", label: "Kasir POS", icon: "transactions", category: "GATE" },
         { id: "schedules", label: "Jadwal Tayang", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
         { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
         { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "GATE" },
@@ -4579,6 +4582,18 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </div>
+            )}
+
+            {/* TAB: KASIR POS (WALK-IN TICKET SALES) */}
+            {activeTab === "pos" && (
+              <AdminPosTab
+                schedules={dashboardData?.schedules || []}
+                movies={dashboardData?.movies || []}
+                selectedDate={selectedDate}
+                onBookingComplete={() => {
+                  fetchDashboardData();
+                }}
+              />
             )}
 
             {/* TAB: SCANNER TIKET (LIVE CAMERA QR & MANUAL GATE CHECK-IN) */}

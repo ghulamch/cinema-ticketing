@@ -1,0 +1,654 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CinemaSeatVisual } from "@/components/CinemaSeat";
+import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
+
+const formatRupiah = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+
+export default function AdminPosTab({
+  schedules = [],
+  movies = [],
+  selectedDate,
+  onBookingComplete,
+}) {
+  const [posDate, setPosDate] = useState(
+    selectedDate || new Date().toISOString().slice(0, 10)
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeScheduleId, setActiveScheduleId] = useState(null);
+
+  const [seatMapData, setSeatMapData] = useState(null);
+  const [loadingSeats, setLoadingSeats] = useState(false);
+  const [selectedSeats, setSelectedSeats] = useState([]);
+
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [selectedPayment, setSelectedPayment] = useState("Tunai");
+  const [cashReceived, setCashReceived] = useState("");
+
+  const [promos, setPromos] = useState([]);
+  const [appliedPromoId, setAppliedPromoId] = useState("");
+  const [serviceFeePerTicket, setServiceFeePerTicket] = useState(4000);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [receipt, setReceipt] = useState(null);
+
+  useEffect(() => {
+    if (selectedDate) setPosDate(selectedDate);
+  }, [selectedDate]);
+
+  useEffect(() => {
+    fetch("/api/payment-methods", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.methods)) {
+          setPaymentMethods(d.methods.filter((m) => m.is_active !== false));
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/promos", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.promos)) {
+          setPromos(d.promos.filter((p) => p.is_active !== false));
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/pricing", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.settings?.serviceFeePerTicket !== undefined) {
+          setServiceFeePerTicket(Number(d.settings.serviceFeePerTicket) || 0);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const filteredSchedules = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return schedules.filter((s) => {
+      if (s.status !== "OPEN") return false;
+      const dateMatch = !posDate || String(s.show_date).slice(0, 10) === posDate;
+      const textMatch =
+        !q ||
+        String(s.movie_title || "").toLowerCase().includes(q) ||
+        String(s.studio_name || "").toLowerCase().includes(q);
+      return dateMatch && textMatch;
+    });
+  }, [schedules, posDate, searchQuery]);
+
+  const loadScheduleSeats = useCallback(async (schedId) => {
+    if (!schedId) return;
+    setActiveScheduleId(schedId);
+    setSelectedSeats([]);
+    setErrorMsg("");
+    setReceipt(null);
+    setLoadingSeats(true);
+    try {
+      const res = await fetch(`/api/schedules/${schedId}/seats`, { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) {
+        setSeatMapData(data);
+      } else {
+        setErrorMsg(data.error || "Gagal memuat peta kursi.");
+      }
+    } catch {
+      setErrorMsg("Gagal menghubungi server untuk peta kursi.");
+    } finally {
+      setLoadingSeats(false);
+    }
+  }, []);
+
+  const activeSchedule = seatMapData?.schedule || null;
+
+  const getSeatUnitPrice = useCallback(
+    (seat) => {
+      const base = Number(activeSchedule?.base_price || 35000);
+      const tier = String(seat?.seat_tier || "STANDARD").toUpperCase();
+      if (tier === "VIP") {
+        return Math.max(0, base + Number(activeSchedule?.vip_surcharge ?? 15000));
+      }
+      if (tier === "SWEETBOX" || tier === "COUPLE") {
+        return Math.max(
+          0,
+          base + Math.round(Number(activeSchedule?.sweetbox_surcharge ?? 20000) / 2)
+        );
+      }
+      return Math.max(0, base);
+    },
+    [activeSchedule]
+  );
+
+  const seatGrid = useMemo(() => {
+    const rows = seatMapData?.seats || [];
+    const bookedIds = new Set((seatMapData?.bookedSeatIds || []).map(Number));
+    const lockedIds = new Set((seatMapData?.lockedByOthersIds || []).map(Number));
+
+    const byRow = new Map();
+    let maxCol = 0;
+    for (const s of rows) {
+      const rl = s.row_label;
+      const col = Number(s.seat_number);
+      if (col > maxCol) maxCol = col;
+      if (!byRow.has(rl)) byRow.set(rl, new Map());
+      byRow.get(rl).set(col, {
+        ...s,
+        isBooked: bookedIds.has(Number(s.id)),
+        isLocked: lockedIds.has(Number(s.id)),
+      });
+    }
+    const sortedRows = Array.from(byRow.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    return { sortedRows, maxCol };
+  }, [seatMapData]);
+
+  const toggleSeatPair = (seatsToToggle) => {
+    if (seatsToToggle.some((s) => s.isBooked || s.isLocked)) return;
+    const ids = seatsToToggle.map((s) => Number(s.id));
+    const allSelected = ids.every((id) => selectedSeats.some((sel) => Number(sel.id) === id));
+    setErrorMsg("");
+    if (allSelected) {
+      setSelectedSeats((prev) => prev.filter((sel) => !ids.includes(Number(sel.id))));
+    } else {
+      setSelectedSeats((prev) => {
+        const next = [...prev];
+        for (const s of seatsToToggle) {
+          if (!next.some((sel) => Number(sel.id) === Number(s.id))) {
+            next.push(s);
+          }
+        }
+        return next.slice(0, 8);
+      });
+    }
+  };
+
+  const subtotal = useMemo(
+    () => selectedSeats.reduce((sum, s) => sum + getSeatUnitPrice(s), 0),
+    [selectedSeats, getSeatUnitPrice]
+  );
+
+  const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
+
+  const eligiblePromos = useMemo(() => {
+    if (!activeSchedule || selectedSeats.length === 0) return [];
+    const movieObj = movies.find((m) => Number(m.id) === Number(activeSchedule.movie_id));
+    return promos.filter((p) => {
+      if (p.is_active === false || isPromoExpired(p.valid_until)) return false;
+      if (selectedSeats.length < Number(p.min_tickets || 0)) return false;
+      if (subtotal < Number(p.min_spend || 0)) return false;
+
+      let targetMovies = [];
+      try {
+        targetMovies = Array.isArray(p.target_movie_ids)
+          ? p.target_movie_ids.map(Number)
+          : JSON.parse(p.target_movie_ids || "[]").map(Number);
+      } catch {
+        targetMovies = [];
+      }
+      if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
+      if (movieObj && targetMovies.length > 0 && !targetMovies.includes(Number(movieObj.id))) {
+        return false;
+      }
+
+      let targetPms = [];
+      try {
+        targetPms = Array.isArray(p.target_payment_methods)
+          ? p.target_payment_methods.map((x) => String(x).toLowerCase())
+          : JSON.parse(p.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
+      } catch {
+        targetPms = [];
+      }
+      if (targetPms.length > 0 && !targetPms.includes(selectedPayment.toLowerCase())) {
+        return false;
+      }
+      return true;
+    });
+  }, [promos, activeSchedule, movies, selectedSeats.length, subtotal, selectedPayment]);
+
+  const appliedPromo = useMemo(
+    () => eligiblePromos.find((p) => String(p.id) === String(appliedPromoId)) || null,
+    [eligiblePromos, appliedPromoId]
+  );
+
+  const promoDiscount = useMemo(() => {
+    if (!appliedPromo || selectedSeats.length === 0) return 0;
+    return computePromoDiscount({
+      promo: appliedPromo,
+      ticketSubtotal: subtotal,
+      seatUnitPrices: selectedSeats.map((s) => getSeatUnitPrice(s)),
+    });
+  }, [appliedPromo, selectedSeats, subtotal, getSeatUnitPrice]);
+
+  const totalPayable = Math.max(0, subtotal - promoDiscount + serviceFeeTotal);
+  const cashNum = Number(String(cashReceived).replace(/\D/g, "")) || 0;
+  const changeAmount = selectedPayment === "Tunai" ? Math.max(0, cashNum - totalPayable) : 0;
+
+  const handleCheckout = async () => {
+    if (!activeSchedule || selectedSeats.length === 0 || isSubmitting) return;
+    if (selectedPayment === "Tunai" && cashReceived !== "" && cashNum < totalPayable) {
+      setErrorMsg("Uang tunai yang diterima kurang dari total tagihan.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          movieTitle: activeSchedule.movie_title,
+          scheduleId: activeSchedule.id,
+          seatIds: selectedSeats.map((s) => Number(s.id)),
+          seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
+          paymentMethod: selectedPayment,
+          promoId: appliedPromo?.id || null,
+          promoTitle: appliedPromo?.title || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || "Gagal memproses transaksi POS.");
+        loadScheduleSeats(activeSchedule.id);
+      } else {
+        setReceipt({
+          bookingCode: data.booking?.booking_code,
+          movieTitle: activeSchedule.movie_title,
+          cinemaName: activeSchedule.cinema_name,
+          studioName: activeSchedule.studio_name,
+          showDate: activeSchedule.show_date,
+          showTime: String(activeSchedule.start_time || "").slice(0, 5),
+          seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
+          paymentMethod: selectedPayment,
+          totalAmount: Number(data.booking?.total_amount ?? totalPayable),
+          cashReceived: selectedPayment === "Tunai" && cashNum > 0 ? cashNum : null,
+          changeAmount: selectedPayment === "Tunai" && cashNum >= totalPayable ? cashNum - totalPayable : 0,
+        });
+        setSelectedSeats([]);
+        setAppliedPromoId("");
+        setCashReceived("");
+        if (onBookingComplete) onBookingComplete();
+        // Refresh seat map in background
+        fetch(`/api/schedules/${activeSchedule.id}/seats`, { cache: "no-store" })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.success) setSeatMapData(d);
+          })
+          .catch(() => {});
+      }
+    } catch {
+      setErrorMsg("Koneksi terputus saat memproses transaksi.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header & Filter Jadwal */}
+      <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Kasir POS Penjualan Tiket (Walk-In)</h2>
+            <p className="text-[11px] text-slate-500">
+              Pilih jadwal tayang cabang, pilih kursi penonton (termasuk Sweetbox 2 kursi), lalu selesaikan pembayaran.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              value={posDate}
+              onChange={(e) => setPosDate(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul film / studio..."
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 w-48"
+            />
+          </div>
+        </div>
+
+        {/* Schedule Picker Grid */}
+        {filteredSchedules.length === 0 ? (
+          <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+            Tidak ada jadwal tayang OPEN untuk tanggal {posDate}.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {filteredSchedules.map((sch) => {
+              const isSelected = Number(activeScheduleId) === Number(sch.id);
+              return (
+                <button
+                  key={sch.id}
+                  type="button"
+                  onClick={() => loadScheduleSeats(sch.id)}
+                  className={`text-left rounded-xl border p-3 transition ${
+                    isSelected
+                      ? "border-[#165A48] bg-emerald-50/70 ring-2 ring-[#165A48]/20"
+                      : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">{sch.movie_title}</p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {sch.studio_name} • {sch.studio_type || "REGULAR"}
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-lg bg-[#165A48] text-white text-[11px] font-bold shrink-0 tabular-nums">
+                      {String(sch.start_time || "").slice(0, 5)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Receipt Banner if completed */}
+      {receipt && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase">
+                Transaksi Berhasil
+              </span>
+              <h3 className="text-base font-extrabold text-slate-900 mt-1">
+                Kode Booking: {receipt.bookingCode}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {receipt.movieTitle} • {receipt.studioName} ({receipt.showTime} WIB)
+              </p>
+              <p className="text-xs font-semibold text-slate-800 mt-0.5">
+                Kursi: {receipt.seats.join(", ")} ({receipt.seats.length} tiket) • Metode: {receipt.paymentMethod} • Total: {formatRupiah(receipt.totalAmount)}
+              </p>
+              {receipt.cashReceived !== null && (
+                <p className="text-xs text-emerald-800 font-semibold">
+                  Tunai Diterima: {formatRupiah(receipt.cashReceived)} • Kembalian: {formatRupiah(receipt.changeAmount)}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition"
+              >
+                Cetak Struk
+              </button>
+              <button
+                type="button"
+                onClick={() => setReceipt(null)}
+                className="px-4 py-2 rounded-xl bg-[#165A48] text-white text-xs font-bold hover:bg-[#11493A] transition"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Seat Picker & Payment Panel */}
+      {activeScheduleId && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Left: Seat Map */}
+          <div className="lg:col-span-2 rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Pilih Kursi — {activeSchedule?.movie_title || "..."}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {activeSchedule?.cinema_name} • {activeSchedule?.studio_name} • Harga Dasar {formatRupiah(activeSchedule?.base_price)}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-600">
+                <span className="inline-flex items-center gap-1">
+                  <CinemaSeatVisual variant="STANDARD" size="xs" /> Standard
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <CinemaSeatVisual variant="VIP" size="xs" /> VIP
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <CinemaSeatVisual variant="SWEETBOX" size="xs" /> Sweetbox (2 kursi)
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <CinemaSeatVisual variant="OCCUPIED" size="xs" /> Terisi
+                </span>
+              </div>
+            </div>
+
+            {loadingSeats ? (
+              <div className="py-12 text-center text-xs text-slate-500">Memuat denah kursi...</div>
+            ) : (
+              <div className="overflow-x-auto pb-2">
+                <div className="min-w-max mx-auto space-y-2">
+                  <div className="w-3/4 mx-auto h-1.5 rounded-full bg-gradient-to-r from-slate-200 via-[#165A48] to-slate-200 mb-4" />
+                  <p className="text-center text-[10px] font-bold tracking-[0.25em] text-slate-400 mb-3">
+                    LAYAR BIOSKOP
+                  </p>
+
+                  {seatGrid.sortedRows.map(([rowLabel, colMap]) => {
+                    const cells = [];
+                    for (let col = 1; col <= seatGrid.maxCol; col++) {
+                      const seat = colMap.get(col);
+                      if (!seat) {
+                        cells.push(<div key={`gap-${col}`} className="w-8 h-8" />);
+                        continue;
+                      }
+                      const nextSeat = colMap.get(col + 1);
+                      const isSweetboxPair =
+                        seat.seat_tier === "SWEETBOX" &&
+                        nextSeat &&
+                        nextSeat.seat_tier === "SWEETBOX";
+
+                      if (isSweetboxPair) {
+                        const isBlocked = seat.isBooked || seat.isLocked || nextSeat.isBooked || nextSeat.isLocked;
+                        const isSelected =
+                          selectedSeats.some((s) => Number(s.id) === Number(seat.id)) &&
+                          selectedSeats.some((s) => Number(s.id) === Number(nextSeat.id));
+                        const variant =
+                          seat.isBooked || nextSeat.isBooked
+                            ? "OCCUPIED"
+                            : seat.isLocked || nextSeat.isLocked
+                            ? "LOCKED"
+                            : isSelected
+                            ? "SELECTED"
+                            : "SWEETBOX";
+
+                        cells.push(
+                          <button
+                            key={`sb-${col}`}
+                            type="button"
+                            disabled={isBlocked}
+                            onClick={() => toggleSeatPair([seat, nextSeat])}
+                            className={isBlocked ? "cursor-not-allowed opacity-85" : "active:scale-95 transition"}
+                            title={`${rowLabel}${col}-${col + 1} • SWEETBOX (${formatRupiah(
+                              getSeatUnitPrice(seat) + getSeatUnitPrice(nextSeat)
+                            )})`}
+                          >
+                            <CinemaSeatVisual
+                              variant={variant}
+                              tier="SWEETBOX"
+                              label={`${rowLabel}${col}-${col + 1}`}
+                              size="sm"
+                              span={2}
+                            />
+                          </button>
+                        );
+                        col++;
+                      } else {
+                        const isBlocked = seat.isBooked || seat.isLocked;
+                        const isSelected = selectedSeats.some((s) => Number(s.id) === Number(seat.id));
+                        const variant = seat.isBooked
+                          ? "OCCUPIED"
+                          : seat.isLocked
+                          ? "LOCKED"
+                          : isSelected
+                          ? "SELECTED"
+                          : seat.seat_tier || "STANDARD";
+
+                        cells.push(
+                          <button
+                            key={`s-${col}`}
+                            type="button"
+                            disabled={isBlocked}
+                            onClick={() => toggleSeatPair([seat])}
+                            className={isBlocked ? "cursor-not-allowed opacity-85" : "active:scale-90 transition"}
+                            title={`${rowLabel}${col} • ${seat.seat_tier} (${formatRupiah(getSeatUnitPrice(seat))})`}
+                          >
+                            <CinemaSeatVisual
+                              variant={variant}
+                              tier={seat.seat_tier}
+                              label={`${rowLabel}${col}`}
+                              size="sm"
+                            />
+                          </button>
+                        );
+                      }
+                    }
+
+                    return (
+                      <div key={rowLabel} className="flex items-center justify-center gap-1.5">
+                        <span className="w-5 text-[11px] font-bold text-slate-400 text-right">{rowLabel}</span>
+                        <div className="flex items-center gap-1.5">{cells}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Cashier Checkout Summary */}
+          <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-xs space-y-4 h-fit">
+            <h3 className="text-sm font-bold text-slate-900">Ringkasan Transaksi POS</h3>
+
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-600">
+                <span>Kursi Dipilih ({selectedSeats.length})</span>
+                <span className="font-bold text-slate-900 text-right">
+                  {selectedSeats.length > 0
+                    ? selectedSeats.map((s) => `${s.row_label}${s.seat_number}`).join(", ")
+                    : "-"}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal Tiket</span>
+                <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(subtotal)}</span>
+              </div>
+              {serviceFeeTotal > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Biaya Layanan ({selectedSeats.length}×)</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(serviceFeeTotal)}</span>
+                </div>
+              )}
+              {promoDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Diskon Promo</span>
+                  <span className="tabular-nums">-{formatRupiah(promoDiscount)}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Promo Selector */}
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <label className="block text-[11px] font-bold text-slate-700">Promo (Opsional)</label>
+              <select
+                value={appliedPromoId}
+                onChange={(e) => setAppliedPromoId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                <option value="">-- Tanpa Promo --</option>
+                {eligiblePromos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} ({p.discount_label || "Promo"})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Metode Pembayaran */}
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <label className="block text-[11px] font-bold text-slate-700">Metode Pembayaran</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {["Tunai", ...paymentMethods.map((m) => m.name)].map((pmName) => (
+                  <button
+                    key={pmName}
+                    type="button"
+                    onClick={() => setSelectedPayment(pmName)}
+                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${
+                      selectedPayment === pmName
+                        ? "border-[#165A48] bg-emerald-50 text-[#165A48]"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {pmName}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Cash Input for Kembalian */}
+            {selectedPayment === "Tunai" && selectedSeats.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[11px] font-bold text-slate-700">Uang Tunai Diterima (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={cashReceived}
+                  onChange={(e) => setCashReceived(e.target.value)}
+                  placeholder={String(totalPayable)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold tabular-nums"
+                />
+                {cashNum >= totalPayable && cashNum > 0 && (
+                  <div className="flex justify-between text-xs font-bold text-emerald-700">
+                    <span>Kembalian</span>
+                    <span className="tabular-nums">{formatRupiah(changeAmount)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-sm font-extrabold text-slate-900">
+              <span>Total Tagihan</span>
+              <span className="tabular-nums">{formatRupiah(totalPayable)}</span>
+            </div>
+
+            {errorMsg && (
+              <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                {errorMsg}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={selectedSeats.length === 0 || isSubmitting}
+                onClick={() => setSelectedSeats([])}
+                className="py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                Reset Kursi
+              </button>
+              <button
+                type="button"
+                disabled={selectedSeats.length === 0 || isSubmitting}
+                onClick={handleCheckout}
+                className="py-2.5 rounded-xl bg-[#165A48] hover:bg-[#11493A] text-white text-xs font-bold disabled:opacity-40 transition"
+              >
+                {isSubmitting ? "Memproses..." : "Bayar & Terbitkan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
