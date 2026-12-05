@@ -470,12 +470,20 @@ function MovieDetailContent() {
     setSeatLockError("");
   };
 
-  const totalSeatPrice = useMemo(() => {
+  const getSeatUnitPrice = (seat) => {
     const base = Number(activeSeatSchedule?.base_price || 45000);
-    return selectedSeats.reduce((sum, s) => {
-      const mult = Number(s.price_multiplier) || 1;
-      return sum + Math.round(base * mult);
-    }, 0);
+    const tier = String(seat?.seat_tier || "STANDARD").toUpperCase();
+    if (tier === "VIP") {
+      return Math.max(0, base + Number(activeSeatSchedule?.vip_surcharge ?? 15000));
+    }
+    if (tier === "SWEETBOX" || tier === "COUPLE") {
+      return Math.max(0, base + Math.round(Number(activeSeatSchedule?.sweetbox_surcharge ?? 20000) / 2));
+    }
+    return Math.max(0, base);
+  };
+
+  const totalSeatPrice = useMemo(() => {
+    return selectedSeats.reduce((sum, s) => sum + getSeatUnitPrice(s), 0);
   }, [selectedSeats, activeSeatSchedule]);
 
   const availableCities = useMemo(() => {
@@ -796,7 +804,8 @@ function MovieDetailContent() {
                                     isBooked || isLocked ? "cursor-not-allowed opacity-90" : "active:scale-95"
                                   }`}
                                   title={`${rowLabel}${colNum}-${colNum + 1} • SWEETBOX (${formatRupiah(
-                                    Number(activeSeatSchedule.base_price) * 2 * 2
+                                    Number(activeSeatSchedule.base_price) * 2 +
+                                      Number(activeSeatSchedule.sweetbox_surcharge ?? 20000)
                                   )})`}
                                 >
                                   <CinemaSeatVisual
@@ -832,7 +841,7 @@ function MovieDetailContent() {
                                     isBooked || isLocked ? "cursor-not-allowed opacity-90" : "active:scale-90"
                                   }`}
                                   title={`${rowLabel}${colNum} • ${seat.seat_tier} (${formatRupiah(
-                                    Number(activeSeatSchedule.base_price) * Number(seat.price_multiplier || 1)
+                                    getSeatUnitPrice(seat)
                                   )})`}
                                 >
                                   <CinemaSeatVisual

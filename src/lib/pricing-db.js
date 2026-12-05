@@ -17,6 +17,8 @@ export async function ensurePricingSchema() {
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekday_surcharge INTEGER DEFAULT 0`);
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekend_surcharge INTEGER DEFAULT 10000`);
   await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS holiday_surcharge INTEGER DEFAULT 10000`);
+  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS vip_surcharge INTEGER DEFAULT 15000`);
+  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS sweetbox_surcharge INTEGER DEFAULT 20000`);
 
   const countRes = await query("SELECT COUNT(*)::int AS total FROM pricing_settings");
   if ((countRes.rows[0]?.total || 0) === 0) {
@@ -78,4 +80,21 @@ export function computeEffectiveTicketPrice({
     return { price: base + extra, priceType: "WEEKEND", surcharge: extra };
   }
   return { price: base, priceType: "WEEKDAY", surcharge: 0 };
+}
+
+export function computeSeatTierPrice({
+  baseTicketPrice,
+  seatTier,
+  vipSurcharge = 15000,
+  sweetboxSurcharge = 20000,
+}) {
+  const base = Number(baseTicketPrice || 0);
+  const tier = String(seatTier || "STANDARD").toUpperCase();
+  if (tier === "VIP") {
+    return base + Math.max(0, Number(vipSurcharge ?? 15000));
+  }
+  if (tier === "SWEETBOX" || tier === "COUPLE") {
+    return base + Math.round(Math.max(0, Number(sweetboxSurcharge ?? 20000)) / 2);
+  }
+  return base;
 }

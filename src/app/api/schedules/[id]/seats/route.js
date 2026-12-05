@@ -47,6 +47,8 @@ export async function GET(request, context) {
          m.age_rating,
          st.name AS studio_name,
          st.studio_type,
+         COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
+         COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge,
          c.id AS cinema_id,
          c.name AS cinema_name,
          c.city AS cinema_city

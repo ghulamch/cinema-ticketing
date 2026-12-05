@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomInt, randomUUID } from "crypto";
 import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
-import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
+import { computeEffectiveTicketPrice, computeSeatTierPrice, getPricingSettings } from "@/lib/pricing-db";
 import { requireAuth } from "@/lib/session";
 
 const MAX_SEATS_PER_BOOKING = 8;
@@ -134,7 +134,9 @@ export async function POST(request) {
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
+                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+                  COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
+                  COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge
            FROM schedules s
            JOIN movies m ON s.movie_id = m.id
            JOIN studios st ON s.studio_id = st.id
@@ -149,7 +151,9 @@ export async function POST(request) {
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
+                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+                  COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
+                  COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge
            FROM schedules s
            JOIN studios st ON s.studio_id = st.id
            JOIN movies m ON s.movie_id = m.id
@@ -201,7 +205,7 @@ export async function POST(request) {
         );
       }
       const seatRows = await client.query(
-        `SELECT id, row_label, seat_number, price_multiplier
+        `SELECT id, row_label, seat_number, seat_tier, price_multiplier
          FROM seats
          WHERE studio_id = $1 AND id = ANY($2::int[])`,
         [studioId, cleanIds]
@@ -224,7 +228,7 @@ export async function POST(request) {
           return NextResponse.json({ success: false, error: "Format kode kursi tidak valid." }, { status: 400 });
         }
         const seatRes = await client.query(
-          "SELECT id, row_label, seat_number, price_multiplier FROM seats WHERE studio_id = $1 AND row_label = $2 AND seat_number = $3",
+          "SELECT id, row_label, seat_number, seat_tier, price_multiplier FROM seats WHERE studio_id = $1 AND row_label = $2 AND seat_number = $3",
           [studioId, rowLabel, seatNumber]
         );
         if (seatRes.rows.length === 0) {
@@ -287,7 +291,12 @@ export async function POST(request) {
 
     const seatPrices = resolvedSeats.map((s) => ({
       ...s,
-      finalPrice: Math.round(effective.price * (Number(s.price_multiplier) || 1)),
+      finalPrice: computeSeatTierPrice({
+        baseTicketPrice: effective.price,
+        seatTier: s.seat_tier,
+        vipSurcharge: schedule.vip_surcharge,
+        sweetboxSurcharge: schedule.sweetbox_surcharge,
+      }),
     }));
     const ticketSubtotal = seatPrices.reduce((sum, s) => sum + s.finalPrice, 0);
 

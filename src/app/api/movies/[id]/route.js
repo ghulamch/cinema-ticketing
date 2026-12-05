@@ -54,6 +54,8 @@ export async function GET(request, context) {
            COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
            COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
            COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+           COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
+           COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge,
            c.name AS cinema_name,
            c.city AS cinema_city
          FROM schedules s

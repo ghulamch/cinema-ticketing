@@ -4981,9 +4981,9 @@ export default function AdminDashboardPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[11px] font-semibold text-slate-500 mr-1">Kuas Kursi:</span>
                         {[
-                          { id: "STANDARD", label: "Standard (1x)", cls: "bg-slate-100 text-slate-800 border-slate-300" },
-                          { id: "VIP", label: "VIP (1.5x)", cls: "bg-amber-50 text-amber-800 border-amber-300" },
-                          { id: "SWEETBOX", label: "Sweetbox (2x)", cls: "bg-purple-50 text-purple-800 border-purple-300" },
+                          { id: "STANDARD", label: "Standard", cls: "bg-slate-100 text-slate-800 border-slate-300" },
+                          { id: "VIP", label: "VIP Recliner", cls: "bg-amber-50 text-amber-800 border-amber-300" },
+                          { id: "SWEETBOX", label: "Sweetbox (2 Kursi)", cls: "bg-purple-50 text-purple-800 border-purple-300" },
                           { id: "AISLE", label: "Lorong / Hapus", cls: "bg-rose-50 text-rose-700 border-rose-300" },
                         ].map((b) => (
                           <button
@@ -5099,15 +5099,15 @@ export default function AdminDashboardPage() {
                           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-5 text-[11px] text-slate-600">
                             <span className="inline-flex items-center gap-1.5">
                               <CinemaSeatVisual variant="STANDARD" size="xs" />
-                              <span>Standard (1x)</span>
+                              <span>Standard</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                               <CinemaSeatVisual variant="VIP" size="xs" />
-                              <span>VIP Recliner (1.5x)</span>
+                              <span>VIP Recliner</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                               <CinemaSeatVisual variant="SWEETBOX" size="xs" />
-                              <span>Sweetbox Sofa (2x)</span>
+                              <span>Sweetbox Sofa (2 Kursi)</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                               <span className="w-4 h-4 rounded border border-dashed border-slate-300 bg-slate-50 inline-block" />

@@ -79,6 +79,8 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
           weekdaySurcharge: st.weekday_surcharge,
           weekendSurcharge: st.weekend_surcharge,
           holidaySurcharge: st.holiday_surcharge,
+          vipSurcharge: st.vip_surcharge,
+          sweetboxSurcharge: st.sweetbox_surcharge,
         }),
       });
       const data = await res.json();
@@ -357,6 +359,35 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
                       value={st.holiday_surcharge}
                       onChange={(e) => updateStudioField(st.id, "holiday_surcharge", e.target.value)}
                       className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-amber-700 mb-1">
+                      + Kursi VIP /kursi (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={st.vip_surcharge ?? 15000}
+                      onChange={(e) => updateStudioField(st.id, "vip_surcharge", e.target.value)}
+                      className="w-full rounded-lg border border-amber-200 bg-amber-50/40 px-2.5 py-1.5 text-xs font-bold tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-purple-700 mb-1">
+                      + Sweetbox /sofa 2 kursi (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={st.sweetbox_surcharge ?? 20000}
+                      onChange={(e) => updateStudioField(st.id, "sweetbox_surcharge", e.target.value)}
+                      className="w-full rounded-lg border border-purple-200 bg-purple-50/40 px-2.5 py-1.5 text-xs font-bold tabular-nums"
                     />
                   </div>
                 </div>
