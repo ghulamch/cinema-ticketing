@@ -1526,17 +1526,6 @@ function MovieDetailContent() {
                 allowFullScreen
               />
             </div>
-            <div className="flex items-center justify-between px-4 py-2 bg-zinc-950 text-[11px] text-slate-400">
-              <span>{isId ? "Video tidak muncul?" : "Video not playing?"}</span>
-              <a
-                href={`https://www.youtube.com/watch?v=${extractYoutubeId(movie.trailer_id) || "xRj_aW03kKk"}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-amber-400 hover:underline"
-              >
-                {isId ? "Buka di YouTube ↗" : "Watch on YouTube ↗"}
-              </a>
-            </div>
           </div>
         </div>
       )}
