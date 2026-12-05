@@ -8,7 +8,7 @@ export function slugifyPromo(text) {
 }
 
 export async function ensurePromosTable() {
-  if (globalThis.__promosTableReadyV4) return;
+  if (globalThis.__promosTableReadyV5) return;
   await query(`
     CREATE TABLE IF NOT EXISTS promos (
       id SERIAL PRIMARY KEY,
@@ -121,6 +121,10 @@ export async function ensurePromosTable() {
     await query(`UPDATE promos SET image_url = '/promos/promo-snack.jpg' WHERE code = 'SNACKPOLOS30' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
     await query(`UPDATE promos SET image_url = '/promos/promo-qris.jpg' WHERE code = 'QRISPOLOS20' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
     await query(`UPDATE promos SET image_url = '/promos/promo-b1g1.jpg' WHERE code = 'B1G1POLOS' AND (image_url IS NULL OR image_url = '' OR image_url LIKE '%.png')`);
+    await query(`UPDATE promos SET discount_type = 'fixed', discount_value = 15000 WHERE code = 'POLOSWEEKEND' AND COALESCE(discount_value, 0) = 0`);
+    await query(`UPDATE promos SET discount_type = 'percent', discount_value = 30 WHERE code = 'SNACKPOLOS30' AND COALESCE(discount_value, 0) = 0`);
+    await query(`UPDATE promos SET discount_type = 'percent', discount_value = 20 WHERE code = 'QRISPOLOS20' AND COALESCE(discount_value, 0) = 0`);
+    await query(`UPDATE promos SET discount_type = 'b1g1', discount_value = 0 WHERE code = 'B1G1POLOS' AND COALESCE(discount_type, '') <> 'b1g1'`);
   }
-  globalThis.__promosTableReadyV4 = true;
+  globalThis.__promosTableReadyV5 = true;
 }

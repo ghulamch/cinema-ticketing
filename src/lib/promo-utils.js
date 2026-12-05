@@ -70,8 +70,28 @@ export function isPromoExpired(validUntil, now = new Date()) {
 
 export function computePromoDiscount({ promo, ticketSubtotal, seatUnitPrices = [] }) {
   if (!promo || seatUnitPrices.length === 0 || ticketSubtotal <= 0) return 0;
-  const type = String(promo.discount_type || "fixed").toLowerCase();
-  const value = Number(promo.discount_value || 0);
+  let type = String(promo.discount_type || "fixed").toLowerCase();
+  let value = Number(promo.discount_value || 0);
+
+  // Fallback: if discount_value is 0 (e.g. legacy/migrated row), infer from discount_label
+  if (type !== "b1g1" && value <= 0) {
+    const label = String(promo.discount_label || promo.title || "").toLowerCase();
+    if (/buy\s*1\s*get\s*1|b1g1/.test(label)) {
+      type = "b1g1";
+    } else {
+      const pctMatch = label.match(/(\d+(?:[.,]\d+)?)\s*%/);
+      if (pctMatch) {
+        type = "percent";
+        value = Number(pctMatch[1].replace(",", "."));
+      } else {
+        const rpMatch = label.match(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i);
+        if (rpMatch) {
+          type = "fixed";
+          value = Number(rpMatch[1].replace(/[.,]/g, ""));
+        }
+      }
+    }
+  }
 
   if (type === "percent" || type === "percentage") {
     return Math.min(ticketSubtotal, Math.max(0, Math.round((ticketSubtotal * value) / 100)));

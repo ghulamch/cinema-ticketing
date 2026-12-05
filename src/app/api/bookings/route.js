@@ -336,7 +336,7 @@ export async function POST(request) {
     if (hasPromoId || cleanPromoTitle) {
       const promoRes = hasPromoId
         ? await client.query(
-            `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
+            `SELECT title, discount_label, discount_type, discount_value, min_tickets, min_spend, valid_until,
                     target_movie_id, target_movie_ids, target_payment_methods
              FROM promos
              WHERE id = $1 AND is_active = true
@@ -344,7 +344,7 @@ export async function POST(request) {
             [cleanPromoId]
           )
         : await client.query(
-            `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
+            `SELECT title, discount_label, discount_type, discount_value, min_tickets, min_spend, valid_until,
                     target_movie_id, target_movie_ids, target_payment_methods
              FROM promos
              WHERE LOWER(TRIM(title)) = LOWER($1) AND is_active = true
