@@ -82,12 +82,16 @@ function TicketDetailContent() {
         .map((s) => s.trim())
         .filter(Boolean)
     : [];
-  const seatCount = Math.max(1, seatsArr.length);
+  const seatsDetail = Array.isArray(booking?.seats_detail) ? booking.seats_detail : [];
+  const seatCount = Number(booking?.seat_count || 0) > 0 ? Number(booking.seat_count) : Math.max(1, seatsArr.length);
   const unitPrice = Number(booking?.ticket_price || 0) || Math.round(Number(booking?.total_amount || 0) / seatCount);
-  const subtotal = unitPrice * seatCount;
-  const totalPaid = Number(booking?.total_amount || subtotal);
+  const dbTicketSubtotal = Number(booking?.ticket_subtotal || 0);
+  const subtotal = dbTicketSubtotal > 0 ? dbTicketSubtotal : unitPrice * seatCount;
+  const totalPaid = Number(booking?.total_amount ?? subtotal);
   const serviceFeeTotal = seatCount * serviceFeePerTicket;
   const discountAmount = Math.max(0, subtotal + serviceFeeTotal - totalPaid);
+  const uniqueSeatPrices = new Set(seatsDetail.map((s) => Number(s.price || 0)).filter((p) => p > 0));
+  const uniformSeatPrice = uniqueSeatPrices.size === 1 ? [...uniqueSeatPrices][0] : uniqueSeatPrices.size === 0 ? unitPrice : null;
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
@@ -217,11 +221,21 @@ function TicketDetailContent() {
                   {isId ? "Rincian Biaya" : "Payment Breakdown"}
                 </h3>
                 <div className="space-y-2 text-xs text-slate-600">
-                  <div className="flex justify-between">
-                    <span>
-                      {isId ? "Harga Tiket" : "Ticket Price"} ({seatCount}× {formatRupiah(unitPrice)})
-                    </span>
-                    <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(subtotal)}</span>
+                  <div className="flex justify-between gap-4">
+                    <div>
+                      <span>
+                        {isId ? "Harga Tiket" : "Ticket Price"}{" "}
+                        {uniformSeatPrice !== null
+                          ? `(${seatCount}× ${formatRupiah(uniformSeatPrice)})`
+                          : `(${seatCount} ${isId ? "kursi" : "seats"})`}
+                      </span>
+                      {uniformSeatPrice === null && seatsDetail.length > 0 && (
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          {seatsDetail.map((s) => `${s.code} (${formatRupiah(s.price)})`).join(", ")}
+                        </p>
+                      )}
+                    </div>
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">{formatRupiah(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>

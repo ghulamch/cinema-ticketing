@@ -32,6 +32,19 @@ export async function GET(request) {
            COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
            COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
            COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+           COUNT(bs.id)::int AS seat_count,
+           COALESCE(SUM(bs.final_price), 0)::int AS ticket_subtotal,
+           COALESCE(
+             JSON_AGG(
+               JSON_BUILD_OBJECT(
+                 'code', se.row_label || se.seat_number::text,
+                 'tier', COALESCE(se.seat_tier, 'STANDARD'),
+                 'price', bs.final_price
+               )
+               ORDER BY se.row_label, se.seat_number
+             ) FILTER (WHERE bs.id IS NOT NULL),
+             '[]'::json
+           ) AS seats_detail,
            STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
          FROM bookings b
          LEFT JOIN schedules s ON b.schedule_id = s.id
