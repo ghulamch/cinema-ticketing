@@ -1022,9 +1022,6 @@ function MovieDetailContent() {
                                       }`}
                                     >
                                       <span>{String(st.start_time).slice(0, 5)}</span>
-                                      {isDisabled && (
-                                        <span className="text-[9px] font-semibold mt-0.5">Sudah Tayang</span>
-                                      )}
                                       {started && isStaffUser && (
                                         <span className="text-[9px] font-semibold mt-0.5 text-amber-100">
                                           Berlangsung (Kasir)
