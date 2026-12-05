@@ -42,11 +42,12 @@ export default function AdminPosTab({
     fetch("/api/payment-methods", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
-        if (d.success && Array.isArray(d.methods)) {
-          setPaymentMethods(d.methods.filter((m) => m.is_active !== false));
+        const list = d.paymentMethods || d.methods;
+        if (d.success && Array.isArray(list)) {
+          setPaymentMethods(list.filter((m) => m.is_active !== false));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/promos", { cache: "no-store" })
       .then((r) => r.json())
@@ -55,7 +56,7 @@ export default function AdminPosTab({
           setPromos(d.promos.filter((p) => p.is_active !== false));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/pricing", { cache: "no-store" })
       .then((r) => r.json())
@@ -64,7 +65,7 @@ export default function AdminPosTab({
           setServiceFeePerTicket(Number(d.settings.serviceFeePerTicket) || 0);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const filteredSchedules = useMemo(() => {
@@ -276,7 +277,7 @@ export default function AdminPosTab({
           .then((d) => {
             if (d.success) setSeatMapData(d);
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     } catch {
       setErrorMsg("Koneksi terputus saat memproses transaksi.");
@@ -327,11 +328,10 @@ export default function AdminPosTab({
                   key={sch.id}
                   type="button"
                   onClick={() => loadScheduleSeats(sch.id)}
-                  className={`text-left rounded-xl border p-3 transition ${
-                    isSelected
-                      ? "border-[#165A48] bg-emerald-50/70 ring-2 ring-[#165A48]/20"
-                      : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50"
-                  }`}
+                  className={`text-left rounded-xl border p-3 transition ${isSelected
+                    ? "border-[#165A48] bg-emerald-50/70 ring-2 ring-[#165A48]/20"
+                    : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50"
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -428,8 +428,8 @@ export default function AdminPosTab({
               <div className="py-12 text-center text-xs text-slate-500">Memuat denah kursi...</div>
             ) : (
               <div className="overflow-x-auto pb-2">
-                <div className="min-w-max mx-auto space-y-2">
-                  <div className="w-3/4 mx-auto h-1.5 rounded-full bg-gradient-to-r from-slate-200 via-[#165A48] to-slate-200 mb-4" />
+                <div className="min-w-[480px] flex flex-col items-center space-y-2 py-2">
+                  <div className="w-3/4 mx-auto h-1.5 rounded-full bg-gradient-to-r from-slate-200 via-[#165A48] to-slate-200 mb-2" />
                   <p className="text-center text-[10px] font-bold tracking-[0.25em] text-slate-400 mb-3">
                     LAYAR BIOSKOP
                   </p>
@@ -439,7 +439,7 @@ export default function AdminPosTab({
                     for (let col = 1; col <= seatGrid.maxCol; col++) {
                       const seat = colMap.get(col);
                       if (!seat) {
-                        cells.push(<div key={`gap-${col}`} className="w-8 h-8" />);
+                        cells.push(<span key={`gap-${col}`} className="w-9 h-9 inline-block" />);
                         continue;
                       }
                       const nextSeat = colMap.get(col + 1);
@@ -457,10 +457,10 @@ export default function AdminPosTab({
                           seat.isBooked || nextSeat.isBooked
                             ? "OCCUPIED"
                             : seat.isLocked || nextSeat.isLocked
-                            ? "LOCKED"
-                            : isSelected
-                            ? "SELECTED"
-                            : "SWEETBOX";
+                              ? "LOCKED"
+                              : isSelected
+                                ? "SELECTED"
+                                : "SWEETBOX";
 
                         cells.push(
                           <button
@@ -477,7 +477,7 @@ export default function AdminPosTab({
                               variant={variant}
                               tier="SWEETBOX"
                               label={`${rowLabel}${col}-${col + 1}`}
-                              size="sm"
+                              size="md"
                               span={2}
                             />
                           </button>
@@ -489,10 +489,10 @@ export default function AdminPosTab({
                         const variant = seat.isBooked
                           ? "OCCUPIED"
                           : seat.isLocked
-                          ? "LOCKED"
-                          : isSelected
-                          ? "SELECTED"
-                          : seat.seat_tier || "STANDARD";
+                            ? "LOCKED"
+                            : isSelected
+                              ? "SELECTED"
+                              : seat.seat_tier || "STANDARD";
 
                         cells.push(
                           <button
@@ -507,7 +507,7 @@ export default function AdminPosTab({
                               variant={variant}
                               tier={seat.seat_tier}
                               label={`${rowLabel}${col}`}
-                              size="sm"
+                              size="md"
                             />
                           </button>
                         );
@@ -515,8 +515,8 @@ export default function AdminPosTab({
                     }
 
                     return (
-                      <div key={rowLabel} className="flex items-center justify-center gap-1.5">
-                        <span className="w-5 text-[11px] font-bold text-slate-400 text-right">{rowLabel}</span>
+                      <div key={rowLabel} className="flex items-center gap-2">
+                        <span className="w-5 text-center text-[11px] font-bold text-slate-400">{rowLabel}</span>
                         <div className="flex items-center gap-1.5">{cells}</div>
                       </div>
                     );
@@ -583,11 +583,10 @@ export default function AdminPosTab({
                     key={pmName}
                     type="button"
                     onClick={() => setSelectedPayment(pmName)}
-                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${
-                      selectedPayment === pmName
-                        ? "border-[#165A48] bg-emerald-50 text-[#165A48]"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
+                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${selectedPayment === pmName
+                      ? "border-[#165A48] bg-emerald-50 text-[#165A48]"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
                   >
                     {pmName}
                   </button>
