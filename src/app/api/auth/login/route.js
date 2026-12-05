@@ -148,7 +148,7 @@ export async function POST(request) {
         cinemaId: user.cinema_id || null,
       },
     });
-    return attachSessionCookie(resObj, user);
+    return attachSessionCookie(resObj, user, request);
   } catch (error) {
     console.error("Login API error:", error.message);
     return NextResponse.json(

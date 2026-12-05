@@ -99,9 +99,9 @@ export async function POST(request) {
         city: user.city || null,
       },
     });
-    attachSessionCookie(resObj, user);
+    attachSessionCookie(resObj, user, request);
     if (row.purpose === "pin_change" || row.purpose === "forgot_pin") {
-      attachOtpProofCookie(resObj, user.email);
+      attachOtpProofCookie(resObj, user.email, request);
     }
     return resObj;
   } catch (error) {

@@ -45,8 +45,12 @@ export default function AdminLoginPage() {
           localStorage.setItem("cinepolos_user", JSON.stringify(data.user));
           localStorage.setItem("mtixx_user", JSON.stringify(data.user));
         }
-        // Langsung masuk ke dashboard admin tanpa alert
-        router.push("/admin");
+        // Langsung masuk ke dashboard admin dengan full navigation agar cookie session langsung aktif
+        if (typeof window !== "undefined") {
+          window.location.href = "/admin";
+        } else {
+          router.push("/admin");
+        }
       }
     } catch {
       setErrorMsg("Terjadi gangguan koneksi ke server database.");

@@ -46,7 +46,17 @@ function verifyToken(token) {
   }
 }
 
-export function attachSessionCookie(response, user) {
+function isSecureCookie(request) {
+  if (request) {
+    const proto = request.headers?.get?.("x-forwarded-proto");
+    if (proto) return proto.split(",")[0].trim() === "https";
+    if (request.url?.startsWith("https://")) return true;
+    if (request.url?.startsWith("http://")) return false;
+  }
+  return process.env.VERCEL === "1";
+}
+
+export function attachSessionCookie(response, user, request) {
   const token = signPayload({
     uid: Number(user.id),
     role: user.role || "USER",
@@ -57,7 +67,7 @@ export function attachSessionCookie(response, user) {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(request),
     maxAge: 7 * 24 * 60 * 60,
   });
   return response;
@@ -73,7 +83,7 @@ export function clearSessionCookie(response) {
   return response;
 }
 
-export function attachOtpProofCookie(response, email) {
+export function attachOtpProofCookie(response, email, request) {
   const token = signPayload({
     email: String(email || "").toLowerCase(),
     exp: Date.now() + 10 * 60 * 1000,
@@ -82,7 +92,7 @@ export function attachOtpProofCookie(response, email) {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(request),
     maxAge: 10 * 60,
   });
   return response;
