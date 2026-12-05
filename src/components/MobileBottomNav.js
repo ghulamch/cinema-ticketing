@@ -6,7 +6,7 @@ import { useLang } from "@/lib/i18n";
 
 export function MobileBottomNav({ active = "home" }) {
   const router = useRouter();
-  const { localePath } = useLang();
+  const { t, localePath } = useLang();
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function MobileBottomNav({ active = "home" }) {
           className={itemClass("home")}
         >
           <i className="fi fi-rr-home text-lg leading-none" aria-hidden="true" />
-          <span>Home</span>
+          <span>{t.home}</span>
         </button>
 
         <button
@@ -49,7 +49,7 @@ export function MobileBottomNav({ active = "home" }) {
           className={itemClass("pesanan")}
         >
           <i className="fi fi-rr-receipt text-lg leading-none" aria-hidden="true" />
-          <span>Pesanan Saya</span>
+          <span>{t.myOrders}</span>
         </button>
 
         <button
@@ -58,7 +58,7 @@ export function MobileBottomNav({ active = "home" }) {
           className={itemClass("promo")}
         >
           <i className="fi fi-rr-badge-percent text-lg leading-none" aria-hidden="true" />
-          <span>Promo</span>
+          <span>{t.promo}</span>
         </button>
 
         <button
@@ -69,7 +69,7 @@ export function MobileBottomNav({ active = "home" }) {
           className={itemClass("profil")}
         >
           <i className="fi fi-rr-circle-user text-lg leading-none" aria-hidden="true" />
-          <span>{currentUser ? "c.polos Saya" : "Login"}</span>
+          <span>{currentUser ? t.myAccount : t.login}</span>
         </button>
       </div>
     </nav>
