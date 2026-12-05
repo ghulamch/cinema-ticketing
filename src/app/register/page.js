@@ -96,15 +96,15 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Nama Panjang Input */}
               <div>
-                <label htmlFor="reg-name" className="sr-only">
-                  Nama panjang
+                <label htmlFor="reg-name" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Nama Lengkap
                 </label>
                 <input
                   id="reg-name"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nama panjang"
+                  placeholder="Contoh: Budi Santoso"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                   required
                 />
@@ -112,15 +112,15 @@ export default function RegisterPage() {
 
               {/* Nomor Telepon Input */}
               <div>
-                <label htmlFor="reg-phone" className="sr-only">
-                  Nomor telepon
+                <label htmlFor="reg-phone" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Nomor Telepon
                 </label>
                 <input
                   id="reg-phone"
                   type="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="Nomor telepon"
+                  placeholder="Contoh: 081234567890"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                   required
                 />
@@ -128,7 +128,7 @@ export default function RegisterPage() {
 
               {/* Email Input */}
               <div>
-                <label htmlFor="reg-email" className="sr-only">
+                <label htmlFor="reg-email" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
                   Email
                 </label>
                 <input
@@ -136,7 +136,7 @@ export default function RegisterPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email"
+                  placeholder="Contoh: budi@email.com"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                   required
                 />
@@ -173,10 +173,10 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Tanggal Lahir Input with Calendar Icon */}
+              {/* Tanggal Lahir Input */}
               <div>
-                <label htmlFor="reg-dob" className="sr-only">
-                  Tanggal lahir
+                <label htmlFor="reg-dob" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Tanggal Lahir
                 </label>
                 <div className="relative">
                   <input
@@ -184,14 +184,14 @@ export default function RegisterPage() {
                     type="date"
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                   />
                 </div>
               </div>
 
               {/* PIN 6 Digit */}
               <div>
-                <label htmlFor="reg-pin" className="sr-only">
+                <label htmlFor="reg-pin" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
                   Buat PIN (6 digit angka)
                 </label>
                 <input

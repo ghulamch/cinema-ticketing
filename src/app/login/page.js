@@ -94,8 +94,8 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Nomor Telepon Input */}
               <div>
-                <label htmlFor="login-phone" className="sr-only">
-                  Nomor telepon
+                <label htmlFor="login-phone" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Nomor Telepon atau Email
                 </label>
                 <div className="relative">
                   <input
@@ -103,7 +103,7 @@ export default function LoginPage() {
                     type="text"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="Nomor telepon atau Email"
+                    placeholder="Contoh: 081234567890 atau email@domain.com"
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                     required
                   />
@@ -112,8 +112,8 @@ export default function LoginPage() {
 
               {/* PIN Input with Eye Toggle */}
               <div>
-                <label htmlFor="login-pin" className="sr-only">
-                  Masukkan PIN kamu
+                <label htmlFor="login-pin" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                  PIN (6 digit angka)
                 </label>
                 <div className="relative">
                   <input

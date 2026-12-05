@@ -162,8 +162,8 @@ export default function LupaPinPage() {
                   Masukkan nomor telepon atau email akun <strong className="text-slate-700">c.polos</strong> kamu. Kami akan mengirimkan kode OTP 6 digit ke email terdaftar untuk membuat PIN baru.
                 </p>
                 <div>
-                  <label htmlFor="forgot-identifier" className="sr-only">
-                    Nomor telepon atau Email
+                  <label htmlFor="forgot-identifier" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                    Nomor Telepon atau Email
                   </label>
                   <input
                     id="forgot-identifier"
