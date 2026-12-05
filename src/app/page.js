@@ -782,7 +782,7 @@ export default function CinepolosPortal() {
 
         {/* SECTION: "Lagi tayang" */}
         <section id="lagi-tayang" className="mx-auto max-w-6xl px-4 pt-3 pb-14 sm:pb-16 mb-4 sm:px-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="relative z-20 flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
               {t.nowPlaying}
             </h2>
@@ -917,7 +917,7 @@ export default function CinepolosPortal() {
 
         {/* 5. SECTION: "Bentar lagi tayang" */}
         <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="relative z-20 flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
               {t.comingSoon}
             </h2>
