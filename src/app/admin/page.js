@@ -751,7 +751,23 @@ export default function AdminDashboardPage() {
 
   const handleExportScanLogs = () => {
     try {
-      const logs = scannerResult ? [scannerResult] : [];
+      const logs = verifiedTicket?.booking
+        ? [
+            {
+              scanned_at: new Date().toLocaleString("id-ID"),
+              booking_code: verifiedTicket.booking.booking_code,
+              movie_title: verifiedTicket.booking.movie_title,
+              cinema_name: verifiedTicket.booking.cinema_name || "Cinépolos",
+              studio_name: verifiedTicket.booking.studio_name,
+              seats: (verifiedTicket.seats || []).map((s) => `${s.row_label}${s.seat_number}`).join(", "),
+              customer_name: verifiedTicket.booking.customer_name,
+              status: verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN")
+                ? "SUDAH CHECK-IN"
+                : "TERVERIFIKASI",
+              scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+            },
+          ]
+        : [];
       if (logs.length === 0 && transactions.length > 0) {
         const verified = transactions.filter(t => t.booking_status === "PAID").slice(0, 50).map(t => ({
           scanned_at: t.paid_at_formatted || t.created_at_formatted,
@@ -762,13 +778,17 @@ export default function AdminDashboardPage() {
           seats: t.seats_booked,
           customer_name: t.customer_name,
           status: "SUDAH CHECK-IN / LUNAS",
-          scanned_by: currentUser?.name || "Petugas Gate Scanner"
+          scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner"
         }));
-        exportScanLogsToExcel(verified, { filename: "Log_Validasi_Tiket_Cinepolos.xls" });
+        exportScanLogsToExcel(verified, { filename: "Log_Validasi_Tiket_Cinepolos.xlsx" });
         showToast("success", "Ekspor Berhasil", `${verified.length} log verifikasi tiket berhasil diunduh ke Excel.`);
         return;
       }
-      exportScanLogsToExcel(logs, { filename: "Log_Validasi_Tiket_Cinepolos.xls" });
+      if (logs.length === 0) {
+        showToast("info", "Data Kosong", "Belum ada log validasi tiket untuk diekspor.");
+        return;
+      }
+      exportScanLogsToExcel(logs, { filename: "Log_Validasi_Tiket_Cinepolos.xlsx" });
       showToast("success", "Ekspor Berhasil", "Log validasi tiket berhasil diunduh.");
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -1803,6 +1823,15 @@ export default function AdminDashboardPage() {
 
   const handleVerifyTicket = async (e) => {
     if (e) e.preventDefault();
+    if (!ticketInput.trim() && verifiedTicket?.booking?.booking_code && !scannerLoading) {
+      const alreadyCheckedIn = verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN");
+      if (alreadyCheckedIn) {
+        printPhysicalTicket(verifiedTicket);
+      } else {
+        await handleCheckInTicket();
+      }
+      return;
+    }
     await verifyTicketByCode(ticketInput);
   };
 
@@ -1933,6 +1962,28 @@ export default function AdminDashboardPage() {
     }
     return () => stopCamera();
   }, [activeTab]);
+
+  // Keyboard shortcut: press Enter on scanner tab when input is empty & ticket is displayed -> auto check-in & print
+  useEffect(() => {
+    if (activeTab !== "scanner") return;
+    const onKeyDown = (e) => {
+      if (e.key !== "Enter") return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "BUTTON" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (tag === "INPUT" && document.activeElement !== scannerInputRef.current) return;
+      if (ticketInput.trim() || scannerLoading || !verifiedTicket?.booking?.booking_code) return;
+
+      e.preventDefault();
+      const alreadyCheckedIn = verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN");
+      if (alreadyCheckedIn) {
+        printPhysicalTicket(verifiedTicket);
+      } else {
+        handleCheckInTicket();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeTab, ticketInput, scannerLoading, verifiedTicket]);
 
   const escapeHtml = (val) =>
     String(val ?? "")
@@ -4734,7 +4785,7 @@ export default function AdminDashboardPage() {
                           <span>
                             {verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
                               ? "Tiket Sudah Digunakan"
-                              : "Check-in & Cetak Tiket"}
+                              : "Check-in & Cetak Tiket (Enter)"}
                           </span>
                         </button>
 
