@@ -49,7 +49,7 @@ export default function BioskopListPage() {
     <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
       <SiteHeader
         selectedCity={selectedCity}
-        cityList={cityList}
+        cities={cityList}
         onCityChange={(c) => setSelectedCity(c)}
       />
 

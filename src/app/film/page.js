@@ -15,7 +15,8 @@ export default function FilmListPage() {
   const { lang, localePath } = useLang();
   const isId = lang === "id";
 
-  const [selectedCity, setSelectedCity] = useState("JAKARTA");
+  const [selectedCity, setSelectedCity] = useState("JABODETABEK");
+  const [cityHydrated, setCityHydrated] = useState(false);
   const [cityList, setCityList] = useState(["JAKARTA", "SURABAYA", "SIDOARJO", "BANDUNG"]);
   const [nowPlaying, setNowPlaying] = useState([]);
   const [advanceSales, setAdvanceSales] = useState([]);
@@ -34,9 +35,11 @@ export default function FilmListPage() {
         setActiveTab(tabParam);
       }
     }
+    setCityHydrated(true);
   }, []);
 
   useEffect(() => {
+    if (!cityHydrated) return;
     setLoading(true);
     const cityParam = selectedCity ? `?city=${encodeURIComponent(selectedCity)}` : "";
     fetch(`/api/movies${cityParam}`, { cache: "no-store" })
@@ -62,7 +65,7 @@ export default function FilmListPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [selectedCity]);
+  }, [selectedCity, cityHydrated]);
 
   const displayedMovies = useMemo(() => {
     const source = activeTab === "NOW" ? nowPlaying : advanceSales;
@@ -74,7 +77,7 @@ export default function FilmListPage() {
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader
         selectedCity={selectedCity}
-        cityList={cityList}
+        cities={cityList}
         onCityChange={(c) => setSelectedCity(c)}
       />
 
