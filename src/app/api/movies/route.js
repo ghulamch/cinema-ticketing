@@ -4,8 +4,12 @@ import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
 import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const rawCity = (searchParams.get("city") || "").trim().toUpperCase();
+    const cityFilter = rawCity && rawCity !== "ALL" ? rawCity : "";
+
     try {
       await initDatabase();
     } catch {
@@ -14,16 +18,22 @@ export async function GET() {
 
     const [moviesRes, schedulesRes, citiesRes, pricingSettings] = await Promise.all([
       query("SELECT * FROM movies ORDER BY id ASC"),
-      query(`
-        SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
-               COALESCE(st.name, 'Studio Polos') as studio_name, st.studio_type,
-               COALESCE(st.weekday_price, 35000) AS weekday_price,
-               COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-               COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
-        FROM schedules s
-        LEFT JOIN studios st ON s.studio_id = st.id
-        ORDER BY s.start_time ASC
-      `),
+      query(
+        `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
+                COALESCE(st.name, 'Studio Polos') AS studio_name, st.studio_type,
+                COALESCE(st.weekday_price, 35000) AS weekday_price,
+                COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+                COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+                UPPER(TRIM(c.city)) AS cinema_city,
+                c.name AS cinema_name
+         FROM schedules s
+         JOIN studios st ON s.studio_id = st.id
+         JOIN cinemas c ON st.cinema_id = c.id
+         WHERE s.status = 'OPEN'
+           AND ($1::text = '' OR UPPER(TRIM(c.city)) = $1)
+         ORDER BY s.show_date ASC, s.start_time ASC`,
+        [cityFilter]
+      ),
       query("SELECT DISTINCT UPPER(TRIM(city)) AS city FROM cinemas WHERE city IS NOT NULL AND TRIM(city) <> '' ORDER BY city ASC"),
       getPricingSettings(),
     ]);
@@ -57,6 +67,11 @@ export async function GET() {
     const advanceSales = [];
 
     for (const m of moviesRes.rows) {
+      const movieShowtimes = showtimesByMovie[m.id] || [];
+      if (cityFilter && movieShowtimes.length === 0) {
+        continue;
+      }
+
       const hours = Math.floor(m.duration_minutes / 60);
       const mins = m.duration_minutes % 60;
       const durationFormatted = `${hours}h ${mins}m`;

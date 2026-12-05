@@ -296,10 +296,11 @@ export default function CinepolosPortal() {
     );
   }, [searchQuery, nowPlayingMovies]);
 
-  // Fetch real movies dynamically from PostgreSQL (and auto-refresh on window focus)
+  // Fetch real movies dynamically from PostgreSQL filtered by selectedCity (and auto-refresh on window focus)
   useEffect(() => {
     const loadMovies = () => {
-      fetch("/api/movies", { cache: "no-store" })
+      const cityParam = selectedCity ? `?city=${encodeURIComponent(selectedCity)}` : "";
+      fetch(`/api/movies${cityParam}`, { cache: "no-store" })
         .then((r) => r.json())
         .then((res) => {
           if (res.success && res.data) {
@@ -328,7 +329,7 @@ export default function CinepolosPortal() {
     loadMovies();
     window.addEventListener("focus", loadMovies);
     return () => window.removeEventListener("focus", loadMovies);
-  }, []);
+  }, [selectedCity]);
 
   // Infinite loop array (3x copies when > 1 movie)
   const carouselMovies = useMemo(() => {
@@ -400,7 +401,7 @@ export default function CinepolosPortal() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const savedCity = localStorage.getItem("cinepolos_city");
-    if (savedCity && CITIES.includes(savedCity)) {
+    if (savedCity) {
       setSelectedCity(savedCity);
     }
     const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");

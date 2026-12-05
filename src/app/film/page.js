@@ -34,19 +34,35 @@ export default function FilmListPage() {
         setActiveTab(tabParam);
       }
     }
+  }, []);
 
-    fetch("/api/movies")
+  useEffect(() => {
+    setLoading(true);
+    const cityParam = selectedCity ? `?city=${encodeURIComponent(selectedCity)}` : "";
+    fetch(`/api/movies${cityParam}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.success && d.data) {
           setNowPlaying(d.data.nowPlaying || []);
           setAdvanceSales(d.data.advanceSales || []);
-          if (d.data.cities?.length > 0) setCityList(d.data.cities);
+          if (d.data.cities?.length > 0) {
+            setCityList(d.data.cities);
+            if (!d.data.cities.includes(selectedCity)) {
+              const matched = d.data.cities.find((c) =>
+                selectedCity.toUpperCase().includes(c.toUpperCase())
+              );
+              const fallback = matched || d.data.cities[0];
+              setSelectedCity(fallback);
+              if (typeof window !== "undefined") {
+                localStorage.setItem("cinepolos_city", fallback);
+              }
+            }
+          }
         }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [selectedCity]);
 
   const displayedMovies = useMemo(() => {
     const source = activeTab === "NOW" ? nowPlaying : advanceSales;
