@@ -26,8 +26,9 @@ export async function GET(request) {
            c.name AS cinema_name,
            s.start_time AS show_time,
            s.show_date,
-           s.base_price AS ticket_price,
+           COALESCE(m.base_price, s.base_price, 35000) AS ticket_price,
            COALESCE(st.weekday_price, 35000) AS weekday_price,
+           COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
            COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
            COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
            STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
@@ -39,7 +40,7 @@ export async function GET(request) {
          LEFT JOIN booking_seats bs ON bs.booking_id = b.id
          LEFT JOIN seats se ON bs.seat_id = se.id
          WHERE b.user_id = $1
-         GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekend_surcharge, st.holiday_surcharge
+         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]
@@ -51,6 +52,7 @@ export async function GET(request) {
       const effective = computeEffectiveTicketPrice({
         basePrice: b.ticket_price,
         studioWeekdayPrice: b.weekday_price,
+        studioWeekdaySurcharge: b.weekday_surcharge,
         weekendSurcharge: b.weekend_surcharge,
         holidaySurcharge: b.holiday_surcharge,
         showDate: b.show_date,
@@ -128,10 +130,13 @@ export async function POST(request) {
       ? await client.query(
           `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
                   ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
+                  COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
+                  COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
            FROM schedules s
+           JOIN movies m ON s.movie_id = m.id
            JOIN studios st ON s.studio_id = st.id
            WHERE s.id = $1
            FOR UPDATE OF s`,
@@ -140,7 +145,9 @@ export async function POST(request) {
       : await client.query(
           `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
                   ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
+                  COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
+                  COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
            FROM schedules s
@@ -268,8 +275,9 @@ export async function POST(request) {
     // 4. Compute server-side authoritative price (never trust client totalPrice)
     const pricingSettings = await getPricingSettings();
     const effective = computeEffectiveTicketPrice({
-      basePrice: schedule.base_price,
+      basePrice: schedule.movie_base_price,
       studioWeekdayPrice: schedule.weekday_price,
+      studioWeekdaySurcharge: schedule.weekday_surcharge,
       weekendSurcharge: schedule.weekend_surcharge,
       holidaySurcharge: schedule.holiday_surcharge,
       showDate: schedule.show_date,

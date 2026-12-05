@@ -51,6 +51,7 @@ export async function GET(request, context) {
            st.studio_type,
            st.cinema_id,
            COALESCE(st.weekday_price, 35000) AS weekday_price,
+           COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
            COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
            COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
            c.name AS cinema_name,
@@ -67,8 +68,9 @@ export async function GET(request, context) {
 
     const enrichedSchedules = schedulesRes.rows.map((sc) => {
       const effective = computeEffectiveTicketPrice({
-        basePrice: sc.base_price,
+        basePrice: movie.base_price ?? sc.base_price,
         studioWeekdayPrice: sc.weekday_price,
+        studioWeekdaySurcharge: sc.weekday_surcharge,
         weekendSurcharge: sc.weekend_surcharge,
         holidaySurcharge: sc.holiday_surcharge,
         showDate: sc.show_date,
@@ -78,7 +80,7 @@ export async function GET(request, context) {
       return {
         ...sc,
         base_price: effective.price,
-        weekday_base_price: Number(sc.base_price || sc.weekday_price || 35000),
+        weekday_base_price: Number(movie.base_price ?? sc.base_price ?? sc.weekday_price ?? 35000) + Number(sc.weekday_surcharge || 0),
         price_type: effective.priceType,
         surcharge: effective.surcharge,
       };

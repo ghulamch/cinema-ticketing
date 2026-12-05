@@ -20,13 +20,16 @@ export async function GET(request) {
     const moviesRes = await query("SELECT * FROM movies ORDER BY id ASC");
     const schedulesRes = await query(
       `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
+              COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
               COALESCE(st.name, 'Studio Polos') AS studio_name, st.studio_type,
               COALESCE(st.weekday_price, 35000) AS weekday_price,
+              COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
               COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
               COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
               UPPER(TRIM(c.city)) AS cinema_city,
               c.name AS cinema_name
        FROM schedules s
+       JOIN movies m ON s.movie_id = m.id
        JOIN studios st ON s.studio_id = st.id
        JOIN cinemas c ON st.cinema_id = c.id
        WHERE s.status = 'OPEN'
@@ -46,8 +49,9 @@ export async function GET(request) {
       }
       const timeStr = String(st.start_time).slice(0, 5);
       const effective = computeEffectiveTicketPrice({
-        basePrice: st.base_price,
+        basePrice: st.movie_base_price,
         studioWeekdayPrice: st.weekday_price,
+        studioWeekdaySurcharge: st.weekday_surcharge,
         weekendSurcharge: st.weekend_surcharge,
         holidaySurcharge: st.holiday_surcharge,
         showDate: st.show_date,
