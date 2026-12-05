@@ -42,7 +42,7 @@ export async function PUT(request) {
 
     await ensureProfileColumns();
     const body = await request.json();
-    const { fullName, gender, birthDate, address, province, city } = body;
+    const { fullName, email, gender, birthDate, address, province, city } = body;
 
     if (!fullName?.trim()) {
       return NextResponse.json(
@@ -51,18 +51,40 @@ export async function PUT(request) {
       );
     }
 
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (cleanEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return NextResponse.json(
+          { success: false, error: "Format email tidak valid." },
+          { status: 400 }
+        );
+      }
+      const dupRes = await query(
+        "SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2 LIMIT 1",
+        [cleanEmail, user.id]
+      );
+      if (dupRes.rows.length > 0) {
+        return NextResponse.json(
+          { success: false, error: "Email tersebut sudah digunakan oleh akun lain." },
+          { status: 409 }
+        );
+      }
+    }
+
     const res = await query(
       `UPDATE users
        SET name = $1,
-           gender = $2,
-           birth_date = NULLIF($3, '')::date,
-           address = $4,
-           province = $5,
-           city = $6
-       WHERE id = $7
+           email = COALESCE(NULLIF($2, ''), email),
+           gender = $3,
+           birth_date = NULLIF($4, '')::date,
+           address = $5,
+           province = $6,
+           city = $7
+       WHERE id = $8
        RETURNING id, name, phone_number, email, role, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city`,
       [
         fullName.trim(),
+        cleanEmail,
         gender || "Pria",
         birthDate || "",
         (address || "").trim(),

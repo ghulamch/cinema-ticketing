@@ -125,6 +125,7 @@ export default function ProfileHubPage() {
   const [city, setCity] = useState(wilayahData[0]?.cities?.[0]?.name || "KABUPATEN SIDOARJO");
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
+  const [profileError, setProfileError] = useState("");
   const [showNewPin, setShowNewPin] = useState(false);
   const [showConfirmPin, setShowConfirmPin] = useState(false);
 
@@ -195,12 +196,12 @@ export default function ProfileHubPage() {
     if (!userId || saving) return;
     setSaving(true);
     setSavedNotice("");
+    setProfileError("");
     try {
       const res = await fetch("/api/auth/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId,
           fullName,
           email,
           gender,
@@ -210,16 +211,30 @@ export default function ProfileHubPage() {
           city,
         }),
       });
+      if (res.status === 401) {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("cinepolos_user");
+          localStorage.removeItem("mtixx_user");
+        }
+        router.replace("/login");
+        return;
+      }
       const data = await res.json();
-      if (res.ok && data.success && typeof window !== "undefined") {
+      if (!res.ok || !data.success) {
+        setProfileError(data.error || "Gagal memperbarui profil.");
+        return;
+      }
+      if (typeof window !== "undefined") {
         localStorage.setItem("cinepolos_user", JSON.stringify(data.user));
         localStorage.setItem("mtixx_user", JSON.stringify(data.user));
         if (data.user.city) {
           localStorage.setItem("cinepolos_city", data.user.city.toUpperCase());
         }
-        setSavedNotice(lang === "en" ? "Profile updated." : "Profil berhasil diperbarui.");
-        setEditingEmail(false);
       }
+      setSavedNotice(lang === "en" ? "Profile updated." : "Profil berhasil diperbarui.");
+      setEditingEmail(false);
+    } catch {
+      setProfileError("Gagal terhubung ke server.");
     } finally {
       setSaving(false);
     }
@@ -778,6 +793,9 @@ export default function ProfileHubPage() {
                 onChange={(nextCity) => setCity(nextCity)}
               />
 
+              {profileError && (
+                <p className="text-xs font-semibold text-red-600">{profileError}</p>
+              )}
               {savedNotice && (
                 <p className="text-xs font-semibold text-emerald-700 text-center">{savedNotice}</p>
               )}
