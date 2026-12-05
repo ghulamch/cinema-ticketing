@@ -1787,6 +1787,12 @@ export default function AdminDashboardPage() {
       } else {
         setVerifiedTicket(data);
         setScannerMessage({ type: "success", text: "Tiket valid dan siap diverifikasi." });
+        setTicketInput("");
+        setTimeout(() => scannerInputRef.current?.focus(), 80);
+        if (wasCameraActiveRef.current) {
+          wasCameraActiveRef.current = false;
+          setTimeout(() => startCamera(), 200);
+        }
       }
     } catch {
       setScannerMessage({ type: "error", text: "Koneksi terputus." });
@@ -1817,6 +1823,7 @@ export default function AdminDashboardPage() {
 
   const scannerInputRef = useRef(null);
   const wasCameraActiveRef = useRef(false);
+  const lastScannedRef = useRef({ code: "", time: 0 });
 
   const startCamera = async () => {
     setCameraError("");
@@ -1864,6 +1871,12 @@ export default function AdminDashboardPage() {
               const barcodes = await detector.detect(video);
               if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
                 const val = barcodes[0].rawValue.trim();
+                const now = Date.now();
+                if (lastScannedRef.current.code === val && now - lastScannedRef.current.time < 2500) {
+                  rafRef.current = requestAnimationFrame(scanFrame);
+                  return;
+                }
+                lastScannedRef.current = { code: val, time: now };
                 wasCameraActiveRef.current = true;
                 stopCamera();
                 showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
@@ -1883,6 +1896,12 @@ export default function AdminDashboardPage() {
               });
               if (code && code.data) {
                 const val = code.data.trim();
+                const now = Date.now();
+                if (lastScannedRef.current.code === val && now - lastScannedRef.current.time < 2500) {
+                  rafRef.current = requestAnimationFrame(scanFrame);
+                  return;
+                }
+                lastScannedRef.current = { code: val, time: now };
                 wasCameraActiveRef.current = true;
                 stopCamera();
                 showToast("info", "QR Terdeteksi", `Memeriksa kode: ${val}`);
