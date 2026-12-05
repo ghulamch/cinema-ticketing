@@ -2145,13 +2145,15 @@ export default function AdminDashboardPage() {
     });
 
     const today = new Date(`${selectedDate}T00:00:00`);
+    const formatLocalYMD = (dt) =>
+      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
     const groups = [];
 
     if (analyticsPeriod === "7_DAYS") {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(today.getDate() - i);
-        const key = d.toISOString().split("T")[0];
+        const key = formatLocalYMD(d);
         const val = byDate.get(key) || { tickets: 0, revenue: 0 };
         groups.push({
           label: d.toLocaleDateString("id-ID", { weekday: "short" }),
@@ -2164,7 +2166,7 @@ export default function AdminDashboardPage() {
       for (let i = 29; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(today.getDate() - i);
-        const key = d.toISOString().split("T")[0];
+        const key = formatLocalYMD(d);
         const val = byDate.get(key) || { tickets: 0, revenue: 0 };
         allDays.push({ label: key, tickets: val.tickets, revenue: val.revenue });
       }

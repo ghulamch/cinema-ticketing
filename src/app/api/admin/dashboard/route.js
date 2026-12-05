@@ -54,9 +54,9 @@ export async function GET(request) {
           COUNT(*)::int AS total_bookings,
           COUNT(*) FILTER (WHERE b.status = 'PAID')::int AS paid_bookings,
           COUNT(*) FILTER (WHERE b.status IN ('CANCELLED', 'EXPIRED'))::int AS refunded_bookings,
-          COUNT(*) FILTER (WHERE b.status IN ('CANCELLED', 'EXPIRED') AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = CURRENT_DATE)::int AS today_refunded,
+          COUNT(*) FILTER (WHERE b.status IN ('CANCELLED', 'EXPIRED') AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::int AS today_refunded,
           COALESCE(SUM(b.total_amount) FILTER (WHERE b.status = 'PAID'), 0)::float AS total_revenue,
-          COALESCE(SUM(b.total_amount) FILTER (WHERE b.status = 'PAID' AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = CURRENT_DATE), 0)::float AS today_revenue
+          COALESCE(SUM(b.total_amount) FILTER (WHERE b.status = 'PAID' AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = (NOW() AT TIME ZONE 'Asia/Jakarta')::date), 0)::float AS today_revenue
         FROM bookings b
         ${branchBookingJoin}
         ${branchBookingWhere}
@@ -64,7 +64,7 @@ export async function GET(request) {
       query(`
         SELECT
           COUNT(*) FILTER (WHERE b.status = 'PAID')::int AS total_tickets_sold,
-          COUNT(*) FILTER (WHERE b.status = 'PAID' AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = CURRENT_DATE)::int AS today_tickets_sold,
+          COUNT(*) FILTER (WHERE b.status = 'PAID' AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::int AS today_tickets_sold,
           COUNT(*) FILTER (WHERE bs.seat_status = 'CHECKED_IN')::int AS checked_in_count
         FROM booking_seats bs
         JOIN bookings b ON bs.booking_id = b.id
@@ -90,14 +90,14 @@ export async function GET(request) {
             SELECT SUM(st.total_capacity)
             FROM schedules s
             JOIN studios st ON s.studio_id = st.id
-            WHERE s.show_date = CURRENT_DATE AND s.status = 'OPEN' ${isMaster ? "" : "AND st.cinema_id = $1"}
+            WHERE s.show_date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date AND s.status = 'OPEN' ${isMaster ? "" : "AND st.cinema_id = $1"}
           ), 0)::int AS today_open_capacity,
           COALESCE((
             SELECT COUNT(*)
             FROM booking_seats bs
             JOIN schedules s ON bs.schedule_id = s.id
             JOIN studios st ON s.studio_id = st.id
-            WHERE s.show_date = CURRENT_DATE AND s.status = 'OPEN' AND bs.seat_status IN ('LOCKED', 'BOOKED', 'CHECKED_IN') ${isMaster ? "" : "AND st.cinema_id = $1"}
+            WHERE s.show_date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date AND s.status = 'OPEN' AND bs.seat_status IN ('LOCKED', 'BOOKED', 'CHECKED_IN') ${isMaster ? "" : "AND st.cinema_id = $1"}
           ), 0)::int AS today_booked_seats
       `, branchParams),
     ]);
@@ -267,13 +267,17 @@ export async function GET(request) {
           u.id,
           u.name,
           u.email,
-          COUNT(DISTINCT b.id)::int AS total_orders,
-          COUNT(bs.id)::int AS tickets_bought,
+          COUNT(b.id)::int AS total_orders,
+          COALESCE(SUM(sc.cnt), 0)::int AS tickets_bought,
           COALESCE(SUM(b.total_amount), 0)::float AS total_spent
         FROM users u
         JOIN bookings b ON b.user_id = u.id AND b.status = 'PAID'
         ${branchBookingJoin}
-        LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+        LEFT JOIN (
+          SELECT booking_id, COUNT(*)::int AS cnt
+          FROM booking_seats
+          GROUP BY booking_id
+        ) sc ON sc.booking_id = b.id
         ${branchBookingWhere}
         GROUP BY u.id, u.name, u.email
         ORDER BY tickets_bought DESC, total_spent DESC
@@ -282,11 +286,15 @@ export async function GET(request) {
       query(`
         SELECT 
           TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date_str,
-          COUNT(bs.id)::int AS tickets,
-          COALESCE(SUM(bs.final_price), 0)::float AS revenue
+          COALESCE(SUM(sc.cnt), 0)::int AS tickets,
+          COALESCE(SUM(b.total_amount), 0)::float AS revenue
         FROM bookings b
         ${branchBookingJoin}
-        LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+        LEFT JOIN (
+          SELECT booking_id, COUNT(*)::int AS cnt
+          FROM booking_seats
+          GROUP BY booking_id
+        ) sc ON sc.booking_id = b.id
         WHERE b.status = 'PAID'
           AND b.created_at >= NOW() - INTERVAL '90 days'
           ${branchBookingAnd}
@@ -301,7 +309,7 @@ export async function GET(request) {
         FROM bookings b
         ${branchBookingJoin}
         WHERE b.status = 'PAID'
-          AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = CURRENT_DATE
+          AND DATE(b.created_at AT TIME ZONE 'Asia/Jakarta') = (NOW() AT TIME ZONE 'Asia/Jakarta')::date
           ${branchBookingAnd}
         GROUP BY hour_num
         ORDER BY hour_num ASC
