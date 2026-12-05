@@ -125,6 +125,8 @@ export default function ProfileHubPage() {
   const [city, setCity] = useState(wilayahData[0]?.cities?.[0]?.name || "KABUPATEN SIDOARJO");
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
+  const [showNewPin, setShowNewPin] = useState(false);
+  const [showConfirmPin, setShowConfirmPin] = useState(false);
 
   const availableCitiesForProvince = useMemo(() => {
     const found = wilayahData.find((p) => p.name === province);
@@ -489,29 +491,57 @@ export default function ProfileHubPage() {
                       <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                         {lang === "id" ? "PIN Baru (6 digit)" : "New PIN (6 digits)"}
                       </label>
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={newPin}
-                        onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="••••••"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showNewPin ? "text" : "password"}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          value={newPin}
+                          onChange={(e) => {
+                            setNewPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                            if (pinError) setPinError("");
+                          }}
+                          placeholder="••••••"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPin((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          aria-label={showNewPin ? "Sembunyikan PIN" : "Lihat PIN"}
+                        >
+                          <i className={`fi ${showNewPin ? "fi-rr-eye-crossed" : "fi-rr-eye"} text-sm leading-none`} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                         {lang === "id" ? "Konfirmasi PIN Baru" : "Confirm New PIN"}
                       </label>
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={confirmPin}
-                        onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="••••••"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showConfirmPin ? "text" : "password"}
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          value={confirmPin}
+                          onChange={(e) => {
+                            setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                            if (pinError) setPinError("");
+                          }}
+                          placeholder="••••••"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPin((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          aria-label={showConfirmPin ? "Sembunyikan PIN" : "Lihat PIN"}
+                        >
+                          <i className={`fi ${showConfirmPin ? "fi-rr-eye-crossed" : "fi-rr-eye"} text-sm leading-none`} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
