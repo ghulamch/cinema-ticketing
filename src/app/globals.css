@@ -145,4 +145,10 @@ input:disabled {
   button {
     white-space: nowrap;
   }
+
+  /* Hide native browser password reveal/clear icons so custom eye toggles don't duplicate */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
 }
