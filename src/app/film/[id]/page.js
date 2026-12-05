@@ -503,15 +503,20 @@ function MovieDetailContent() {
   );
 
   const getPromoEligibility = (p) => {
-    if (!p || p.is_active === false) return { eligible: false, reason: "Tidak aktif" };
+    if (!p || p.is_active === false) {
+      return { eligible: false, reason: isId ? "Tidak aktif" : "Inactive" };
+    }
     if (isPromoExpired(p.valid_until)) {
-      return { eligible: false, reason: "Promo kedaluwarsa" };
+      return { eligible: false, reason: isId ? "Promo kedaluwarsa" : "Promo expired" };
     }
     if (selectedSeats.length === 0) {
-      return { eligible: false, reason: "Pilih kursi dahulu" };
+      return { eligible: false, reason: isId ? "Pilih kursi dahulu" : "Select seats first" };
     }
     if (selectedSeats.length < Number(p.min_tickets || 0)) {
-      return { eligible: false, reason: `Min. ${p.min_tickets} tiket` };
+      return {
+        eligible: false,
+        reason: isId ? `Min. ${p.min_tickets} tiket` : `Min. ${p.min_tickets} tickets`,
+      };
     }
     if (totalSeatPrice < Number(p.min_spend || 0)) {
       return { eligible: false, reason: `Min. ${formatRupiah(p.min_spend)}` };
@@ -527,7 +532,10 @@ function MovieDetailContent() {
     }
     if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
     if (movie && targetMovies.length > 0 && !targetMovies.includes(Number(movie.id))) {
-      return { eligible: false, reason: "Tidak berlaku untuk film ini" };
+      return {
+        eligible: false,
+        reason: isId ? "Tidak berlaku untuk film ini" : "Not valid for this movie",
+      };
     }
 
     let targetPms = [];
@@ -542,7 +550,12 @@ function MovieDetailContent() {
       targetPms.length > 0 &&
       (!selectedPayment || !targetPms.includes(String(selectedPayment.name || "").toLowerCase()))
     ) {
-      return { eligible: false, reason: `Khusus ${targetPms.join(", ").toUpperCase()}` };
+      return {
+        eligible: false,
+        reason: isId
+          ? `Khusus ${targetPms.join(", ").toUpperCase()}`
+          : `${targetPms.join(", ").toUpperCase()} only`,
+      };
     }
 
     return { eligible: true, reason: "" };
@@ -550,7 +563,7 @@ function MovieDetailContent() {
 
   const eligiblePromos = useMemo(() => {
     return promos.filter((p) => getPromoEligibility(p).eligible);
-  }, [promos, movie, selectedSeats.length, totalSeatPrice, selectedPayment]);
+  }, [promos, movie, selectedSeats.length, totalSeatPrice, selectedPayment, isId]);
 
   const appliedPromo = useMemo(
     () => eligiblePromos.find((p) => String(p.id) === String(appliedPromoId)) || null,
@@ -1040,9 +1053,13 @@ function MovieDetailContent() {
             <div className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Pilih Promo Cinépolos</h3>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {isId ? "Pilih Promo Cinépolos" : "Choose Cinépolos Promo"}
+                  </h3>
                   <p className="text-[11px] text-slate-500">
-                    Klik gambar promo yang aktif untuk langsung menggunakannya.
+                    {isId
+                      ? "Klik gambar promo yang aktif untuk langsung menggunakannya."
+                      : "Click an active promo banner to apply it right away."}
                   </p>
                 </div>
                 <button
@@ -1057,7 +1074,7 @@ function MovieDetailContent() {
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {promos.filter((p) => p.is_active !== false).length === 0 ? (
                   <p className="text-center text-xs text-slate-500 py-8">
-                    Belum ada promo aktif saat ini.
+                    {isId ? "Belum ada promo aktif saat ini." : "No active promos available right now."}
                   </p>
                 ) : (
                   promos
@@ -1115,7 +1132,7 @@ function MovieDetailContent() {
                             )}
                             {isSelected && eligible && (
                               <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0E8A78] text-white text-[10px] font-bold shadow">
-                                Terpilih
+                                {isId ? "Terpilih" : "Selected"}
                               </span>
                             )}
                           </div>
@@ -1128,7 +1145,7 @@ function MovieDetailContent() {
                             </div>
                             {eligible && (
                               <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-[#165A48] text-[10px] font-bold shrink-0">
-                                {p.discount_label || "Pakai"}
+                                {p.discount_label || (isId ? "Pakai" : "Apply")}
                               </span>
                             )}
                           </div>
