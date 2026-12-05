@@ -432,6 +432,7 @@ export default function AdminDashboardPage() {
     posterSrc: "",
     posterDataUrl: "",
     synopsis: "",
+    trailerUrl: "",
   });
   const [isSubmittingMovie, setIsSubmittingMovie] = useState(false);
 
@@ -1403,6 +1404,7 @@ export default function AdminDashboardPage() {
     posterSrc: "",
     posterDataUrl: "",
     synopsis: "",
+    trailerUrl: "",
   };
 
   const openAddMovieModal = () => {
@@ -1428,6 +1430,7 @@ export default function AdminDashboardPage() {
       posterSrc: movie.poster_src || "",
       posterDataUrl: "",
       synopsis: movie.synopsis || "",
+      trailerUrl: movie.trailer_id ? `https://www.youtube.com/watch?v=${movie.trailer_id}` : "",
     });
     setMovieModalOpen(true);
   };
@@ -5580,6 +5583,22 @@ export default function AdminDashboardPage() {
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums text-xs font-semibold"
                         placeholder="35000"
                       />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Link Trailer YouTube (URL / Video ID)
+                      </label>
+                      <input
+                        type="text"
+                        value={movieForm.trailerUrl || ""}
+                        onChange={(e) => setMovieForm({ ...movieForm, trailerUrl: e.target.value })}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#165A48]"
+                        placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+                      />
+                      <p className="mt-1 text-[10px] text-slate-400">
+                        Opsional — dipakai untuk tombol &ldquo;Lihat trailer&rdquo; di landing page &amp; detail film.
+                      </p>
                     </div>
 
                     {/* Sinopsis Film (TinyMCE) */}

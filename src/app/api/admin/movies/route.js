@@ -9,6 +9,31 @@ import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 const MAX_POSTER_BYTES = 3 * 1024 * 1024;
 const SAFE_POSTER_URL_REGEX = /^(\/[a-zA-Z0-9._\-\/]+|https:\/\/.+)$/;
 
+function extractYoutubeId(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(val)) return val;
+  try {
+    const url = new URL(val.startsWith("http") ? val : `https://${val}`);
+    if (url.hostname.includes("youtu.be")) {
+      const id = url.pathname.replace(/^\/+/, "").split("/")[0];
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (url.hostname.includes("youtube.com")) {
+      const v = url.searchParams.get("v");
+      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+      const parts = url.pathname.split("/").filter(Boolean);
+      const embedIdx = parts.findIndex((p) => p === "embed" || p === "shorts" || p === "live");
+      if (embedIdx !== -1 && parts[embedIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[embedIdx + 1])) {
+        return parts[embedIdx + 1];
+      }
+    }
+  } catch {
+    // Ignore invalid URL
+  }
+  return val.slice(0, 50);
+}
+
 function detectImageExt(buffer) {
   if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return "png";
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpg";
@@ -59,6 +84,8 @@ export async function POST(request) {
       posterSrc = "/poster-hunger-games.jpg",
       posterDataUrl = "",
       synopsis = "",
+      trailerUrl = "",
+      trailerId = "",
     } = body;
     const operatorName = auth.user.name || "Superadmin";
 
@@ -70,10 +97,11 @@ export async function POST(request) {
     }
 
     const finalPosterSrc = await resolvePosterSrc(posterSrc, posterDataUrl, title);
+    const parsedTrailerId = extractYoutubeId(trailerUrl || trailerId);
 
     const insertRes = await query(
-      `INSERT INTO movies (title, genre, duration_minutes, age_rating, release_date, status, poster_src, badge_format, synopsis, base_price)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO movies (title, genre, duration_minutes, age_rating, release_date, status, poster_src, badge_format, synopsis, base_price, trailer_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         title.trim(),
@@ -86,6 +114,7 @@ export async function POST(request) {
         badgeFormat,
         sanitizeSynopsisHtml(synopsis),
         Number(body.basePrice || 35000),
+        parsedTrailerId,
       ]
     );
 
@@ -125,6 +154,8 @@ export async function PUT(request) {
       posterSrc = "",
       posterDataUrl = "",
       synopsis = "",
+      trailerUrl = "",
+      trailerId = "",
     } = body;
     const operatorName = auth.user.name || "Superadmin";
 
@@ -149,6 +180,11 @@ export async function PUT(request) {
       oldMovie.poster_src || "/poster-hunger-games.jpg"
     );
 
+    const parsedTrailerId =
+      trailerUrl !== undefined || trailerId !== undefined
+        ? extractYoutubeId(trailerUrl || trailerId)
+        : oldMovie.trailer_id || null;
+
     const updateRes = await query(
       `UPDATE movies
        SET title = $1,
@@ -160,8 +196,9 @@ export async function PUT(request) {
            poster_src = $7,
            badge_format = $8,
            synopsis = $9,
-           base_price = $10
-       WHERE id = $11
+           base_price = $10,
+           trailer_id = $11
+       WHERE id = $12
        RETURNING *`,
       [
         title.trim(),
@@ -174,6 +211,7 @@ export async function PUT(request) {
         badgeFormat || oldMovie.badge_format || "Cinépolos Regular",
         sanitizeSynopsisHtml(synopsis),
         Number(body.basePrice ?? oldMovie.base_price ?? 35000),
+        parsedTrailerId,
         movieId,
       ]
     );
