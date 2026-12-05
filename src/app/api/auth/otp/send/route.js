@@ -77,20 +77,21 @@ async function sendOtpEmail(toEmail, code, userName) {
       },
     });
 
-    const fromAddress =
-      process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL || `"Cinepolos" <${process.env.SMTP_USER}>`;
+    const smtpUser = String(process.env.SMTP_USER || "").trim();
+    const isGmailSmtp = String(process.env.SMTP_HOST || "").toLowerCase().includes("gmail");
+    const configuredFrom = process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL;
+    const fromAddress = isGmailSmtp || !configuredFrom ? `"Cinepolos" <${smtpUser}>` : configuredFrom;
+    const senderDomain = smtpUser.includes("@") ? smtpUser.split("@")[1] : "cinepolos.id";
 
     await transporter.sendMail({
       from: fromAddress,
-      replyTo: process.env.SMTP_USER,
+      sender: smtpUser,
+      replyTo: smtpUser,
       to: toEmail,
       subject,
       text,
       html,
-      headers: {
-        "Auto-Submitted": "auto-generated",
-        "X-Auto-Response-Suppress": "OOF, AutoReply",
-      },
+      messageId: `<otp-${Date.now()}-${crypto.randomInt(1000, 9999)}@${senderDomain}>`,
     });
     return { deliveredVia: "smtp" };
   }
