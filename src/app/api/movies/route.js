@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
 import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
+import { extractYoutubeId } from "@/lib/youtube";
 
 export async function GET(request) {
   try {
@@ -97,7 +98,7 @@ export async function GET(request) {
         date: m.release_date ? `Tayang ${new Date(m.release_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : "Tayang Segera",
         synopsis: m.synopsis || "",
         director: m.director || "Cinépolos",
-        trailerId: m.trailer_id || "xRj_aW03kKk",
+        trailerId: extractYoutubeId(m.trailer_id) || "xRj_aW03kKk",
         badgeFormat: m.badge_format || "Cinépolos",
         showtimes: showtimesByMovie[m.id] || [],
       };

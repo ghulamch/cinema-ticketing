@@ -12,6 +12,7 @@ import { useLang } from "@/lib/i18n";
 import { BRAND, AMBIENT_BG } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
 import { computePromoDiscount } from "@/lib/promo-utils";
+import { extractYoutubeId } from "@/lib/youtube";
 import { stripHtmlTags } from "@/lib/sanitize-html";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
@@ -1681,10 +1682,10 @@ export default function CinepolosPortal() {
             </div>
 
             {/* Body */}
-            {trailerMovie.trailerId && trailerMovie.trailerId !== "xRj_aW03kKk" ? (
+            {extractYoutubeId(trailerMovie.trailerId) && extractYoutubeId(trailerMovie.trailerId) !== "xRj_aW03kKk" ? (
               <div className="relative aspect-video w-full bg-black">
                 <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${trailerMovie.trailerId}?autoplay=1&rel=0`}
+                  src={`https://www.youtube.com/embed/${extractYoutubeId(trailerMovie.trailerId)}?autoplay=1&rel=0`}
                   title={`Trailer ${trailerMovie.title}`}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

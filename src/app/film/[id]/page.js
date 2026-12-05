@@ -9,6 +9,7 @@ import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { BRAND, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
 import { useLang } from "@/lib/i18n";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
+import { extractYoutubeId } from "@/lib/youtube";
 import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
 const CITIES = [
@@ -1519,11 +1520,22 @@ function MovieDetailContent() {
             <div className="aspect-video w-full">
               <iframe
                 className="w-full h-full"
-                src={`https://www.youtube.com/embed/${movie.trailer_id || "xRj_aW03kKk"}?autoplay=1`}
+                src={`https://www.youtube.com/embed/${extractYoutubeId(movie.trailer_id) || "xRj_aW03kKk"}?autoplay=1&rel=0`}
                 title={`Trailer ${movie.title}`}
                 allow="autoplay; encrypted-media"
                 allowFullScreen
               />
+            </div>
+            <div className="flex items-center justify-between px-4 py-2 bg-zinc-950 text-[11px] text-slate-400">
+              <span>{isId ? "Video tidak muncul?" : "Video not playing?"}</span>
+              <a
+                href={`https://www.youtube.com/watch?v=${extractYoutubeId(movie.trailer_id) || "xRj_aW03kKk"}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-amber-400 hover:underline"
+              >
+                {isId ? "Buka di YouTube ↗" : "Watch on YouTube ↗"}
+              </a>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
 import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
+import { extractYoutubeId } from "@/lib/youtube";
 
 export async function GET(request, context) {
   try {
@@ -92,6 +93,7 @@ export async function GET(request, context) {
       success: true,
       movie: {
         ...movie,
+        trailer_id: extractYoutubeId(movie.trailer_id) || movie.trailer_id || null,
         release_date_str: movie.release_date
           ? new Date(movie.release_date).toISOString().split("T")[0]
           : null,
