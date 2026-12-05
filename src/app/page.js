@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
+import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
@@ -886,12 +887,7 @@ export default function CinepolosPortal() {
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
                         2D
                       </span>
-                      <span className="flex items-center gap-1 rounded bg-amber-100/90 px-1.5 py-0.5 font-extrabold text-amber-900">
-                        <svg className="h-3 w-3 text-amber-500 fill-amber-400" viewBox="0 0 24 24">
-                          <path d="M12 2L1 21h22L12 2z" strokeWidth="1.5" stroke="#B45309" />
-                        </svg>
-                        {movie.ageRating}
-                      </span>
+                      <AgeRatingBadge rating={movie.ageRating} size="xs" />
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
                         {movie.durationFormatted || movie.duration}
                       </span>
@@ -997,10 +993,7 @@ export default function CinepolosPortal() {
                       2D
                     </span>
 
-                    {/* Age rating (red box for D17+, yellow for 13+, green for SU) */}
-                    <span className={`rounded px-1.5 py-0.5 font-black text-[9px] ${adv.ratingColor}`}>
-                      {adv.ageRating}
-                    </span>
+                    <AgeRatingBadge rating={adv.ageRating} size="xs" />
 
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">
                       {adv.duration}
@@ -1712,9 +1705,7 @@ export default function CinepolosPortal() {
                       {trailerMovie.durationFormatted || trailerMovie.duration}
                     </span>
                     {trailerMovie.ageRating && (
-                      <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 font-bold text-amber-800">
-                        {trailerMovie.ageRating}
-                      </span>
+                      <AgeRatingBadge rating={trailerMovie.ageRating} size="sm" />
                     )}
                     {trailerMovie.genre && (
                       <span className="text-slate-500">{trailerMovie.genre}</span>

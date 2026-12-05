@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
+import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import BRAND from "@/config/brand.json";
 
 const ACCENT = BRAND.accentColor || "#D97706";
@@ -836,9 +837,7 @@ function MovieDetailContent() {
               <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
                 {hours}h {mins}m
               </span>
-              <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                {movie.age_rating}
-              </span>
+              <AgeRatingBadge rating={movie.age_rating} size="sm" />
               <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
                 2D
               </span>
