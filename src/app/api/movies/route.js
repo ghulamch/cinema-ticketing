@@ -17,7 +17,7 @@ export async function GET(request) {
     }
 
     // Run sequentially to reuse a single warm connection instead of opening 4 parallel TLS handshakes
-    const moviesRes = await query("SELECT * FROM movies ORDER BY id ASC");
+    const moviesRes = await query("SELECT * FROM movies ORDER BY release_date DESC NULLS LAST, id DESC");
     const schedulesRes = await query(
       `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
               COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
@@ -81,10 +81,11 @@ export async function GET(request) {
       const mins = m.duration_minutes % 60;
       const durationFormatted = `${hours}h ${mins}m`;
 
+      const isAdvance = m.status === "ADVANCE" || m.status === "ADVANCE_TICKET" || m.status === "UPCOMING";
       const formatted = {
         id: String(m.id),
         slug: slugifyTitle(m.title),
-        rank: m.id,
+        rank: isAdvance ? advanceSales.length + 1 : nowPlaying.length + 1,
         title: m.title,
         uppercaseTitle: m.title.toUpperCase(),
         posterSrc: m.poster_src || "/poster-hunger-games.jpg",
@@ -101,7 +102,7 @@ export async function GET(request) {
         showtimes: showtimesByMovie[m.id] || [],
       };
 
-      if (m.status === "ADVANCE" || m.status === "ADVANCE_TICKET" || m.status === "UPCOMING") {
+      if (isAdvance) {
         advanceSales.push(formatted);
       } else {
         nowPlaying.push(formatted);

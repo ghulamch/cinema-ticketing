@@ -788,14 +788,13 @@ export default function CinepolosPortal() {
             </h2>
 
             {/* Exact Golden "See All" Pill Button with Inner Chevron */}
-            <button
-              type="button"
-              onClick={() => alert("Menampilkan semua film yang sedang tayang di Cinépolos.")}
+            <Link
+              href="/film?tab=NOW"
               className="flex items-center gap-1.5 rounded-full bg-[#EAB308] hover:bg-[#CA8A04] px-4 py-1 text-xs font-bold text-slate-900 shadow-xs transition"
             >
               <span>See All</span>
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-900/15 text-[10px]">›</span>
-            </button>
+            </Link>
           </div>
 
           {/* Horizontal Swipeable Movie Carousel */}
@@ -924,13 +923,12 @@ export default function CinepolosPortal() {
             </h2>
 
             {/* Warm Amber Outline Pill Button: "Lihat semua >" */}
-            <button
-              type="button"
-              onClick={() => alert("Daftar film yang akan segera tayang di Cinépolos.")}
+            <Link
+              href="/film?tab=ADVANCE"
               className="rounded-full border border-amber-200 bg-amber-50/80 px-3.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition"
             >
               {t.viewAll} ›
-            </button>
+            </Link>
           </div>
 
           {/* Advance ticket sales horizontal carousel */}
