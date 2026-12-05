@@ -58,7 +58,15 @@ export default function MyOrdersPage() {
       if (parsed.phoneNumber) params.set("phoneNumber", String(parsed.phoneNumber));
 
       Promise.all([
-        fetch(`/api/bookings?${params.toString()}`, { cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/bookings?${params.toString()}`, { cache: "no-store" }).then((r) => {
+          if (r.status === 401) {
+            localStorage.removeItem("cinepolos_user");
+            localStorage.removeItem("mtixx_user");
+            router.replace("/login");
+            return null;
+          }
+          return r.json();
+        }),
         fetch("/api/movies", { cache: "no-store" }).then((r) => r.json()),
       ])
         .then(([bookRes, movieRes]) => {

@@ -539,11 +539,24 @@ export default function AdminDashboardPage() {
     setTxEndDate(today.toISOString().split("T")[0]);
   }, []);
 
+  const handleUnauthorized = () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("cinepolos_user");
+      localStorage.removeItem("mtixx_user");
+    }
+    setCurrentUser(null);
+    router.replace("/admin/login");
+  };
+
   const fetchDashboardData = async ({ silent = false } = {}) => {
     if (!silent) setIsLoading(true);
     setErrorMessage("");
     try {
       const res = await fetch("/api/admin/dashboard", { cache: "no-store" });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const result = await res.json();
       if (!res.ok || !result.success) {
         throw new Error(result.error || "Gagal memuat data.");
@@ -597,6 +610,10 @@ export default function AdminDashboardPage() {
       if (txSearch && txSearch.trim()) params.set("search", txSearch.trim());
 
       const res = await fetch(`/api/admin/transactions?${params.toString()}`);
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const json = await res.json();
       if (json.success) {
         setTransactions(json.transactions || []);
