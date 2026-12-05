@@ -63,9 +63,9 @@ export async function GET(request) {
         b.id,
         b.booking_code,
         b.user_id,
-        u.name AS customer_name,
-        u.phone_number AS customer_phone,
-        u.email AS customer_email,
+        COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
+        COALESCE(u.phone_number, '-') AS customer_phone,
+        COALESCE(u.email, '-') AS customer_email,
         b.total_amount,
         b.status AS booking_status,
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS') AS created_at_formatted,
@@ -92,7 +92,7 @@ export async function GET(request) {
         COALESCE(bs_info.seats_list, '-') AS seats_booked,
         COALESCE(bs_info.total_seats, 1) AS total_tickets
       FROM bookings b
-      JOIN users u ON b.user_id = u.id
+      LEFT JOIN users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id

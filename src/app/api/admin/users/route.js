@@ -145,6 +145,12 @@ export async function DELETE(request) {
     if (!userId) {
       return NextResponse.json({ success: false, error: "ID akun wajib diisi." }, { status: 400 });
     }
+    if (userId === Number(sessionUser.id)) {
+      return NextResponse.json(
+        { success: false, error: "Tidak dapat menghapus akun yang sedang digunakan login." },
+        { status: 400 }
+      );
+    }
 
     const isCreatorAdmin = creatorRole === "ADMIN";
     const isCreatorBranchAdmin = creatorRole === "PETUGAS_BIOSKOP" || creatorRole === "OFFICER";
@@ -178,6 +184,38 @@ export async function DELETE(request) {
       }
     }
 
+    // Ensure bookings.user_id uses ON DELETE SET NULL so booking/revenue history stays intact when user PII is deleted
+    await query(`
+      DO $$
+      DECLARE
+        fk_name TEXT;
+      BEGIN
+        ALTER TABLE bookings ALTER COLUMN user_id DROP NOT NULL;
+        FOR fk_name IN
+          SELECT conname
+          FROM pg_constraint
+          WHERE conrelid = 'bookings'::regclass
+            AND confrelid = 'users'::regclass
+            AND contype = 'f'
+            AND confdeltype <> 'n'
+        LOOP
+          EXECUTE format('ALTER TABLE bookings DROP CONSTRAINT %I', fk_name);
+        END LOOP;
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conrelid = 'bookings'::regclass
+            AND confrelid = 'users'::regclass
+            AND contype = 'f'
+            AND confdeltype = 'n'
+        ) THEN
+          ALTER TABLE bookings
+            ADD CONSTRAINT fk_bookings_user_id_users
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+        END IF;
+      END $$;
+    `);
+
+    await query("DELETE FROM seat_locks WHERE user_id = $1", [userId]).catch(() => {});
     await query("DELETE FROM users WHERE id = $1", [userId]);
 
     await query(

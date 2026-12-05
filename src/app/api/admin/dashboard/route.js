@@ -204,13 +204,13 @@ export async function GET(request) {
         b.total_amount,
         b.status,
         b.created_at,
-        u.name AS customer_name,
-        u.phone_number AS customer_phone,
+        COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
+        COALESCE(u.phone_number, '-') AS customer_phone,
         m.title AS movie_title,
         st.name AS studio_name,
         COUNT(bs.id) AS seat_count
       FROM bookings b
-      JOIN users u ON b.user_id = u.id
+      LEFT JOIN users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id

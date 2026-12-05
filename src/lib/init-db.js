@@ -154,15 +154,46 @@ export async function initDatabase({ force = false } = {}) {
     CREATE TABLE IF NOT EXISTS bookings (
       id BIGSERIAL PRIMARY KEY,
       booking_code VARCHAR(50) NOT NULL UNIQUE,
-      user_id BIGINT NOT NULL,
+      user_id BIGINT,
       schedule_id BIGINT NOT NULL,
       total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
       status VARCHAR(50) DEFAULT 'PENDING',
       expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT fk_bookings_user_id_users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_bookings_user_id_users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
       CONSTRAINT fk_bookings_schedule_id_schedules FOREIGN KEY (schedule_id) REFERENCES schedules(id) ON DELETE RESTRICT
     );
+  `);
+
+  // Idempotent migration: allow bookings.user_id to be NULL on user deletion (preserve booking/payment history)
+  await query(`
+    DO $$
+    DECLARE
+      fk_name TEXT;
+    BEGIN
+      ALTER TABLE bookings ALTER COLUMN user_id DROP NOT NULL;
+      FOR fk_name IN
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'bookings'::regclass
+          AND confrelid = 'users'::regclass
+          AND contype = 'f'
+          AND confdeltype <> 'n'
+      LOOP
+        EXECUTE format('ALTER TABLE bookings DROP CONSTRAINT %I', fk_name);
+      END LOOP;
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'bookings'::regclass
+          AND confrelid = 'users'::regclass
+          AND contype = 'f'
+          AND confdeltype = 'n'
+      ) THEN
+        ALTER TABLE bookings
+          ADD CONSTRAINT fk_bookings_user_id_users
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+      END IF;
+    END $$;
   `);
 
   // 8. Table booking_seats

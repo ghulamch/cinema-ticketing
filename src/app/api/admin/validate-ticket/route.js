@@ -27,9 +27,9 @@ export async function POST(request) {
         b.total_amount,
         b.status AS booking_status,
         b.created_at,
-        u.name AS customer_name,
-        u.phone_number AS customer_phone,
-        u.email AS customer_email,
+        COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
+        COALESCE(u.phone_number, '-') AS customer_phone,
+        COALESCE(u.email, '-') AS customer_email,
         m.title AS movie_title,
         m.age_rating,
         TO_CHAR(s.show_date, 'YYYY-MM-DD') AS show_date,
@@ -39,7 +39,7 @@ export async function POST(request) {
         st.studio_type,
         st.cinema_id
       FROM bookings b
-      JOIN users u ON b.user_id = u.id
+      LEFT JOIN users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id
