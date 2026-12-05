@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
+import BRAND from "@/config/brand.json";
+
+const ACCENT = BRAND.accentColor || "#D97706";
+const AMBIENT_BG = {
+  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
+};
 
 function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
   const [open, setOpen] = useState(false);
@@ -229,7 +235,7 @@ export default function ProfileHubPage() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col pb-16">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col pb-16">
       <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-7 space-y-6">

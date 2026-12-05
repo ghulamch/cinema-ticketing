@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
+import BRAND from "@/config/brand.json";
+
+const ACCENT = BRAND.accentColor || "#D97706";
+const AMBIENT_BG = {
+  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
+};
 
 const CITIES = [
   "JABODETABEK",
@@ -32,7 +38,7 @@ export default function MovieDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5FCFB] flex items-center justify-center text-slate-600 text-xs">
+        <div style={AMBIENT_BG} className="min-h-screen flex items-center justify-center text-slate-600 text-xs">
           Memuat detail film & jadwal bioskop...
         </div>
       }
@@ -466,7 +472,7 @@ function MovieDetailContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5FCFB] flex items-center justify-center text-slate-600 text-xs">
+      <div style={AMBIENT_BG} className="min-h-screen flex items-center justify-center text-slate-600 text-xs">
         Memuat detail film & jadwal bioskop...
       </div>
     );
@@ -474,7 +480,7 @@ function MovieDetailContent() {
 
   if (!movie) {
     return (
-      <div className="min-h-screen bg-[#F5FCFB] flex flex-col items-center justify-center gap-3 text-slate-700 text-sm">
+      <div style={AMBIENT_BG} className="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-700 text-sm">
         <p>Film tidak ditemukan.</p>
         <Link href="/" className="px-4 py-2 rounded-full bg-[#18181B] text-white text-xs font-semibold">
           Kembali ke Beranda
@@ -495,11 +501,11 @@ function MovieDetailContent() {
   // STEP 3: FULL SEAT SELECTION VIEW
   if (activeSeatSchedule) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col">
+      <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col">
         <header className="w-full px-6 py-4 bg-white/80 backdrop-blur-xs border-b border-slate-200/60">
           <div className="mx-auto max-w-6xl flex items-center justify-between">
             <Link href="/" className="text-xl font-bold tracking-tight text-slate-900">
-              Ciné<span style={{ color: "#D97706" }}>polos</span>
+              {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
             </Link>
             {!issuedBooking && (
               <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full tabular-nums">
@@ -785,7 +791,7 @@ function MovieDetailContent() {
 
   // STEP 1: MOVIE DETAIL + BRANCH + SCHEDULE
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col">
       <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-6 space-y-6">

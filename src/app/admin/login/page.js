@@ -3,6 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BRAND from "@/config/brand.json";
+
+const ACCENT = BRAND.accentColor || "#D97706";
+const AMBIENT_BG = {
+  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
+};
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -49,13 +55,13 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FCFB] to-[#DCF3F5] text-slate-800 flex flex-col justify-between">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col justify-between">
       {/* Top Navbar: Minimalist Cinépolos Logo */}
       <header className="w-full px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
         <div className="mx-auto max-w-6xl">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+              {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
         </div>
