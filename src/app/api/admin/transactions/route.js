@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { requireStaff } from "@/lib/session";
 
 
 export async function GET(request) {
   try {
+    const auth = await requireStaff(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const startDate = searchParams.get("startDate"); // YYYY-MM-DD
     const endDate = searchParams.get("endDate");     // YYYY-MM-DD
@@ -25,8 +29,11 @@ export async function GET(request) {
       conditions.push(`b.created_at <= $${params.length}::timestamp`);
     }
 
-    // Filter Cinema Branch (Multi-tenant)
-    if (cinemaId && cinemaId !== "ALL") {
+    // Filter Cinema Branch (Multi-tenant) - strictly enforce branch isolation for non-master staff
+    if (auth.user.role !== "ADMIN") {
+      params.push(Number(auth.user.cinemaId || 0));
+      conditions.push(`st.cinema_id = $${params.length}`);
+    } else if (cinemaId && cinemaId !== "ALL") {
       params.push(Number(cinemaId));
       conditions.push(`st.cinema_id = $${params.length}`);
     }

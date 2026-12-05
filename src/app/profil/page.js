@@ -382,7 +382,7 @@ export default function ProfileHubPage() {
                           const res = await fetch("/api/auth/otp/send", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ email }),
+                            body: JSON.stringify({ email, purpose: "pin_change" }),
                           });
                           const data = await res.json();
                           if (!data.success) {

@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ensureSeatLocksTable } from "../route";
+import { requireAuth } from "@/lib/session";
+
+const MAX_LOCKED_SEATS = 8;
 
 export async function POST(request, context) {
   try {
+    const auth = await requireAuth(request);
+    if (auth.error) return auth.error;
+
     const { id } = await context.params;
     const scheduleId = Number(id);
     const body = await request.json();
-    const { seatIds = [], sessionId, userId = null, action = "LOCK" } = body;
+    const { seatIds = [], sessionId, action = "LOCK" } = body;
+    const userId = auth.user.id;
 
     if (!scheduleId || !sessionId) {
       return NextResponse.json(
@@ -15,6 +22,15 @@ export async function POST(request, context) {
         { status: 400 }
       );
     }
+
+    const schedRes = await query("SELECT studio_id, status FROM schedules WHERE id = $1 LIMIT 1", [scheduleId]);
+    if (schedRes.rows.length === 0 || schedRes.rows[0].status !== "OPEN") {
+      return NextResponse.json(
+        { success: false, error: "Jadwal tidak ditemukan atau sudah ditutup." },
+        { status: 400 }
+      );
+    }
+    const studioId = schedRes.rows[0].studio_id;
 
     await ensureSeatLocksTable();
     await query("DELETE FROM seat_locks WHERE expires_at <= NOW()");
@@ -27,9 +43,27 @@ export async function POST(request, context) {
       return NextResponse.json({ success: true });
     }
 
-    const numericSeatIds = Array.isArray(seatIds) ? seatIds.map(Number).filter(Boolean) : [];
+    const numericSeatIds = Array.isArray(seatIds) ? [...new Set(seatIds.map(Number).filter(Boolean))] : [];
     if (numericSeatIds.length === 0) {
       return NextResponse.json({ success: false, error: "Pilih minimal 1 kursi." }, { status: 400 });
+    }
+    if (numericSeatIds.length > MAX_LOCKED_SEATS) {
+      return NextResponse.json(
+        { success: false, error: `Maksimal ${MAX_LOCKED_SEATS} kursi dapat dikunci sekaligus.` },
+        { status: 400 }
+      );
+    }
+
+    // Verify all seats belong to this schedule's studio
+    const validSeatsRes = await query(
+      "SELECT COUNT(*)::int AS cnt FROM seats WHERE studio_id = $1 AND id = ANY($2::int[])",
+      [studioId, numericSeatIds]
+    );
+    if (validSeatsRes.rows[0].cnt !== numericSeatIds.length) {
+      return NextResponse.json(
+        { success: false, error: "Kursi tidak valid untuk jadwal studio ini." },
+        { status: 400 }
+      );
     }
 
     if (action === "UNLOCK") {

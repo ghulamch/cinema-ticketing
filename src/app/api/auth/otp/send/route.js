@@ -1,29 +1,43 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { verifySecret } from "@/lib/password";
+import { getSessionUser } from "@/lib/session";
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 async function ensureOtpTable() {
-  if (globalThis.__emailOtpsTableReady) return;
+  if (globalThis.__emailOtpsTableReadyV2) return;
   await query(`
     CREATE TABLE IF NOT EXISTS email_otps (
       id SERIAL PRIMARY KEY,
       email TEXT NOT NULL,
       code VARCHAR(6) NOT NULL,
+      attempts INTEGER DEFAULT 0,
       expires_at TIMESTAMPTZ NOT NULL,
       used BOOLEAN DEFAULT FALSE,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
-  globalThis.__emailOtpsTableReady = true;
+  await query(`ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0`);
+  globalThis.__emailOtpsTableReadyV2 = true;
 }
 
 async function sendOtpEmail(toEmail, code, userName) {
+  const safeName = escapeHtml(userName || "Pelanggan");
   const html = `
     <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; max-width: 440px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
       <h2 style="margin: 0 0 8px; color: #0f172a; font-size: 18px;">Verifikasi Akun Ciné<span style="color: #d97706;">polos</span></h2>
-      <p style="margin: 0 0 16px; color: #475569; font-size: 14px;">Halo ${userName || "Pelanggan"}, gunakan kode OTP berikut untuk masuk ke akun Anda:</p>
+      <p style="margin: 0 0 16px; color: #475569; font-size: 14px;">Halo ${safeName}, gunakan kode OTP berikut untuk verifikasi akun Anda:</p>
       <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 16px; text-align: center; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #0f172a;">
         ${code}
       </div>
@@ -114,7 +128,22 @@ export async function POST(request) {
 
     const user = userRes.rows[0];
 
-    if (purpose === "login") {
+    const staffRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
+    if (purpose === "pin_change") {
+      const sessionUser = await getSessionUser(request);
+      if (!sessionUser || sessionUser.id !== Number(user.id)) {
+        return NextResponse.json(
+          { success: false, error: "Autentikasi diperlukan untuk mengubah PIN." },
+          { status: 401 }
+        );
+      }
+    } else if (purpose === "login") {
+      if (staffRoles.includes(user.role)) {
+        return NextResponse.json(
+          { success: false, error: "Akun petugas silakan masuk melalui portal admin." },
+          { status: 403 }
+        );
+      }
       if (!pin) {
         return NextResponse.json(
           { success: false, error: "PIN wajib diisi." },
@@ -127,6 +156,12 @@ export async function POST(request) {
           { status: 401 }
         );
       }
+    } else if (purpose === "register" || purpose === "resend") {
+      if (staffRoles.includes(user.role)) {
+        return NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 });
+      }
+    } else {
+      return NextResponse.json({ success: false, error: "Tujuan OTP tidak valid." }, { status: 400 });
     }
 
     if (!user.email) {
@@ -136,7 +171,18 @@ export async function POST(request) {
       );
     }
 
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const rateRes = await query(
+      "SELECT COUNT(*)::int AS cnt FROM email_otps WHERE LOWER(email) = LOWER($1) AND created_at > NOW() - INTERVAL '10 minutes'",
+      [user.email]
+    );
+    if ((rateRes.rows[0]?.cnt || 0) >= 5) {
+      return NextResponse.json(
+        { success: false, error: "Terlalu banyak permintaan OTP. Coba lagi dalam beberapa menit." },
+        { status: 429 }
+      );
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
 
     // Invalidate previous unused OTPs for this email
     await query("UPDATE email_otps SET used = TRUE WHERE LOWER(email) = LOWER($1) AND used = FALSE", [user.email]);
@@ -153,7 +199,7 @@ export async function POST(request) {
       success: true,
       email: user.email,
       expiresInSeconds: 300,
-      ...(delivery.deliveredVia === "dev" ? { previewCode: code } : {}),
+      ...(delivery.deliveredVia === "dev" && process.env.NODE_ENV !== "production" ? { previewCode: code } : {}),
     });
   } catch (error) {
     console.error("Send OTP error:", error);

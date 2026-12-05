@@ -425,8 +425,7 @@ export async function initDatabase({ force = false } = {}) {
     await query(
       `INSERT INTO users (name, email, phone_number, password_hash, role)
        VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO UPDATE 
-       SET role = EXCLUDED.role, name = EXCLUDED.name, phone_number = EXCLUDED.phone_number, password_hash = EXCLUDED.password_hash`,
+       ON CONFLICT (email) DO NOTHING`,
       [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
     );
   }

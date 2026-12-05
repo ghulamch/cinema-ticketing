@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { requireStaff } from "@/lib/session";
 
 export async function POST(request) {
   try {
+    const auth = await requireStaff(request);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const code = (body.code || "").trim();
     const action = body.action || "VERIFY"; // "VERIFY" or "CHECK_IN"
-    const officerName = body.officerName || "Cinema Officer";
+    const officerName = auth.user.name || "Cinema Officer";
 
     if (!code) {
       return NextResponse.json(
@@ -32,7 +36,8 @@ export async function POST(request) {
         s.start_time,
         s.end_time,
         st.name AS studio_name,
-        st.studio_type
+        st.studio_type,
+        st.cinema_id
       FROM bookings b
       JOIN users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
@@ -53,6 +58,13 @@ export async function POST(request) {
     }
 
     const booking = bookingRes.rows[0];
+
+    if (auth.user.role !== "ADMIN" && Number(booking.cinema_id) !== Number(auth.user.cinemaId)) {
+      return NextResponse.json(
+        { success: false, error: "Tiket ini milik cabang bioskop lain." },
+        { status: 403 }
+      );
+    }
 
     // 2. Fetch seats for this booking
     const seatsRes = await query(
@@ -76,6 +88,18 @@ export async function POST(request) {
 
     // 3. Handle check-in action
     if (action === "CHECK_IN") {
+      if (booking.booking_status !== "PAID" && booking.booking_status !== "CONFIRMED") {
+        return NextResponse.json(
+          { success: false, error: `Tiket belum lunas (status: ${booking.booking_status}). Check-in ditolak.` },
+          { status: 400 }
+        );
+      }
+      if (seatList.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "Data kursi pada tiket ini tidak ditemukan." },
+          { status: 400 }
+        );
+      }
       const alreadyCheckedIn = seatList.every((s) => s.seat_status === "CHECKED_IN");
       if (alreadyCheckedIn) {
         return NextResponse.json({

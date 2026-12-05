@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ensurePricingSchema, getPricingSettings } from "@/lib/pricing-db";
+import { requireStaff } from "@/lib/session";
 
 export async function GET(request) {
   try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
     await ensurePricingSchema();
     const { searchParams } = new URL(request.url);
-    const cinemaId = searchParams.get("cinemaId");
+    const reqCinemaId = searchParams.get("cinemaId");
+    const cinemaId =
+      sessionUser.role === "ADMIN" ? reqCinemaId : String(sessionUser.cinemaId || 0);
 
     const settings = await getPricingSettings();
     const studiosRes = await query(
@@ -34,11 +44,18 @@ export async function GET(request) {
 
 export async function PUT(request) {
   try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
     await ensurePricingSchema();
     const body = await request.json();
 
     if (body.type === "GLOBAL") {
-      if (body.role !== "ADMIN") {
+      if (sessionUser.role !== "ADMIN") {
         return NextResponse.json(
           { success: false, error: "Hanya Admin Master yang dapat mengubah biaya layanan & hari libur nasional." },
           { status: 403 }
@@ -64,6 +81,12 @@ export async function PUT(request) {
       const studioId = Number(body.studioId);
       if (!studioId) {
         return NextResponse.json({ success: false, error: "ID studio tidak valid." }, { status: 400 });
+      }
+      if (sessionUser.role !== "ADMIN") {
+        const stRes = await query("SELECT cinema_id FROM studios WHERE id = $1 LIMIT 1", [studioId]);
+        if (stRes.rows.length === 0 || Number(stRes.rows[0].cinema_id) !== Number(sessionUser.cinemaId)) {
+          return NextResponse.json({ success: false, error: "Akses ditolak untuk studio cabang lain." }, { status: 403 });
+        }
       }
       await query(
         `UPDATE studios

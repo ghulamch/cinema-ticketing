@@ -1,0 +1,133 @@
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+
+const SESSION_COOKIE = "cinepolos_session";
+const OTP_PROOF_COOKIE = "cinepolos_otp_proof";
+
+function getSecret() {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.DATABASE_URL ||
+    "cinepolos-dev-fallback-secret-change-in-prod"
+  );
+}
+
+function signPayload(payloadObj) {
+  const data = Buffer.from(JSON.stringify(payloadObj)).toString("base64url");
+  const sig = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
+  return `${data}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== "string" || !token.includes(".")) return null;
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return null;
+  const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    if (parsed.exp && Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function attachSessionCookie(response, user) {
+  const token = signPayload({
+    uid: Number(user.id),
+    role: user.role || "USER",
+    cid: user.cinema_id || user.cinemaId || null,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  });
+  response.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 7 * 24 * 60 * 60,
+  });
+  return response;
+}
+
+export function clearSessionCookie(response) {
+  response.cookies.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}
+
+export function attachOtpProofCookie(response, email) {
+  const token = signPayload({
+    email: String(email || "").toLowerCase(),
+    exp: Date.now() + 10 * 60 * 1000,
+  });
+  response.cookies.set(OTP_PROOF_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 10 * 60,
+  });
+  return response;
+}
+
+export function verifyOtpProofCookie(request, expectedEmail) {
+  const raw = request.cookies?.get(OTP_PROOF_COOKIE)?.value;
+  const parsed = verifyToken(raw);
+  if (!parsed || !parsed.email) return false;
+  return parsed.email.toLowerCase() === String(expectedEmail || "").toLowerCase();
+}
+
+export async function getSessionUser(request) {
+  const raw = request.cookies?.get(SESSION_COOKIE)?.value;
+  const parsed = verifyToken(raw);
+  if (!parsed?.uid) return null;
+
+  const res = await query(
+    "SELECT id, name, email, phone_number, role, cinema_id FROM users WHERE id = $1 LIMIT 1",
+    [Number(parsed.uid)]
+  );
+  if (res.rows.length === 0) return null;
+  const u = res.rows[0];
+  return {
+    id: Number(u.id),
+    name: u.name,
+    email: u.email,
+    phoneNumber: u.phone_number,
+    role: u.role || "USER",
+    cinemaId: u.cinema_id ? Number(u.cinema_id) : null,
+  };
+}
+
+export async function requireAuth(request) {
+  const user = await getSessionUser(request);
+  if (!user) {
+    return {
+      error: NextResponse.json({ success: false, error: "Autentikasi diperlukan." }, { status: 401 }),
+    };
+  }
+  return { user };
+}
+
+export async function requireStaff(
+  request,
+  allowedRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"]
+) {
+  const { user, error } = await requireAuth(request);
+  if (error) return { error };
+  if (!allowedRoles.includes(user.role)) {
+    return {
+      error: NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 }),
+    };
+  }
+  return { user };
+}

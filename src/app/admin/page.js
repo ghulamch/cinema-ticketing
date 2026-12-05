@@ -785,6 +785,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleLogout = () => {
+    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     if (typeof window !== "undefined") {
       localStorage.removeItem("cinepolos_user");
       localStorage.removeItem("mtixx_user");
@@ -1897,6 +1898,14 @@ export default function AdminDashboardPage() {
     return () => stopCamera();
   }, [activeTab]);
 
+  const escapeHtml = (val) =>
+    String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const printPhysicalTicket = (ticketData) => {
     if (!ticketData?.booking || typeof window === "undefined") return;
     const b = ticketData.booking;
@@ -1912,7 +1921,7 @@ export default function AdminDashboardPage() {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Tiket ${b.booking_code}</title>
+  <title>Tiket ${escapeHtml(b.booking_code)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', Arial, sans-serif; }
     body { background: #f4f4f5; padding: 20px; display: flex; justify-content: center; }
@@ -1942,21 +1951,21 @@ export default function AdminDashboardPage() {
       <div class="badge">ADMIT ONE</div>
     </div>
     <div class="body">
-      <div class="movie">${b.movie_title || "Film Cinépolos"}</div>
-      <div class="cinema">${b.cinema_name || "Cinépolos"} • ${b.studio_name || "Studio"}</div>
+      <div class="movie">${escapeHtml(b.movie_title || "Film Cinépolos")}</div>
+      <div class="cinema">${escapeHtml(b.cinema_name || "Cinépolos")} • ${escapeHtml(b.studio_name || "Studio")}</div>
       <div class="grid">
-        <div><div class="lbl">Tanggal</div><div class="val">${showDateStr}</div></div>
-        <div><div class="lbl">Jam Tayang</div><div class="val">${showTimeStr}</div></div>
-        <div><div class="lbl">Pemesan</div><div class="val">${b.customer_name || "-"}</div></div>
+        <div><div class="lbl">Tanggal</div><div class="val">${escapeHtml(showDateStr)}</div></div>
+        <div><div class="lbl">Jam Tayang</div><div class="val">${escapeHtml(showTimeStr)}</div></div>
+        <div><div class="lbl">Pemesan</div><div class="val">${escapeHtml(b.customer_name || "-")}</div></div>
         <div><div class="lbl">Status</div><div class="val">CHECKED-IN</div></div>
       </div>
       <div class="seat-box">
         <div><div class="lbl" style="color:#92400e">Nomor Kursi</div></div>
-        <div class="seat-val">${seatStr}</div>
+        <div class="seat-val">${escapeHtml(seatStr)}</div>
       </div>
     </div>
     <div class="stub">
-      <div class="code">${b.booking_code}</div>
+      <div class="code">${escapeHtml(b.booking_code)}</div>
       <div class="note">Selamat menyaksikan film Anda di Cinépolos</div>
     </div>
   </div>

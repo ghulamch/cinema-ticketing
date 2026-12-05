@@ -5,8 +5,21 @@ function normalizeFilename(filename, defaultBase) {
   return `${base}.xlsx`;
 }
 
+function sanitizeCell(val) {
+  if (typeof val !== "string") return val;
+  if (/^[=+\-@\t\r]/.test(val)) return `'${val}`;
+  return val;
+}
+
 function saveWorkbook(rows, sheetName, filename, colWidths = []) {
-  const ws = XLSX.utils.json_to_sheet(rows);
+  const safeRows = rows.map((row) => {
+    const out = {};
+    for (const [k, v] of Object.entries(row)) {
+      out[k] = sanitizeCell(v);
+    }
+    return out;
+  });
+  const ws = XLSX.utils.json_to_sheet(safeRows);
   if (colWidths.length > 0) {
     ws["!cols"] = colWidths.map((wch) => ({ wch }));
   }

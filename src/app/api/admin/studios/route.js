@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { requireStaff } from "@/lib/session";
 
 export async function GET(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const studioId = searchParams.get("studioId");
 
@@ -11,6 +15,13 @@ export async function GET(request) {
         { success: false, error: "studioId wajib disertakan." },
         { status: 400 }
       );
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const studioOwnerRes = await query("SELECT cinema_id FROM studios WHERE id = $1", [Number(studioId)]);
+      if (studioOwnerRes.rows.length === 0 || Number(studioOwnerRes.rows[0].cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Akses cabang ditolak." }, { status: 403 });
+      }
     }
 
     const seatsRes = await query(
@@ -36,6 +47,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const {
       cinemaId,
@@ -43,14 +57,18 @@ export async function POST(request) {
       studioType = "REGULAR",
       rowsCount = 8,
       colsCount = 8,
-      operatorName = "Superadmin",
     } = body;
+    const operatorName = auth.user.name || "Superadmin";
 
-    if (!cinemaId || !name) {
+    const targetCinemaId = auth.user.role === "ADMIN" ? Number(cinemaId) : Number(auth.user.cinemaId);
+    if (!targetCinemaId || !name) {
       return NextResponse.json(
         { success: false, error: "Cabang bioskop dan nama studio wajib diisi." },
         { status: 400 }
       );
+    }
+    if (auth.user.role !== "ADMIN" && cinemaId && Number(cinemaId) !== Number(auth.user.cinemaId)) {
+      return NextResponse.json({ success: false, error: "Tidak dapat membuat studio di cabang lain." }, { status: 403 });
     }
 
     const rows = Math.max(1, Math.min(14, Number(rowsCount) || 8));
@@ -61,7 +79,7 @@ export async function POST(request) {
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
        VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [Number(cinemaId), name.trim(), studioType, totalCapacity]
+      [targetCinemaId, name.trim(), studioType, totalCapacity]
     );
     const createdStudio = studioRes.rows[0];
 
@@ -107,8 +125,12 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
-    const { studioId, seats, operatorName = "Superadmin" } = body;
+    const { studioId, seats } = body;
+    const operatorName = auth.user.name || "Superadmin";
 
     if (!studioId || !Array.isArray(seats)) {
       return NextResponse.json(
@@ -118,6 +140,12 @@ export async function PUT(request) {
     }
 
     const sId = Number(studioId);
+    if (auth.user.role !== "ADMIN") {
+      const studioOwnerRes = await query("SELECT cinema_id FROM studios WHERE id = $1", [sId]);
+      if (studioOwnerRes.rows.length === 0 || Number(studioOwnerRes.rows[0].cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Akses cabang ditolak." }, { status: 403 });
+      }
+    }
 
     // Fetch existing seats and which ones have booking_seats references
     const existingRes = await query(

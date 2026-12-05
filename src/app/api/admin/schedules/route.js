@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { requireStaff } from "@/lib/session";
 
 // Helper to format minutes to HH:MM:SS
 function addMinutesToTime(timeStr, minutesToAdd) {
@@ -14,6 +15,9 @@ function addMinutesToTime(timeStr, minutesToAdd) {
 // GET /api/admin/schedules
 export async function GET(request) {
   try {
+    const auth = await requireStaff(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const date = searchParams.get("date");
     const studioId = searchParams.get("studioId");
@@ -41,6 +45,11 @@ export async function GET(request) {
       WHERE 1=1
     `;
     const params = [];
+
+    if (auth.user.role !== "ADMIN") {
+      params.push(Number(auth.user.cinemaId || 0));
+      sql += ` AND st.cinema_id = $${params.length}`;
+    }
 
     if (date) {
       params.push(date);
@@ -75,7 +84,11 @@ function addDaysToDateStr(dateStr, days) {
 // POST /api/admin/schedules (with Collision Detection, Repeat Days & Copy Week)
 export async function POST(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
+    const operatorName = auth.user.name || "Cinema Administrator";
 
     try {
       await initDatabase();
@@ -85,12 +98,23 @@ export async function POST(request) {
 
     // ACTION: COPY_DAY -> Copy entire day's schedules for selected studios to next N days
     if (body.action === "COPY_DAY") {
-      const { sourceDate, targetDays = 7, studioIds = [], operatorName = "Cinema Administrator" } = body;
+      const { sourceDate, targetDays = 7, studioIds = [] } = body;
       if (!sourceDate || !Array.isArray(studioIds) || studioIds.length === 0) {
         return NextResponse.json(
           { success: false, error: "Tanggal sumber dan studio wajib diisi." },
           { status: 400 }
         );
+      }
+
+      const cleanStudioIds = studioIds.map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      if (auth.user.role !== "ADMIN") {
+        const ownerCheck = await query(
+          "SELECT COUNT(*)::int AS mismatch FROM studios WHERE id = ANY($1::int[]) AND cinema_id != $2",
+          [cleanStudioIds, Number(auth.user.cinemaId)]
+        );
+        if (ownerCheck.rows[0].mismatch > 0) {
+          return NextResponse.json({ success: false, error: "Akses studio cabang lain ditolak." }, { status: 403 });
+        }
       }
 
       const sourceRes = await query(
@@ -145,13 +169,20 @@ export async function POST(request) {
       return NextResponse.json({ success: true, createdCount, skippedCount });
     }
 
-    const { movieId, studioId, showDate, startTime, basePrice, operatorName, repeatDays = 1 } = body;
+    const { movieId, studioId, showDate, startTime, basePrice, repeatDays = 1 } = body;
 
     if (!movieId || !studioId || !showDate || !startTime) {
       return NextResponse.json(
         { success: false, error: "Data film, studio, tanggal, dan jam mulai wajib diisi." },
         { status: 400 }
       );
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const studioOwnerRes = await query("SELECT cinema_id FROM studios WHERE id = $1", [Number(studioId)]);
+      if (studioOwnerRes.rows.length === 0 || Number(studioOwnerRes.rows[0].cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Akses studio cabang lain ditolak." }, { status: 403 });
+      }
     }
 
     // 1. Fetch movie details for duration calculation
@@ -287,12 +318,28 @@ export async function POST(request) {
 // DELETE /api/admin/schedules
 export async function DELETE(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
-    const operatorName = searchParams.get("operator") || "Cinema Administrator";
+    const operatorName = auth.user.name || "Cinema Administrator";
 
     if (!id) {
       return NextResponse.json({ success: false, error: "ID jadwal wajib diberikan." }, { status: 400 });
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const ownerRes = await query(
+        "SELECT st.cinema_id FROM schedules s JOIN studios st ON s.studio_id = st.id WHERE s.id = $1",
+        [id]
+      );
+      if (ownerRes.rows.length === 0) {
+        return NextResponse.json({ success: false, error: "Jadwal tidak ditemukan." }, { status: 404 });
+      }
+      if (Number(ownerRes.rows[0].cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Akses cabang ditolak." }, { status: 403 });
+      }
     }
 
     // Check if schedule has bookings
@@ -331,8 +378,12 @@ export async function DELETE(request) {
 // PATCH /api/admin/schedules (Reschedule / Pindahkan slot jadwal secara realtime)
 export async function PATCH(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
-    const { id, movieId, studioId, showDate, startTime, endTime, basePrice, operatorName } = body;
+    const { id, movieId, studioId, showDate, startTime, endTime, basePrice } = body;
+    const operatorName = auth.user.name || "Cinema Administrator";
 
     if (!id || !studioId || !showDate || !startTime) {
       return NextResponse.json(
@@ -343,8 +394,9 @@ export async function PATCH(request) {
 
     // 1. Fetch current schedule and movie details
     const currentRes = await query(
-      `SELECT s.id, s.movie_id, s.studio_id, s.show_date, s.start_time, s.end_time, s.base_price, m.title, m.duration_minutes
+      `SELECT s.id, s.movie_id, s.studio_id, s.show_date, s.start_time, s.end_time, s.base_price, st.cinema_id, m.title, m.duration_minutes
        FROM schedules s
+       JOIN studios st ON s.studio_id = st.id
        JOIN movies m ON s.movie_id = m.id
        WHERE s.id = $1`,
       [id]
@@ -355,6 +407,15 @@ export async function PATCH(request) {
     }
 
     const currentSchedule = currentRes.rows[0];
+    if (auth.user.role !== "ADMIN") {
+      if (Number(currentSchedule.cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Akses cabang ditolak." }, { status: 403 });
+      }
+      const targetStudioRes = await query("SELECT cinema_id FROM studios WHERE id = $1", [Number(studioId)]);
+      if (targetStudioRes.rows.length === 0 || Number(targetStudioRes.rows[0].cinema_id) !== Number(auth.user.cinemaId)) {
+        return NextResponse.json({ success: false, error: "Tidak dapat memindahkan jadwal ke studio cabang lain." }, { status: 403 });
+      }
+    }
     const targetMovieId = movieId ? Number(movieId) : currentSchedule.movie_id;
     let duration = currentSchedule.duration_minutes || 120;
     if (movieId && Number(movieId) !== Number(currentSchedule.movie_id)) {

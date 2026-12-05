@@ -15,6 +15,14 @@ export async function POST(request) {
       );
     }
 
+    const cleanPin = String(pin || "").trim();
+    if (!/^\d{6}$/.test(cleanPin)) {
+      return NextResponse.json(
+        { success: false, error: "PIN wajib terdiri dari 6 digit angka." },
+        { status: 400 }
+      );
+    }
+
     // Auto-init DB if needed
     try {
       await initDatabase();
@@ -34,7 +42,7 @@ export async function POST(request) {
       );
     }
 
-    const hashedPin = hashSecret(pin || "123456");
+    const hashedPin = hashSecret(cleanPin);
 
     // Insert new user matching table users schema (name, email, phone_number, password_hash, role)
     const res = await query(

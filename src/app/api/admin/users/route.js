@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { hashSecret } from "@/lib/password";
+import { requireStaff } from "@/lib/session";
 
 export async function POST(request) {
   try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
     const body = await request.json();
     const {
       name,
@@ -11,10 +20,10 @@ export async function POST(request) {
       password,
       role,
       cinemaId,
-      creatorRole,
-      creatorCinemaId,
-      operatorName = "Admin",
     } = body;
+    const creatorRole = sessionUser.role;
+    const creatorCinemaId = sessionUser.cinemaId;
+    const operatorName = sessionUser.name || "Admin";
 
     if (!name?.trim() || !email?.trim() || !phoneNumber?.trim() || !password?.trim() || !role) {
       return NextResponse.json(
@@ -81,7 +90,7 @@ export async function POST(request) {
       `INSERT INTO users (name, email, phone_number, password_hash, role, cinema_id)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
-      [name.trim(), email.trim(), phoneNumber.trim(), password.trim(), finalRole, finalCinemaId]
+      [name.trim(), email.trim(), phoneNumber.trim(), hashSecret(password.trim()), finalRole, finalCinemaId]
     );
 
     const createdUser = insertRes.rows[0];
@@ -114,11 +123,18 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
     const { searchParams } = new URL(request.url);
     const userId = Number(searchParams.get("id"));
-    const creatorRole = searchParams.get("creatorRole") || "";
-    const creatorCinemaId = searchParams.get("creatorCinemaId");
-    const operatorName = searchParams.get("operatorName") || "Admin";
+    const creatorRole = sessionUser.role;
+    const creatorCinemaId = sessionUser.cinemaId;
+    const operatorName = sessionUser.name || "Admin";
 
     if (!userId) {
       return NextResponse.json({ success: false, error: "ID akun wajib diisi." }, { status: 400 });
@@ -148,7 +164,7 @@ export async function DELETE(request) {
           { status: 403 }
         );
       }
-      if (creatorCinemaId && Number(target.cinema_id) !== Number(creatorCinemaId)) {
+      if (!creatorCinemaId || Number(target.cinema_id) !== Number(creatorCinemaId)) {
         return NextResponse.json(
           { success: false, error: "Tidak dapat menghapus kasir dari cabang lain." },
           { status: 403 }

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { requireStaff } from "@/lib/session";
 
 // GET /api/admin/cinemas
-export async function GET() {
+export async function GET(request) {
   try {
+    const auth = await requireStaff(request);
+    if (auth.error) return auth.error;
     try {
       await initDatabase();
     } catch {
@@ -38,8 +41,12 @@ export async function GET() {
 // POST /api/admin/cinemas (Tambah Cabang Bioskop Baru oleh Admin)
 export async function POST(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
-    const { name, city, address, operatorName } = body;
+    const { name, city, address } = body;
+    const operatorName = auth.user.name || "Superadmin";
 
     if (!name || !city) {
       return NextResponse.json(

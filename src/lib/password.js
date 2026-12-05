@@ -21,12 +21,13 @@ export function verifySecret(plain, stored) {
     return crypto.timingSafeEqual(keyBuf, derivedBuf);
   }
 
-  // Legacy SHA-256 hex fallback
+  // Legacy SHA-256 hex fallback with constant-time comparison (no plaintext fallback)
   if (/^[a-f0-9]{64}$/i.test(str)) {
-    const sha = crypto.createHash("sha256").update(input).digest("hex");
-    return sha.toLowerCase() === str.toLowerCase();
+    const shaBuf = crypto.createHash("sha256").update(input).digest();
+    const storedBuf = Buffer.from(str, "hex");
+    if (shaBuf.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(shaBuf, storedBuf);
   }
 
-  // Legacy plaintext fallback
-  return input === str;
+  return false;
 }

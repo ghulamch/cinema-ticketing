@@ -2,22 +2,35 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+import { randomUUID } from "crypto";
+import { requireStaff } from "@/lib/session";
+
+const MAX_POSTER_BYTES = 3 * 1024 * 1024;
+const SAFE_POSTER_URL_REGEX = /^(\/[a-zA-Z0-9._\-\/]+|https:\/\/.+)$/;
+
+function detectImageExt(buffer) {
+  if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return "png";
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpg";
+  if (buffer.length >= 12 && buffer.slice(0, 4).toString("ascii") === "RIFF" && buffer.slice(8, 12).toString("ascii") === "WEBP") return "webp";
+  return null;
+}
 
 async function resolvePosterSrc(posterSrc, posterDataUrl, title, fallback = "/poster-hunger-games.jpg") {
-  let finalPosterSrc = (posterSrc || "").trim() || fallback;
+  const trimmedSrc = (posterSrc || "").trim();
+  let finalPosterSrc = trimmedSrc && SAFE_POSTER_URL_REGEX.test(trimmedSrc) ? trimmedSrc : fallback;
 
   if (posterDataUrl && typeof posterDataUrl === "string" && posterDataUrl.startsWith("data:image/")) {
     const match = posterDataUrl.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/i);
     if (match) {
-      const ext = match[1].toLowerCase() === "jpeg" ? "jpg" : match[1].toLowerCase();
       const buffer = Buffer.from(match[2], "base64");
-      const safeSlug =
-        (title || "movie")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "")
-          .slice(0, 32) || "movie";
-      const fileName = `poster-${safeSlug}-${Date.now()}.${ext}`;
+      if (buffer.length > MAX_POSTER_BYTES) {
+        throw new Error("Ukuran file poster melebihi batas maksimal 3 MB.");
+      }
+      const detectedExt = detectImageExt(buffer);
+      if (!detectedExt) {
+        throw new Error("Format poster harus PNG, JPG, atau WebP yang valid.");
+      }
+      const fileName = `poster-${randomUUID()}.${detectedExt}`;
       const postersDir = path.join(process.cwd(), "public", "posters");
       await mkdir(postersDir, { recursive: true });
       await writeFile(path.join(postersDir, fileName), buffer);
@@ -30,6 +43,9 @@ async function resolvePosterSrc(posterSrc, posterDataUrl, title, fallback = "/po
 
 export async function POST(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const {
       title,
@@ -42,8 +58,8 @@ export async function POST(request) {
       posterSrc = "/poster-hunger-games.jpg",
       posterDataUrl = "",
       synopsis = "",
-      operatorName = "Superadmin",
     } = body;
+    const operatorName = auth.user.name || "Superadmin";
 
     if (!title || !genre || !durationMinutes || !releaseDate) {
       return NextResponse.json(
@@ -92,6 +108,9 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN"]);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const {
       id,
@@ -105,8 +124,8 @@ export async function PUT(request) {
       posterSrc = "",
       posterDataUrl = "",
       synopsis = "",
-      operatorName = "Superadmin",
     } = body;
+    const operatorName = auth.user.name || "Superadmin";
 
     const movieId = Number(id);
     if (!movieId || !title || !genre || !durationMinutes || !releaseDate) {
@@ -178,9 +197,12 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
+    const auth = await requireStaff(request, ["ADMIN"]);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const movieId = Number(searchParams.get("id"));
-    const operatorName = searchParams.get("operatorName") || "Superadmin";
+    const operatorName = auth.user.name || "Superadmin";
 
     if (!movieId) {
       return NextResponse.json({ success: false, error: "ID film wajib diisi." }, { status: 400 });

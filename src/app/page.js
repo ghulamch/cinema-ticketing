@@ -417,6 +417,7 @@ export default function CinepolosPortal() {
   }, []);
 
   const handleLogout = () => {
+    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     if (typeof window !== "undefined") {
       localStorage.removeItem("cinepolos_user");
       localStorage.removeItem("mtixx_user");

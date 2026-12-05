@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { hashSecret, verifySecret } from "@/lib/password";
+import { attachSessionCookie } from "@/lib/session";
 import { initDatabase } from "@/lib/init-db";
 
 export async function POST(request) {
@@ -66,11 +67,11 @@ export async function POST(request) {
       ]).catch(() => {});
     }
 
-    return NextResponse.json({
+    const resObj = NextResponse.json({
       success: true,
       message: user.role === "ADMIN"
-        ? "Berhasil masuk ke Portal Administrator Cinema XXII!"
-        : "Berhasil masuk ke m.tixx Cinema XXII!",
+        ? "Berhasil masuk ke Portal Administrator Cinépolos!"
+        : "Berhasil masuk ke Cinépolos!",
       user: {
         id: user.id,
         fullName: user.name,
@@ -80,6 +81,7 @@ export async function POST(request) {
         cinemaId: user.cinema_id || null,
       },
     });
+    return attachSessionCookie(resObj, user);
   } catch (error) {
     console.error("Login API error:", error.message);
     return NextResponse.json(

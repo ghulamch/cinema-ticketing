@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { requireAuth } from "@/lib/session";
 
 async function ensureProfileColumns() {
   if (globalThis.__userProfileColumnsReady) return;
@@ -16,16 +17,14 @@ async function ensureProfileColumns() {
 
 export async function GET(request) {
   try {
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
+
     await ensureProfileColumns();
-    const { searchParams } = new URL(request.url);
-    const userId = Number(searchParams.get("userId"));
-    if (!userId) {
-      return NextResponse.json({ success: false, error: "userId wajib diisi." }, { status: 400 });
-    }
     const res = await query(
       `SELECT id, name, phone_number, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city
        FROM users WHERE id = $1 LIMIT 1`,
-      [userId]
+      [user.id]
     );
     if (res.rows.length === 0) {
       return NextResponse.json({ success: false, error: "Pengguna tidak ditemukan." }, { status: 404 });
@@ -38,13 +37,16 @@ export async function GET(request) {
 
 export async function PUT(request) {
   try {
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
+
     await ensureProfileColumns();
     const body = await request.json();
-    const { userId, fullName, email, gender, birthDate, address, province, city } = body;
+    const { fullName, gender, birthDate, address, province, city } = body;
 
-    if (!userId || !fullName?.trim()) {
+    if (!fullName?.trim()) {
       return NextResponse.json(
-        { success: false, error: "userId dan nama panjang wajib diisi." },
+        { success: false, error: "Nama panjang wajib diisi." },
         { status: 400 }
       );
     }
@@ -52,23 +54,21 @@ export async function PUT(request) {
     const res = await query(
       `UPDATE users
        SET name = $1,
-           email = COALESCE(NULLIF($2, ''), email),
-           gender = $3,
-           birth_date = NULLIF($4, '')::date,
-           address = $5,
-           province = $6,
-           city = $7
-       WHERE id = $8
+           gender = $2,
+           birth_date = NULLIF($3, '')::date,
+           address = $4,
+           province = $5,
+           city = $6
+       WHERE id = $7
        RETURNING id, name, phone_number, email, role, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city`,
       [
         fullName.trim(),
-        (email || "").trim(),
         gender || "Pria",
         birthDate || "",
         (address || "").trim(),
         province || "",
         city || "",
-        Number(userId),
+        user.id,
       ]
     );
 

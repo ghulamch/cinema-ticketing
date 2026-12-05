@@ -1,20 +1,16 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { hashSecret } from "@/lib/password";
+import { hashSecret, verifySecret } from "@/lib/password";
+import { requireAuth, verifyOtpProofCookie } from "@/lib/session";
 
 export async function PUT(request) {
   try {
-    const body = await request.json();
-    const userId = body.userId;
-    const email = (body.email || "").trim();
-    const newPin = (body.newPin || "").trim();
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
 
-    if (!userId || !email) {
-      return NextResponse.json(
-        { success: false, error: "Data pengguna tidak valid." },
-        { status: 400 }
-      );
-    }
+    const body = await request.json();
+    const newPin = (body.newPin || "").trim();
+    const currentPin = (body.currentPin || "").trim();
 
     if (!/^\d{6}$/.test(newPin)) {
       return NextResponse.json(
@@ -23,18 +19,24 @@ export async function PUT(request) {
       );
     }
 
-    const hashedPin = hashSecret(newPin);
-    const res = await query(
-      "UPDATE users SET password_hash = $1 WHERE id = $2 AND LOWER(email) = LOWER($3) RETURNING id",
-      [hashedPin, userId, email]
-    );
-
-    if (res.rows.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Akun tidak ditemukan." },
-        { status: 404 }
-      );
+    const hasOtpProof = verifyOtpProofCookie(request, user.email);
+    if (!hasOtpProof) {
+      if (!currentPin) {
+        return NextResponse.json(
+          { success: false, error: "Verifikasi OTP atau PIN lama diperlukan." },
+          { status: 403 }
+        );
+      }
+      const curRes = await query("SELECT password_hash FROM users WHERE id = $1 LIMIT 1", [
+        user.id,
+      ]);
+      if (curRes.rows.length === 0 || !verifySecret(currentPin, curRes.rows[0].password_hash)) {
+        return NextResponse.json({ success: false, error: "PIN lama salah." }, { status: 403 });
+      }
     }
+
+    const hashedPin = hashSecret(newPin);
+    await query("UPDATE users SET password_hash = $1 WHERE id = $2", [hashedPin, user.id]);
 
     return NextResponse.json({ success: true });
   } catch (error) {

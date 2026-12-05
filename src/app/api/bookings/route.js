@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { randomInt, randomUUID } from "crypto";
+import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
+import { requireAuth } from "@/lib/session";
+
+const MAX_SEATS_PER_BOOKING = 8;
 
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-    const phoneNumber = searchParams.get("phoneNumber");
-
-    if (!userId && !phoneNumber) {
-      return NextResponse.json({ success: true, bookings: [] });
-    }
+    const auth = await requireAuth(request);
+    if (auth.error) return auth.error;
 
     const [res, pricingSettings] = await Promise.all([
       query(
@@ -39,21 +38,11 @@ export async function GET(request) {
          LEFT JOIN cinemas c ON st.cinema_id = c.id
          LEFT JOIN booking_seats bs ON bs.booking_id = b.id
          LEFT JOIN seats se ON bs.seat_id = se.id
-         LEFT JOIN users u ON b.user_id = u.id
-         WHERE ($1::int IS NOT NULL AND (b.user_id = $1::int OR ($1::int = 1 AND u.email = 'user@cinepolos.id')))
-            OR (
-              $2::text IS NOT NULL
-              AND $2::text <> ''
-              AND (
-                u.phone_number = $2::text
-                OR RIGHT(REGEXP_REPLACE(COALESCE(u.phone_number, ''), '\D', '', 'g'), 9) =
-                   RIGHT(REGEXP_REPLACE($2::text, '\D', '', 'g'), 9)
-              )
-            )
+         WHERE b.user_id = $1
          GROUP BY b.id, m.title, m.poster_src, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekend_surcharge, st.holiday_surcharge
          ORDER BY b.created_at DESC
-         LIMIT 30`,
-        [userId ? Number(userId) : null, phoneNumber || null]
+         LIMIT 50`,
+        [auth.user.id]
       ),
       getPricingSettings(),
     ]);
@@ -87,23 +76,40 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const pool = getPool();
+  if (!pool) {
+    return NextResponse.json({ success: false, error: "Database connection pool is not configured." }, { status: 500 });
+  }
+
+  let client;
   try {
+    const auth = await requireAuth(request);
+    if (auth.error) return auth.error;
+    const userId = auth.user.id;
+    const customerDisplayName = auth.user.name || "Penonton Cinépolos";
+
     const body = await request.json();
     const {
       movieTitle,
       scheduleId: reqScheduleId,
       seatIds: reqSeatIds,
       sessionId,
-      userId: reqUserId,
       seats = [],
-      totalPrice,
-      customerName,
-      customerPhone,
+      paymentMethod,
+      promoTitle,
     } = body;
 
     if (!movieTitle || (!seats.length && (!Array.isArray(reqSeatIds) || reqSeatIds.length === 0))) {
       return NextResponse.json(
         { success: false, error: "Data pemesanan tidak lengkap." },
+        { status: 400 }
+      );
+    }
+
+    const requestedCount = Array.isArray(reqSeatIds) && reqSeatIds.length > 0 ? reqSeatIds.length : seats.length;
+    if (requestedCount > MAX_SEATS_PER_BOOKING) {
+      return NextResponse.json(
+        { success: false, error: `Maksimal ${MAX_SEATS_PER_BOOKING} kursi per transaksi.` },
         { status: 400 }
       );
     }
@@ -114,149 +120,251 @@ export async function POST(request) {
       // Continue
     }
 
-    // 1. Resolve user (guarantee userId exists in users table)
-    let userId = reqUserId ? Number(reqUserId) : null;
-    const phone = customerPhone || "081234567890";
-    const name = customerName || "Penonton Cinépolos";
-    if (userId) {
-      const checkUser = await query("SELECT id FROM users WHERE id = $1 LIMIT 1", [userId]);
-      if (checkUser.rows.length === 0) userId = null;
-    }
-    if (!userId) {
-      const userRes = await query(
-        "SELECT id FROM users WHERE phone_number = $1 LIMIT 1",
-        [phone]
-      );
-      if (userRes.rows.length > 0) {
-        userId = userRes.rows[0].id;
-      } else {
-        const fallbackUser = await query(
-          "SELECT id FROM users ORDER BY (email = 'user@cinepolos.id') DESC, id ASC LIMIT 1"
-        );
-        userId = fallbackUser.rows[0]?.id || null;
-      }
-    }
+    client = await pool.connect();
+    await client.query("BEGIN");
 
-    // 2. Resolve schedule & studio
-    let scheduleId = reqScheduleId ? Number(reqScheduleId) : 1;
-    let studioId = 1;
+    // 1. Lock & validate schedule + studio pricing
     const schedRes = reqScheduleId
-      ? await query("SELECT id, studio_id FROM schedules WHERE id = $1 LIMIT 1", [scheduleId])
-      : await query("SELECT id, studio_id FROM schedules LIMIT 1");
-    if (schedRes.rows.length > 0) {
-      scheduleId = schedRes.rows[0].id;
-      studioId = schedRes.rows[0].studio_id;
+      ? await client.query(
+          `SELECT s.id, s.studio_id, s.base_price, s.show_date, s.status,
+                  COALESCE(st.weekday_price, 35000) AS weekday_price,
+                  COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
+           FROM schedules s
+           JOIN studios st ON s.studio_id = st.id
+           WHERE s.id = $1
+           FOR UPDATE OF s`,
+          [Number(reqScheduleId)]
+        )
+      : await client.query(
+          `SELECT s.id, s.studio_id, s.base_price, s.show_date, s.status,
+                  COALESCE(st.weekday_price, 35000) AS weekday_price,
+                  COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
+           FROM schedules s
+           JOIN studios st ON s.studio_id = st.id
+           JOIN movies m ON s.movie_id = m.id
+           WHERE s.status = 'OPEN' AND LOWER(m.title) = LOWER($1)
+           ORDER BY s.show_date ASC, s.start_time ASC
+           LIMIT 1
+           FOR UPDATE OF s`,
+          [String(movieTitle).trim()]
+        );
+
+    if (schedRes.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Jadwal tayang tidak ditemukan." },
+        { status: 404 }
+      );
     }
 
-    // 3. Resolve exact seat IDs & prevent double booking
-    const resolvedSeatIds = [];
+    const schedule = schedRes.rows[0];
+    if (schedule.status !== "OPEN") {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Jadwal tayang ini sudah ditutup." },
+        { status: 400 }
+      );
+    }
+
+    const scheduleId = schedule.id;
+    const studioId = schedule.studio_id;
+
+    // 2. Resolve & verify seats belong strictly to schedule.studio_id
+    const resolvedSeats = [];
     if (Array.isArray(reqSeatIds) && reqSeatIds.length > 0) {
-      for (const sId of reqSeatIds) resolvedSeatIds.push(Number(sId));
+      const cleanIds = [...new Set(reqSeatIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      const seatRows = await client.query(
+        `SELECT id, row_label, seat_number, price_multiplier
+         FROM seats
+         WHERE studio_id = $1 AND id = ANY($2::int[])`,
+        [studioId, cleanIds]
+      );
+      if (seatRows.rows.length !== cleanIds.length) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { success: false, error: "Salah satu kursi tidak valid untuk studio ini." },
+          { status: 400 }
+        );
+      }
+      resolvedSeats.push(...seatRows.rows);
     } else {
       for (const seatCode of seats) {
-        const rowLabel = seatCode.charAt(0);
-        const seatNumber = parseInt(seatCode.slice(1), 10) || 1;
-        const seatRes = await query(
-          "SELECT id FROM seats WHERE studio_id = $1 AND row_label = $2 AND seat_number = $3",
+        const cleanCode = String(seatCode || "").trim().toUpperCase();
+        const rowLabel = cleanCode.charAt(0);
+        const seatNumber = parseInt(cleanCode.slice(1), 10);
+        if (!rowLabel || !Number.isInteger(seatNumber)) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ success: false, error: "Format kode kursi tidak valid." }, { status: 400 });
+        }
+        const seatRes = await client.query(
+          "SELECT id, row_label, seat_number, price_multiplier FROM seats WHERE studio_id = $1 AND row_label = $2 AND seat_number = $3",
           [studioId, rowLabel, seatNumber]
         );
-        if (seatRes.rows.length > 0) {
-          resolvedSeatIds.push(seatRes.rows[0].id);
+        if (seatRes.rows.length === 0) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ success: false, error: `Kursi ${cleanCode} tidak ditemukan di studio ini.` }, { status: 400 });
         }
+        resolvedSeats.push(seatRes.rows[0]);
       }
     }
 
-    if (resolvedSeatIds.length > 0) {
-      const bookedCheck = await query(
-        `SELECT bs.seat_id
-         FROM booking_seats bs
-         JOIN bookings b ON bs.booking_id = b.id
-         WHERE bs.schedule_id = $1
-           AND bs.seat_id = ANY($2::int[])
-           AND b.status NOT IN ('CANCELLED', 'EXPIRED')`,
-        [scheduleId, resolvedSeatIds]
+    const resolvedSeatIds = resolvedSeats.map((s) => s.id);
+
+    // 3. Prevent double booking & enforce seat_locks strictly
+    const bookedCheck = await client.query(
+      `SELECT bs.seat_id
+       FROM booking_seats bs
+       JOIN bookings b ON bs.booking_id = b.id
+       WHERE bs.schedule_id = $1
+         AND bs.seat_id = ANY($2::int[])
+         AND b.status NOT IN ('CANCELLED', 'EXPIRED')`,
+      [scheduleId, resolvedSeatIds]
+    );
+    if (bookedCheck.rows.length > 0) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Maaf, salah satu kursi baru saja dipesan oleh penonton lain." },
+        { status: 409 }
       );
-      if (bookedCheck.rows.length > 0) {
-        return NextResponse.json(
-          { success: false, error: "Maaf, salah satu kursi baru saja dipesan oleh penonton lain." },
-          { status: 409 }
-        );
-      }
+    }
 
-      if (sessionId) {
-        const lockCheck = await query(
-          `SELECT seat_id
-           FROM seat_locks
-           WHERE schedule_id = $1
-             AND seat_id = ANY($2::int[])
-             AND session_id <> $3
-             AND expires_at > NOW()`,
-          [scheduleId, resolvedSeatIds, sessionId]
-        ).catch(() => ({ rows: [] }));
-        if (lockCheck.rows.length > 0) {
-          return NextResponse.json(
-            { success: false, error: "Kursi sedang dikunci oleh penonton lain." },
-            { status: 409 }
-          );
+    const lockCheck = await client.query(
+      `SELECT seat_id
+       FROM seat_locks
+       WHERE schedule_id = $1
+         AND seat_id = ANY($2::int[])
+         AND expires_at > NOW()
+         AND ($3::text IS NULL OR session_id <> $3)`,
+      [scheduleId, resolvedSeatIds, sessionId ? String(sessionId) : null]
+    );
+    if (lockCheck.rows.length > 0) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Kursi sedang dikunci oleh penonton lain." },
+        { status: 409 }
+      );
+    }
+
+    // 4. Compute server-side authoritative price (never trust client totalPrice)
+    const pricingSettings = await getPricingSettings();
+    const effective = computeEffectiveTicketPrice({
+      basePrice: schedule.base_price,
+      studioWeekdayPrice: schedule.weekday_price,
+      weekendSurcharge: schedule.weekend_surcharge,
+      holidaySurcharge: schedule.holiday_surcharge,
+      showDate: schedule.show_date,
+      holidayDates: pricingSettings.holidayDates,
+      weekendDays: pricingSettings.weekendDays,
+    });
+
+    const seatPrices = resolvedSeats.map((s) => ({
+      ...s,
+      finalPrice: Math.round(effective.price * (Number(s.price_multiplier) || 1)),
+    }));
+    const ticketSubtotal = seatPrices.reduce((sum, s) => sum + s.finalPrice, 0);
+
+    // Validate promo if provided
+    let promoDiscount = 0;
+    if (promoTitle && String(promoTitle).trim()) {
+      const promoRes = await client.query(
+        `SELECT discount_type, discount_value, max_discount, min_tickets, min_amount, valid_until
+         FROM promos
+         WHERE title = $1 AND is_active = true
+         LIMIT 1`,
+        [String(promoTitle).trim()]
+      );
+      if (promoRes.rows.length > 0) {
+        const promo = promoRes.rows[0];
+        const notExpired = !promo.valid_until || new Date(promo.valid_until) >= new Date();
+        const meetsTickets = seatPrices.length >= Number(promo.min_tickets || 0);
+        const meetsAmount = ticketSubtotal >= Number(promo.min_amount || 0);
+        if (notExpired && meetsTickets && meetsAmount) {
+          if (promo.discount_type === "percentage") {
+            const raw = Math.round((ticketSubtotal * Number(promo.discount_value || 0)) / 100);
+            promoDiscount = promo.max_discount ? Math.min(raw, Number(promo.max_discount)) : raw;
+          } else if (promo.discount_type === "b1g1") {
+            promoDiscount = seatPrices.length >= 2 ? seatPrices[0].finalPrice : 0;
+          } else {
+            promoDiscount = Math.min(ticketSubtotal, Number(promo.discount_value || 0));
+          }
         }
       }
     }
 
-    // 4. Generate booking code (CP = Cinépolos)
-    const randomCode = "CP-" + Math.floor(100000 + Math.random() * 900000);
+    const serviceFeeTotal = seatPrices.length * (Number(pricingSettings.serviceFeePerTicket) || 0);
+    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal);
+
+    // Validate payment method against active payment_methods
+    let verifiedPaymentMethod = "QRIS";
+    if (paymentMethod && String(paymentMethod).trim()) {
+      const pmRes = await client.query(
+        "SELECT name FROM payment_methods WHERE LOWER(name) = LOWER($1) AND is_active = true LIMIT 1",
+        [String(paymentMethod).trim()]
+      );
+      if (pmRes.rows.length > 0) {
+        verifiedPaymentMethod = pmRes.rows[0].name;
+      }
+    }
+
+    // 5. Generate cryptographically random booking code & insert booking
+    const randomCode = "CP-" + randomInt(100000, 1000000);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-    // 5. Insert into bookings (PAID)
-    const bookingRes = await query(
+    const bookingRes = await client.query(
       `INSERT INTO bookings (booking_code, user_id, schedule_id, total_amount, status, expires_at)
        VALUES ($1, $2, $3, $4, 'PAID', $5)
        RETURNING id, booking_code, user_id, schedule_id, total_amount, status, created_at`,
-      [randomCode, userId, scheduleId, totalPrice || 45000, expiresAt]
+      [randomCode, userId, scheduleId, serverTotalAmount, expiresAt]
     );
 
     const bookingId = bookingRes.rows[0].id;
-    const seatCount = resolvedSeatIds.length || seats.length || 1;
-    const pricePerSeat = (totalPrice || 45000) / seatCount;
 
     // 6. Insert each seat into booking_seats
-    for (let i = 0; i < seatCount; i++) {
-      const seatId = resolvedSeatIds[i] || 1;
-      const seatLabel = seats[i] || `S${seatId}`;
-      const qrToken = `QR-${randomCode}-${seatLabel}-${Date.now()}`;
+    for (const s of seatPrices) {
+      const seatLabel = `${s.row_label}${s.seat_number}`;
+      const qrToken = `QR-${randomCode}-${seatLabel}-${randomUUID().slice(0, 8)}`;
 
-      await query(
+      await client.query(
         `INSERT INTO booking_seats (booking_id, schedule_id, seat_id, final_price, seat_status, qr_token)
-         VALUES ($1, $2, $3, $4, 'BOOKED', $5)
-         ON CONFLICT DO NOTHING`,
-        [bookingId, scheduleId, seatId, pricePerSeat, qrToken]
+         VALUES ($1, $2, $3, $4, 'BOOKED', $5)`,
+        [bookingId, scheduleId, s.id, s.finalPrice, qrToken]
       );
     }
 
     // Release session locks after booking confirmed
     if (sessionId) {
-      await query("DELETE FROM seat_locks WHERE schedule_id = $1 AND session_id = $2", [
+      await client.query("DELETE FROM seat_locks WHERE schedule_id = $1 AND session_id = $2", [
         scheduleId,
-        sessionId,
-      ]).catch(() => { });
+        String(sessionId),
+      ]);
     }
 
-    // 7. Insert into payments
-    await query(
+    // 7. Insert into payments using verified method & server-computed amount
+    await client.query(
       `INSERT INTO payments (booking_id, payer_name, payment_method, amount_paid, payment_status, paid_at)
-       VALUES ($1, $2, 'M_TIXX_WALLET', $3, 'PAID', CURRENT_TIMESTAMP)`,
-      [bookingId, name, totalPrice || 45000]
+       VALUES ($1, $2, $3, $4, 'PAID', CURRENT_TIMESTAMP)`,
+      [bookingId, customerDisplayName, verifiedPaymentMethod, serverTotalAmount]
     );
 
     // 8. Insert into audit_logs
-    await query(
+    await client.query(
       `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
        VALUES ('bookings', $1, 'INSERT', '{}'::jsonb, $2::jsonb, $3)`,
       [
         bookingId,
-        JSON.stringify({ booking_code: randomCode, seats, total: totalPrice, customerName: name }),
-        name,
+        JSON.stringify({
+          booking_code: randomCode,
+          seats: seatPrices.map((s) => `${s.row_label}${s.seat_number}`),
+          total: serverTotalAmount,
+          customerName: customerDisplayName,
+        }),
+        customerDisplayName,
       ]
     );
+
+    await client.query("COMMIT");
 
     return NextResponse.json({
       success: true,
@@ -264,10 +372,15 @@ export async function POST(request) {
       booking: bookingRes.rows[0],
     });
   } catch (error) {
+    if (client) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
     console.error("Booking API error:", error.message);
     return NextResponse.json(
       { success: false, error: error.message },
       { status: 500 }
     );
+  } finally {
+    if (client) client.release();
   }
 }

@@ -11,12 +11,13 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [gender, setGender] = useState("Pria");
   const [birthDate, setBirthDate] = useState("");
+  const [pin, setPin] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName || !phoneNumber || !email) {
-      alert("Harap lengkapi semua data pendaftaran c.polos.");
+    if (!fullName || !phoneNumber || !email || !/^\d{6}$/.test(pin)) {
+      alert("Harap lengkapi semua data pendaftaran c.polos termasuk PIN 6 digit angka.");
       return;
     }
     setIsLoading(true);
@@ -24,7 +25,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, phoneNumber, email, gender, birthDate, pin: "123456" }),
+        body: JSON.stringify({ fullName, phoneNumber, email, gender, birthDate, pin }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -185,6 +186,24 @@ export default function RegisterPage() {
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
                   />
                 </div>
+              </div>
+
+              {/* PIN 6 Digit */}
+              <div>
+                <label htmlFor="reg-pin" className="sr-only">
+                  Buat PIN (6 digit angka)
+                </label>
+                <input
+                  id="reg-pin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="Buat PIN (6 digit angka)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                />
               </div>
 
               {/* Submit Button */}

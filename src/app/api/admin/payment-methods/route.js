@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
+import { requireStaff } from "@/lib/session";
 
-export async function GET() {
+export async function GET(request) {
+  const { error } = await requireStaff(request, ["ADMIN"]);
+  if (error) return error;
   try {
     await ensurePaymentMethodsTable();
     const res = await query(
@@ -16,6 +19,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const { error } = await requireStaff(request, ["ADMIN"]);
+  if (error) return error;
   try {
     await ensurePaymentMethodsTable();
     const body = await request.json();
@@ -36,6 +41,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const { error } = await requireStaff(request, ["ADMIN"]);
+  if (error) return error;
   try {
     await ensurePaymentMethodsTable();
     const body = await request.json();
@@ -66,6 +73,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const { error } = await requireStaff(request, ["ADMIN"]);
+  if (error) return error;
   try {
     await ensurePaymentMethodsTable();
     const { searchParams } = new URL(request.url);
