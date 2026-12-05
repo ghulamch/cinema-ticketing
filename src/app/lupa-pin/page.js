@@ -21,6 +21,7 @@ export default function LupaPinPage() {
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [showPin, setShowPin] = useState(false);
+  const [verifiedUser, setVerifiedUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -60,21 +61,13 @@ export default function LupaPinPage() {
     }
   };
 
-  const handleResetPin = async (e) => {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
 
     if (!/^\d{6}$/.test(otpCode)) {
       setErrorMsg("Masukkan 6 digit kode OTP yang dikirim ke email.");
-      return;
-    }
-    if (!/^\d{6}$/.test(newPin)) {
-      setErrorMsg("PIN baru harus terdiri dari 6 digit angka.");
-      return;
-    }
-    if (newPin !== confirmPin) {
-      setErrorMsg("Konfirmasi PIN baru tidak cocok.");
       return;
     }
 
@@ -91,6 +84,32 @@ export default function LupaPinPage() {
         return;
       }
 
+      setVerifiedUser(verifyData.user || null);
+      setStep(3);
+      setSuccessMsg("OTP berhasil diverifikasi! Silakan buat PIN baru 6 digit.");
+    } catch {
+      setErrorMsg("Terjadi kesalahan koneksi ke server.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSaveNewPin = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    if (!/^\d{6}$/.test(newPin)) {
+      setErrorMsg("PIN baru harus terdiri dari 6 digit angka.");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setErrorMsg("Konfirmasi PIN baru tidak cocok.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
       const pinRes = await fetch("/api/auth/pin", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -102,8 +121,8 @@ export default function LupaPinPage() {
         return;
       }
 
-      if (typeof window !== "undefined" && verifyData.user) {
-        localStorage.setItem("cinepolos_user", JSON.stringify(verifyData.user));
+      if (typeof window !== "undefined" && verifiedUser) {
+        localStorage.setItem("cinepolos_user", JSON.stringify(verifiedUser));
       }
       alert("PIN baru berhasil disimpan! Kamu sudah masuk ke akun Cinépolos.");
       router.push("/");
@@ -183,10 +202,10 @@ export default function LupaPinPage() {
                   {isLoading ? "Mengirim OTP..." : "Kirim Kode OTP"}
                 </button>
               </form>
-            ) : (
-              <form onSubmit={handleResetPin} className="space-y-4">
+            ) : step === 2 ? (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Masukkan kode OTP yang dikirim ke <strong className="text-slate-800">{targetEmail}</strong> lalu buat PIN baru (6 digit angka).
+                  Masukkan 6 digit kode OTP yang dikirim ke <strong className="text-slate-800">{targetEmail}</strong> untuk memverifikasi akun kamu.
                 </p>
                 {previewCode && (
                   <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-800">
@@ -209,6 +228,33 @@ export default function LupaPinPage() {
                     required
                   />
                 </div>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-3 text-xs sm:text-[13px] font-semibold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-50"
+                >
+                  {isLoading ? "Memverifikasi OTP..." : "Verifikasi OTP"}
+                </button>
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep(1);
+                      setOtpCode("");
+                      setErrorMsg("");
+                      setSuccessMsg("");
+                    }}
+                    className="text-xs font-semibold text-[#D97706] hover:underline"
+                  >
+                    Kirim Ulang / Ganti Akun
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleSaveNewPin} className="space-y-4">
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Buat PIN baru (6 digit angka) untuk akun <strong className="text-slate-800">{targetEmail}</strong>.
+                </p>
                 <div>
                   <label htmlFor="forgot-new-pin" className="block text-[11px] font-semibold text-slate-600 mb-1">
                     PIN Baru (6 digit angka)
@@ -257,22 +303,8 @@ export default function LupaPinPage() {
                   disabled={isLoading}
                   className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-3 text-xs sm:text-[13px] font-semibold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-50"
                 >
-                  {isLoading ? "Menyimpan..." : "Verifikasi OTP & Simpan PIN Baru"}
+                  {isLoading ? "Menyimpan..." : "Simpan PIN Baru"}
                 </button>
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep(1);
-                      setOtpCode("");
-                      setErrorMsg("");
-                      setSuccessMsg("");
-                    }}
-                    className="text-xs font-semibold text-[#D97706] hover:underline"
-                  >
-                    Kirim Ulang / Ganti Akun
-                  </button>
-                </div>
               </form>
             )}
           </div>
