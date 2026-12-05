@@ -7,6 +7,7 @@ import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { BRAND, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
+import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
 const CITIES = [
@@ -500,7 +501,7 @@ function MovieDetailContent() {
 
   const getPromoEligibility = (p) => {
     if (!p || p.is_active === false) return { eligible: false, reason: "Tidak aktif" };
-    if (p.valid_until && new Date(p.valid_until) < new Date()) {
+    if (isPromoExpired(p.valid_until)) {
       return { eligible: false, reason: "Promo kedaluwarsa" };
     }
     if (selectedSeats.length === 0) {
@@ -555,16 +556,11 @@ function MovieDetailContent() {
 
   const promoDiscount = useMemo(() => {
     if (!appliedPromo || selectedSeats.length === 0) return 0;
-    if (appliedPromo.discount_type === "percent" || appliedPromo.discount_type === "percentage") {
-      return Math.round((totalSeatPrice * Number(appliedPromo.discount_value || 0)) / 100);
-    }
-    if (appliedPromo.discount_type === "b1g1") {
-      if (selectedSeats.length < 2) return 0;
-      const base = Number(activeSeatSchedule?.base_price || 45000);
-      const firstMult = Number(selectedSeats[0]?.price_multiplier) || 1;
-      return Math.round(base * firstMult);
-    }
-    return Math.min(totalSeatPrice, Number(appliedPromo.discount_value || 0));
+    return computePromoDiscount({
+      promo: appliedPromo,
+      ticketSubtotal: totalSeatPrice,
+      seatUnitPrices: selectedSeats.map((s) => getSeatUnitPrice(s)),
+    });
   }, [appliedPromo, selectedSeats, totalSeatPrice, activeSeatSchedule]);
 
   const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
@@ -586,6 +582,7 @@ function MovieDetailContent() {
           seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
           totalPrice: finalPayableTotal,
           paymentMethod: selectedPayment?.name || "QRIS",
+          promoId: appliedPromo?.id || null,
           promoTitle: appliedPromo?.title || null,
         }),
       });

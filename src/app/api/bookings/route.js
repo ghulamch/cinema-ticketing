@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from "crypto";
 import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { computeEffectiveTicketPrice, computeSeatTierPrice, getPricingSettings } from "@/lib/pricing-db";
+import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { requireAuth } from "@/lib/session";
 
 const MAX_SEATS_PER_BOOKING = 8;
@@ -98,6 +99,7 @@ export async function POST(request) {
       sessionId,
       seats = [],
       paymentMethod,
+      promoId,
       promoTitle,
     } = body;
 
@@ -314,18 +316,31 @@ export async function POST(request) {
 
     // Validate promo if provided
     let promoDiscount = 0;
-    if (promoTitle && String(promoTitle).trim()) {
-      const promoRes = await client.query(
-        `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
-                target_movie_id, target_movie_ids, target_payment_methods
-         FROM promos
-         WHERE title = $1 AND is_active = true
-         LIMIT 1`,
-        [String(promoTitle).trim()]
-      );
+    const cleanPromoId = Number(promoId);
+    const hasPromoId = Number.isInteger(cleanPromoId) && cleanPromoId > 0;
+    const cleanPromoTitle = promoTitle ? String(promoTitle).trim() : "";
+
+    if (hasPromoId || cleanPromoTitle) {
+      const promoRes = hasPromoId
+        ? await client.query(
+            `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
+                    target_movie_id, target_movie_ids, target_payment_methods
+             FROM promos
+             WHERE id = $1 AND is_active = true
+             LIMIT 1`,
+            [cleanPromoId]
+          )
+        : await client.query(
+            `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
+                    target_movie_id, target_movie_ids, target_payment_methods
+             FROM promos
+             WHERE LOWER(TRIM(title)) = LOWER($1) AND is_active = true
+             LIMIT 1`,
+            [cleanPromoTitle]
+          );
       if (promoRes.rows.length > 0) {
         const promo = promoRes.rows[0];
-        const notExpired = !promo.valid_until || new Date(promo.valid_until) >= new Date();
+        const notExpired = !isPromoExpired(promo.valid_until);
         const meetsTickets = seatPrices.length >= Number(promo.min_tickets || 0);
         const meetsSpend = ticketSubtotal >= Number(promo.min_spend || 0);
 
@@ -347,13 +362,11 @@ export async function POST(request) {
         const pmMatch = targetPms.length === 0 || targetPms.includes(verifiedPaymentMethod.toLowerCase());
 
         if (notExpired && meetsTickets && meetsSpend && movieMatch && pmMatch) {
-          if (promo.discount_type === "percent" || promo.discount_type === "percentage") {
-            promoDiscount = Math.round((ticketSubtotal * Number(promo.discount_value || 0)) / 100);
-          } else if (promo.discount_type === "b1g1") {
-            promoDiscount = seatPrices.length >= 2 ? seatPrices[0].finalPrice : 0;
-          } else {
-            promoDiscount = Math.min(ticketSubtotal, Number(promo.discount_value || 0));
-          }
+          promoDiscount = computePromoDiscount({
+            promo,
+            ticketSubtotal,
+            seatUnitPrices: seatPrices.map((s) => s.finalPrice),
+          });
         }
       }
     }

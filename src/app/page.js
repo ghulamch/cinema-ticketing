@@ -11,6 +11,7 @@ import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import { BRAND, AMBIENT_BG } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
+import { computePromoDiscount } from "@/lib/promo-utils";
 import { stripHtmlTags } from "@/lib/sanitize-html";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
@@ -549,14 +550,13 @@ export default function CinepolosPortal() {
     if (!appliedPromo || selectedSeats.length === 0) return 0;
     const stillEligible = eligiblePromos.some((p) => p.id === appliedPromo.id);
     if (!stillEligible) return 0;
-    if (appliedPromo.discount_type === "percent") {
-      return Math.round((grandTotal * Number(appliedPromo.discount_value || 0)) / 100);
-    }
-    if (appliedPromo.discount_type === "b1g1") {
-      return Number(activeShowtime?.price || 50000);
-    }
-    return Math.min(grandTotal, Number(appliedPromo.discount_value || 0));
-  }, [appliedPromo, eligiblePromos, grandTotal, selectedSeats.length, activeShowtime?.price]);
+    const unitPrice = Number(activeShowtime?.price || 50000);
+    return computePromoDiscount({
+      promo: appliedPromo,
+      ticketSubtotal: grandTotal,
+      seatUnitPrices: selectedSeats.map(() => unitPrice),
+    });
+  }, [appliedPromo, eligiblePromos, grandTotal, selectedSeats, activeShowtime?.price]);
 
   const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
   const finalPayableTotal = Math.max(0, grandTotal - promoDiscount + serviceFeeTotal);
@@ -578,6 +578,7 @@ export default function CinepolosPortal() {
           seats: selectedSeats,
           totalPrice: finalPayableTotal,
           paymentMethod: selectedPm?.name || "QRIS",
+          promoId: appliedPromo?.id || null,
           promoTitle: appliedPromo?.title || null,
           customerName: customerName || currentUser?.fullName || "Pelanggan",
           customerPhone: customerPhone || currentUser?.phoneNumber || "",
