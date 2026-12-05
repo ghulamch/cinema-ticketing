@@ -667,35 +667,80 @@ export default function ProfileHubPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="profile-birth-date" className="block text-[10px] font-semibold text-slate-500 mb-0.5">
-                    Tanggal lahir
-                  </label>
-                  <input
-                    ref={birthDateRef}
-                    id="profile-birth-date"
-                    type="date"
-                    value={birthDate}
-                    max={new Date().toISOString().split("T")[0]}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    birthDateRef.current?.focus();
-                    try {
-                      birthDateRef.current?.showPicker?.();
-                    } catch {
-                      // Fallback for browsers without showPicker
+              <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 space-y-1.5">
+                <label className="block text-[10px] font-semibold text-slate-500">
+                  Tanggal lahir
+                </label>
+                {(() => {
+                  const [bYear = "", bMonth = "", bDay = ""] = (birthDate || "").split("-");
+                  const updateBirthPart = (part, val) => {
+                    const y = part === "y" ? val : bYear || "2000";
+                    const m = part === "m" ? val : bMonth || "01";
+                    const d = part === "d" ? val : bDay || "01";
+                    if (!val && part === "y" && !bMonth && !bDay) {
+                      setBirthDate("");
+                      return;
                     }
-                  }}
-                  className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
-                >
-                  Pilih
-                </button>
+                    setBirthDate(`${y}-${m}-${d}`);
+                  };
+                  const months = [
+                    { v: "01", l: "Januari" },
+                    { v: "02", l: "Februari" },
+                    { v: "03", l: "Maret" },
+                    { v: "04", l: "April" },
+                    { v: "05", l: "Mei" },
+                    { v: "06", l: "Juni" },
+                    { v: "07", l: "Juli" },
+                    { v: "08", l: "Agustus" },
+                    { v: "09", l: "September" },
+                    { v: "10", l: "Oktober" },
+                    { v: "11", l: "November" },
+                    { v: "12", l: "Desember" },
+                  ];
+                  return (
+                    <div className="grid grid-cols-3 gap-2">
+                      <select
+                        aria-label="Tanggal lahir"
+                        value={bDay}
+                        onChange={(e) => updateBirthPart("d", e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                      >
+                        <option value="">Tgl</option>
+                        {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
+                          <option key={d} value={d}>
+                            {Number(d)}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Bulan lahir"
+                        value={bMonth}
+                        onChange={(e) => updateBirthPart("m", e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                      >
+                        <option value="">Bulan</option>
+                        {months.map((m) => (
+                          <option key={m.v} value={m.v}>
+                            {m.l}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Tahun lahir"
+                        value={bYear}
+                        onChange={(e) => updateBirthPart("y", e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                      >
+                        <option value="">Tahun</option>
+                        {Array.from({ length: 90 }, (_, i) => String(2026 - i)).map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5">
