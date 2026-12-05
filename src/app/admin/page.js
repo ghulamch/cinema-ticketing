@@ -383,7 +383,6 @@ export default function AdminDashboardPage() {
   // Navigation Tabs: dashboard, schedules, transactions, movies, scanner, studios, users, audit
   const [activeTab, setActiveTab] = useState("dashboard");
   const [analyticsPeriod, setAnalyticsPeriod] = useState("3_MONTHS");
-  const [salesToggle, setSalesToggle] = useState("TODAY");
   const [salesFreq, setSalesFreq] = useState("DAY");
   const [globalSearch, setGlobalSearch] = useState("");
 
@@ -2224,7 +2223,7 @@ export default function AdminDashboardPage() {
     let points = [];
 
     if (salesFreq === "DAY") {
-      const src = salesToggle === "TODAY" ? (trend.hourlyToday || []) : (trend.hourlyAll || []);
+      const src = trend.hourlyToday || [];
       const hourMap = new Map();
       src.forEach((r) => hourMap.set(Number(r.hour_num), { orders: Number(r.orders) || 0, revenue: Number(r.revenue) || 0 }));
       const slots = [8, 10, 12, 14, 16, 18, 20, 22];
@@ -2267,7 +2266,7 @@ export default function AdminDashboardPage() {
     const areaPath = `${linePath} L ${width},80 L 0,80 Z`;
 
     return { points: coords, linePath, areaPath };
-  }, [dashboardData?.salesTrend, salesFreq, salesToggle]);
+  }, [dashboardData?.salesTrend, salesFreq]);
 
   // Sparkline 7-day path for Visitors Card
   const visitorsSparkline = useMemo(() => {
@@ -2753,22 +2752,6 @@ export default function AdminDashboardPage() {
                   <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-slate-900">Tren Penjualan</h3>
-
-                      {/* Segmented Pill Toggle */}
-                      <div className="flex bg-[#EBF3EF] p-0.5 rounded-full text-xs font-medium">
-                        <button
-                          onClick={() => setSalesToggle("ALL_IN")}
-                          className={`px-3 py-1 rounded-full transition ${salesToggle === "ALL_IN" ? "bg-white text-slate-900 font-bold shadow-xs" : "text-slate-500 hover:text-slate-800"}`}
-                        >
-                          All-In
-                        </button>
-                        <button
-                          onClick={() => setSalesToggle("TODAY")}
-                          className={`px-3 py-1 rounded-full transition ${salesToggle === "TODAY" ? "bg-[#165A48] text-white font-bold shadow-xs" : "text-slate-500 hover:text-slate-800"}`}
-                        >
-                          Hari Ini
-                        </button>
-                      </div>
                     </div>
 
                     <span className="text-[11px] tabular-nums text-slate-400 block -mt-2">
@@ -2781,19 +2764,19 @@ export default function AdminDashboardPage() {
                     <div className="grid grid-cols-3 gap-2 py-1 text-center bg-slate-50/70 p-3 rounded-xl border border-slate-100">
                       <div>
                         <div className="text-xl font-black font-sans text-slate-900 tabular-nums">
-                          {salesToggle === "TODAY" ? (metrics.todayTicketsSold || 0) : (metrics.totalTicketsSold || 0)}
+                          {salesFreq === "DAY" ? (metrics.todayTicketsSold || 0) : (metrics.totalTicketsSold || 0)}
                         </div>
                         <span className="text-[10px] text-slate-400 block">Terjual</span>
                       </div>
                       <div>
                         <div className="text-xl font-black font-sans text-rose-600 tabular-nums">
-                          {salesToggle === "TODAY" ? (metrics.todayRefunded || 0) : (metrics.refundedBookings || 0)}
+                          {salesFreq === "DAY" ? (metrics.todayRefunded || 0) : (metrics.refundedBookings || 0)}
                         </div>
                         <span className="text-[10px] text-slate-400 block">Batal/Exp</span>
                       </div>
                       <div>
                         <div className="text-xl font-black font-sans text-slate-900 tabular-nums">
-                          {salesToggle === "TODAY" ? (metrics.availableStockToday || 0) : (metrics.availableStockAll || 0)}
+                          {salesFreq === "DAY" ? (metrics.availableStockToday || 0) : (metrics.availableStockAll || 0)}
                         </div>
                         <span className="text-[10px] text-slate-400 block">Sisa Kursi</span>
                       </div>
