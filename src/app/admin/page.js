@@ -2661,7 +2661,10 @@ export default function AdminDashboardPage() {
                           </svg>
                         </div>
 
-                        <div className="text-right">
+                        <div
+                          className="text-right"
+                          title="Persentase booking berstatus PAID dari total seluruh booking"
+                        >
                           <div className="text-sm font-bold font-sans text-slate-900 tabular-nums">
                             {metrics.totalBookings > 0 ? Math.round((metrics.paidBookings / metrics.totalBookings) * 100) : 0}%
                           </div>
@@ -2689,7 +2692,10 @@ export default function AdminDashboardPage() {
                           </svg>
                         </div>
 
-                        <div className="text-right">
+                        <div
+                          className="text-right"
+                          title="Persentase tiket terjual yang sudah check-in / di-scan di Gate"
+                        >
                           <div className="text-sm font-bold font-sans text-slate-900 tabular-nums">
                             {metrics.totalTicketsSold > 0 ? Math.round((metrics.checkedInCount / metrics.totalTicketsSold) * 100) : 0}%
                           </div>
@@ -2760,22 +2766,14 @@ export default function AdminDashboardPage() {
                         : "-"}
                     </span>
 
-                    {/* 3 Real DB Stat Counters */}
-                    <div className="grid grid-cols-3 gap-2 py-1 text-center bg-slate-50/70 p-3 rounded-xl border border-slate-100">
+                    {/* 2 Real DB Stat Counters */}
+                    <div className="grid grid-cols-2 gap-2 py-1 text-center bg-slate-50/70 p-3 rounded-xl border border-slate-100">
                       <div>
                         <div className="text-xl font-black font-sans text-slate-900 tabular-nums">
                           {salesFreq === "DAY" ? (metrics.todayTicketsSold || 0) : (metrics.totalTicketsSold || 0)}
                         </div>
                         <span className="text-[10px] text-slate-400 block">
                           {salesFreq === "DAY" ? "Terjual (Hari Ini)" : "Terjual"}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="text-xl font-black font-sans text-rose-600 tabular-nums">
-                          {salesFreq === "DAY" ? (metrics.todayRefunded || 0) : (metrics.refundedBookings || 0)}
-                        </div>
-                        <span className="text-[10px] text-slate-400 block">
-                          {salesFreq === "DAY" ? "Batal (Hari Ini)" : "Batal/Exp"}
                         </span>
                       </div>
                       <div>
