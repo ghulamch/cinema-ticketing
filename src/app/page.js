@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
-import { BRAND } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
@@ -648,7 +648,7 @@ export default function CinepolosPortal() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#F1F5F9] text-slate-800">
+    <div style={AMBIENT_BG} className="relative min-h-screen text-slate-800">
       {/* 1. Shared SiteHeader */}
       <SiteHeader
         selectedCity={selectedCity}

@@ -7,6 +7,7 @@ import { slugifyTitle } from "@/lib/slug";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
+import { AMBIENT_BG } from "@/lib/brand";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -99,7 +100,7 @@ export default function MyOrdersPage() {
   const listToRender = viewMode === "active" ? activeBookings : historyBookings;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader />
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 pb-24 space-y-6">

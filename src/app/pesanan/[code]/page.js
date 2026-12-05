@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { BRAND } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -90,7 +90,7 @@ function TicketDetailContent() {
   const discountAmount = Math.max(0, subtotal + serviceFeeTotal - totalPaid);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader />
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 pb-24 space-y-6">
@@ -306,7 +306,7 @@ function TicketDetailContent() {
 
 export default function TicketDetailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6]" />}>
+    <Suspense fallback={<div style={AMBIENT_BG} className="min-h-screen" />}>
       <TicketDetailContent />
     </Suspense>
   );

@@ -6,12 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
-};
+import { BRAND, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
 
 const CITIES = [
   "JABODETABEK",

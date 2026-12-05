@@ -4,12 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
-};
+import { AMBIENT_BG } from "@/lib/brand";
 
 export default function FilmListPage() {
   const { lang, localePath } = useLang();

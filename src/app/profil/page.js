@@ -7,12 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
-};
+import { AMBIENT_BG } from "@/lib/brand";
 
 function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
   const [open, setOpen] = useState(false);

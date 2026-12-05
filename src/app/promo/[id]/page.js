@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
+import { AMBIENT_BG } from "@/lib/brand";
 
 function PromoDetailContent() {
   const params = useParams();
@@ -46,7 +47,7 @@ function PromoDetailContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-24 space-y-5">
@@ -167,7 +168,7 @@ function PromoDetailContent() {
 
 export default function PromoDetailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6]" />}>
+    <Suspense fallback={<div style={AMBIENT_BG} className="min-h-screen" />}>
       <PromoDetailContent />
     </Suspense>
   );

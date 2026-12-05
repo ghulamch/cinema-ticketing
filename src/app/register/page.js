@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AMBIENT_BG } from "@/lib/brand";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -59,7 +60,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#FAF8F5] to-[#F5F3EF] text-slate-800 flex flex-col justify-between">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col justify-between">
       {/* Top Navbar: Minimalist Cinépolos Logo */}
       <header className="w-full px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
         <div className="mx-auto max-w-6xl">

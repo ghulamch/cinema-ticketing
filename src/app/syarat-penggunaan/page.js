@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
+import { AMBIENT_BG } from "@/lib/brand";
 
 export default function TermsPage() {
   const { lang, localePath } = useLang();
@@ -47,7 +48,7 @@ export default function TermsPage() {
       ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-20 space-y-6">
