@@ -24,7 +24,16 @@ export async function initDatabase({ force = false } = {}) {
         // Table doesn't exist yet, proceed with full initialization
       }
     }
-  // 1. Table users
+  // 1. Enum user_role & Table users
+  await query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
+        CREATE TYPE user_role AS ENUM ('ADMIN', 'PETUGAS_BIOSKOP', 'PETUGAS_OUTLET', 'OFFICER', 'USER');
+      END IF;
+    END $$;
+  `);
+
   await query(`
     CREATE TABLE IF NOT EXISTS users (
       id BIGSERIAL PRIMARY KEY,
@@ -32,9 +41,42 @@ export async function initDatabase({ force = false } = {}) {
       email VARCHAR(255) NOT NULL UNIQUE,
       phone_number VARCHAR(50) NOT NULL,
       password_hash VARCHAR(255) NOT NULL,
-      role VARCHAR(50) DEFAULT 'CUSTOMER',
+      role user_role DEFAULT 'USER',
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+  `);
+
+  // Idempotent migration: unify CUSTOMER -> USER and convert varchar role -> user_role ENUM
+  await query(`
+    DO $$
+    DECLARE
+      col_udt TEXT;
+    BEGIN
+      SELECT udt_name INTO col_udt
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'role';
+
+      IF col_udt IS NOT NULL AND col_udt <> 'user_role' THEN
+        UPDATE users
+        SET role = 'USER'
+        WHERE role IS NULL OR UPPER(TRIM(role::text)) IN ('CUSTOMER', '');
+
+        ALTER TABLE users ALTER COLUMN role DROP DEFAULT;
+        ALTER TABLE users
+          ALTER COLUMN role TYPE user_role USING (
+            CASE
+              WHEN UPPER(TRIM(role::text)) = 'ADMIN' THEN 'ADMIN'::user_role
+              WHEN UPPER(TRIM(role::text)) = 'PETUGAS_BIOSKOP' THEN 'PETUGAS_BIOSKOP'::user_role
+              WHEN UPPER(TRIM(role::text)) = 'PETUGAS_OUTLET' THEN 'PETUGAS_OUTLET'::user_role
+              WHEN UPPER(TRIM(role::text)) = 'OFFICER' THEN 'OFFICER'::user_role
+              ELSE 'USER'::user_role
+            END
+          );
+        ALTER TABLE users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
+      ELSE
+        UPDATE users SET role = 'USER'::user_role WHERE role IS NULL;
+      END IF;
+    END $$;
   `);
 
   // 2. Table cinemas

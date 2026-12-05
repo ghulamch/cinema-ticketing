@@ -137,7 +137,7 @@ export function exportUsersToExcel(
     Nama: u.name || "-",
     Email: u.email || "-",
     "No. HP": u.phone_number || "-",
-    Role: u.role || "CUSTOMER",
+    Role: u.role || "USER",
     Kota: u.city || "-",
   }));
 
