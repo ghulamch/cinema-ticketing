@@ -567,7 +567,11 @@ function MovieDetailContent() {
   const finalPayableTotal = Math.max(0, totalSeatPrice - promoDiscount + serviceFeeTotal);
 
   const handleConfirmBooking = async () => {
-    if (!activeSeatSchedule || selectedSeats.length === 0 || isBookingSubmitting) return;
+    if (!activeSeatSchedule || isBookingSubmitting) return;
+    if (selectedSeats.length !== ticketQty) {
+      setSeatLockError(`Silakan pilih tepat ${ticketQty} kursi sesuai jumlah tiket yang dipilih.`);
+      return;
+    }
     setIsBookingSubmitting(true);
     setSeatLockError("");
     try {
@@ -577,6 +581,7 @@ function MovieDetailContent() {
         body: JSON.stringify({
           movieTitle: movie?.title,
           scheduleId: activeSeatSchedule.id,
+          expectedSeatCount: ticketQty,
           seatIds: selectedSeats.map((s) => Number(s.id)),
           sessionId: sessionIdRef.current,
           seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
@@ -989,6 +994,12 @@ function MovieDetailContent() {
                   <span>{formatRupiah(finalPayableTotal)}</span>
                 </div>
 
+                {selectedSeats.length !== ticketQty && (
+                  <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+                    Pilih tepat {ticketQty} kursi ({selectedSeats.length}/{ticketQty} terpilih) untuk lanjut bayar.
+                  </p>
+                )}
+
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
                     type="button"
@@ -1001,7 +1012,7 @@ function MovieDetailContent() {
                   <button
                     type="button"
                     onClick={handleConfirmBooking}
-                    disabled={selectedSeats.length === 0 || isBookingSubmitting}
+                    disabled={selectedSeats.length !== ticketQty || isBookingSubmitting}
                     className="rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white disabled:opacity-40 transition"
                   >
                     {isBookingSubmitting ? "Memproses..." : "Lanjut Bayar"}

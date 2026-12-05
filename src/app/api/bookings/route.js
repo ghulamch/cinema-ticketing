@@ -108,6 +108,7 @@ export async function POST(request) {
     const {
       movieTitle,
       scheduleId: reqScheduleId,
+      expectedSeatCount,
       seatIds: reqSeatIds,
       sessionId,
       seats = [],
@@ -124,6 +125,13 @@ export async function POST(request) {
     }
 
     const requestedCount = Array.isArray(reqSeatIds) && reqSeatIds.length > 0 ? reqSeatIds.length : seats.length;
+    const expectedCount = Number(expectedSeatCount);
+    if (Number.isInteger(expectedCount) && expectedCount > 0 && requestedCount !== expectedCount) {
+      return NextResponse.json(
+        { success: false, error: `Jumlah kursi yang dipilih (${requestedCount}) harus sesuai dengan jumlah tiket (${expectedCount}).` },
+        { status: 400 }
+      );
+    }
     if (requestedCount > MAX_SEATS_PER_BOOKING) {
       return NextResponse.json(
         { success: false, error: `Maksimal ${MAX_SEATS_PER_BOOKING} kursi per transaksi.` },
