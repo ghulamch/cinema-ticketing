@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { requireStaff } from "@/lib/session";
+import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
 const MAX_POSTER_BYTES = 3 * 1024 * 1024;
 const SAFE_POSTER_URL_REGEX = /^(\/[a-zA-Z0-9._\-\/]+|https:\/\/.+)$/;
@@ -83,7 +84,7 @@ export async function POST(request) {
         status,
         finalPosterSrc,
         badgeFormat,
-        synopsis.trim(),
+        sanitizeSynopsisHtml(synopsis),
         Number(body.basePrice || 35000),
       ]
     );
@@ -171,7 +172,7 @@ export async function PUT(request) {
         status,
         finalPosterSrc,
         badgeFormat || oldMovie.badge_format || "Cinépolos Regular",
-        synopsis.trim(),
+        sanitizeSynopsisHtml(synopsis),
         Number(body.basePrice ?? oldMovie.base_price ?? 35000),
         movieId,
       ]

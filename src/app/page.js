@@ -11,6 +11,7 @@ import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import { BRAND, AMBIENT_BG } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
+import { stripHtmlTags } from "@/lib/sanitize-html";
 
 // Real movies dataset matching m.21cineplex.com screenshot reference
 const NOW_PLAYING = [
@@ -1713,7 +1714,7 @@ export default function CinepolosPortal() {
                     )}
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">
-                    {trailerMovie.synopsis || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos."}
+                    {stripHtmlTags(trailerMovie.synopsis) || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos."}
                   </p>
                   <div className="pt-1">
                     <a

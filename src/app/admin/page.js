@@ -18,6 +18,7 @@ import { AdminPaymentsTab } from "@/components/AdminPaymentsTab";
 import { AdminBrandTab } from "@/components/AdminBrandTab";
 import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
 
 function parseTimeToMinutes(t) {
@@ -5477,7 +5478,7 @@ export default function AdminDashboardPage() {
             {/* ADD / EDIT MOVIE MODAL (ADMIN ONLY) */}
             {movieModalOpen && isAdmin && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-                <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
                   <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                     <h3 className="font-bold text-slate-900 text-sm">
                       {editingMovieId ? "Edit Film" : "Tambah Film Baru"}
@@ -5581,6 +5582,17 @@ export default function AdminDashboardPage() {
                       />
                     </div>
 
+                    {/* Sinopsis Film (TinyMCE) */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Sinopsis Film
+                      </label>
+                      <RichTextEditor
+                        value={movieForm.synopsis || ""}
+                        onChange={(val) => setMovieForm((prev) => ({ ...prev, synopsis: val }))}
+                      />
+                    </div>
+
                     {/* Cover Poster Upload & URL */}
                     <div className="pt-1">
                       <label className="block text-[11px] font-semibold text-slate-700 mb-1.5">Cover / Poster Film</label>
@@ -5644,7 +5656,7 @@ export default function AdminDashboardPage() {
             {/* ADD STUDIO MODAL */}
             {studioModalOpen && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-                <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
                   <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                     <h3 className="font-bold text-slate-900 text-sm">Tambah Studio Baru</h3>
                     <button
@@ -5827,7 +5839,7 @@ export default function AdminDashboardPage() {
             {/* ADD USER / STAFF MODAL (Admin -> Admin Cabang, Admin Cabang -> Kasir) */}
             {userModalOpen && (isAdmin || isCinemaOfficer) && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-                <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
                   <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                     <div>
                       <h3 className="font-bold text-slate-900 text-sm">

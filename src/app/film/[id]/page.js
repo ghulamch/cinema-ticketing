@@ -7,6 +7,7 @@ import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { BRAND, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
+import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
 const CITIES = [
   "JABODETABEK",
@@ -888,9 +889,16 @@ function MovieDetailContent() {
         {activeTab === "detail" ? (
           <div className="rounded-2xl bg-white border border-slate-200/80 p-5 text-xs text-slate-600 space-y-2">
             <h3 className="font-bold text-sm text-slate-900">Sinopsis</h3>
-            <p className="leading-relaxed">
-              {movie.synopsis || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat."}
-            </p>
+            {movie.synopsis ? (
+              <div
+                className="leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-amber-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_strong]:text-slate-900"
+                dangerouslySetInnerHTML={{ __html: sanitizeSynopsisHtml(movie.synopsis) }}
+              />
+            ) : (
+              <p className="leading-relaxed">
+                Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat.
+              </p>
+            )}
           </div>
         ) : isAdvanceMovie ? (
           <div className="rounded-2xl bg-white border border-amber-200 p-6 text-center space-y-2">
