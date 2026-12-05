@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
+import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 import { requireStaff } from "@/lib/session";
 
 export async function GET(request) {
@@ -167,9 +168,14 @@ export async function GET(request) {
         m.title AS movie_title,
         m.duration_minutes,
         m.age_rating,
+        COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
         st.name AS studio_name,
         st.studio_type,
         st.cinema_id,
+        COALESCE(st.weekday_price, 35000) AS weekday_price,
+        COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
+        COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+        COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
         c.name AS cinema_name
       FROM schedules s
       JOIN movies m ON s.movie_id = m.id
@@ -399,7 +405,26 @@ export async function GET(request) {
         cinemas: cinemasRes.rows,
         movies: moviesRes.rows,
         studios: studiosRes.rows,
-        schedules: schedulesRes.rows,
+        schedules: await (async () => {
+          const pricingSettings = await getPricingSettings();
+          return schedulesRes.rows.map((sch) => {
+            const effective = computeEffectiveTicketPrice({
+              basePrice: sch.movie_base_price,
+              studioWeekdayPrice: sch.weekday_price,
+              studioWeekdaySurcharge: sch.weekday_surcharge,
+              weekendSurcharge: sch.weekend_surcharge,
+              holidaySurcharge: sch.holiday_surcharge,
+              showDate: sch.show_date,
+              holidayDates: pricingSettings.holidayDates,
+              weekendDays: pricingSettings.weekendDays,
+            });
+            return {
+              ...sch,
+              price: effective.price,
+              price_type: effective.priceType,
+            };
+          });
+        })(),
         users: usersRes.rows,
         recentBookings: bookingsRes.rows,
         auditLogs: auditRes.rows,

@@ -38,16 +38,17 @@ export function exportTransactionsToExcel(
     No: idx + 1,
     "Kode Booking": t.booking_code || "-",
     "Nama Pelanggan": t.customer_name || t.user_name || "Tamu",
-    "No. HP / Email": t.customer_phone || t.user_email || "-",
+    "No. HP / Email":
+      (t.customer_phone && t.customer_phone !== "-" ? t.customer_phone : t.customer_email || t.user_email) || "-",
     Film: t.movie_title || "-",
     Bioskop: t.cinema_name || cinemaName,
     Studio: t.studio_name || t.studio || "-",
     "Tanggal Tayang": t.show_date || "-",
-    "Jam Tayang": t.show_time || t.showtime || "-",
-    Kursi: Array.isArray(t.seats) ? t.seats.join(", ") : t.seats || "-",
-    "Total (Rp)": Number(t.total_price || 0),
+    "Jam Tayang": t.start_time || t.show_time || t.showtime || "-",
+    Kursi: Array.isArray(t.seats) ? t.seats.join(", ") : t.seats_booked || t.seats || "-",
+    "Total (Rp)": Number(t.total_amount ?? t.total_price ?? t.amount_paid ?? 0),
     "Status Bayar": t.booking_status || t.status || "PAID",
-    "Waktu Transaksi": t.created_at ? new Date(t.created_at).toLocaleString("id-ID") : "-",
+    "Waktu Transaksi": t.created_at_formatted || (t.created_at ? new Date(t.created_at).toLocaleString("id-ID") : "-"),
   }));
 
   return saveWorkbook(
@@ -71,7 +72,7 @@ export function exportSchedulesToExcel(
     Tanggal: s.show_date || "-",
     "Jam Mulai": s.start_time || s.show_time || "-",
     "Jam Selesai": s.end_time || "-",
-    "Harga Tiket (Rp)": Number(s.price || 0),
+    "Harga Tiket (Rp)": Number(s.price ?? s.effective_price ?? s.base_price ?? 0),
     Status: s.status || "OPEN",
   }));
 
