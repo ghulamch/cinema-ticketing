@@ -178,14 +178,19 @@ export default function AdminPosTab({
 
   const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
 
-  const eligiblePromos = useMemo(() => {
-    if (!activeSchedule || selectedSeats.length === 0) return [];
-    const movieObj = movies.find((m) => Number(m.id) === Number(activeSchedule.movie_id));
-    return promos.filter((p) => {
-      if (p.is_active === false || isPromoExpired(p.valid_until)) return false;
-      if (selectedSeats.length < Number(p.min_tickets || 0)) return false;
-      if (subtotal < Number(p.min_spend || 0)) return false;
+  const getPromoEligibility = useCallback(
+    (p) => {
+      if (!p || p.is_active === false) return { eligible: false, reason: "Tidak aktif" };
+      if (isPromoExpired(p.valid_until)) return { eligible: false, reason: "Kedaluwarsa" };
+      if (selectedSeats.length === 0) return { eligible: false, reason: "Pilih kursi dahulu" };
+      if (selectedSeats.length < Number(p.min_tickets || 0)) {
+        return { eligible: false, reason: `Min. ${p.min_tickets} tiket` };
+      }
+      if (subtotal < Number(p.min_spend || 0)) {
+        return { eligible: false, reason: `Min. ${formatRupiah(p.min_spend)}` };
+      }
 
+      const movieId = activeSchedule?.movie_id;
       let targetMovies = [];
       try {
         targetMovies = Array.isArray(p.target_movie_ids)
@@ -195,8 +200,8 @@ export default function AdminPosTab({
         targetMovies = [];
       }
       if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
-      if (movieObj && targetMovies.length > 0 && !targetMovies.includes(Number(movieObj.id))) {
-        return false;
+      if (movieId && targetMovies.length > 0 && !targetMovies.includes(Number(movieId))) {
+        return { eligible: false, reason: "Bukan untuk film ini" };
       }
 
       let targetPms = [];
@@ -208,11 +213,23 @@ export default function AdminPosTab({
         targetPms = [];
       }
       if (targetPms.length > 0 && !targetPms.includes(selectedPayment.toLowerCase())) {
-        return false;
+        return { eligible: false, reason: `Khusus ${targetPms.join(", ").toUpperCase()}` };
       }
-      return true;
-    });
-  }, [promos, activeSchedule, movies, selectedSeats.length, subtotal, selectedPayment]);
+      return { eligible: true, reason: "" };
+    },
+    [activeSchedule?.movie_id, selectedSeats.length, subtotal, selectedPayment]
+  );
+
+  const promoOptions = useMemo(() => {
+    return promos
+      .filter((p) => p.is_active !== false)
+      .map((p) => ({ promo: p, ...getPromoEligibility(p) }));
+  }, [promos, getPromoEligibility]);
+
+  const eligiblePromos = useMemo(
+    () => promoOptions.filter((item) => item.eligible).map((item) => item.promo),
+    [promoOptions]
+  );
 
   const appliedPromo = useMemo(
     () => eligiblePromos.find((p) => String(p.id) === String(appliedPromoId)) || null,
@@ -591,16 +608,22 @@ export default function AdminPosTab({
 
             {/* Promo Selector */}
             <div className="pt-2 border-t border-slate-100 space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-700">Promo (Opsional)</label>
+              <div className="flex items-center justify-between">
+                <label className="block text-[11px] font-bold text-slate-700">Promo (Opsional)</label>
+                <span className="text-[10px] font-semibold text-emerald-700">
+                  {eligiblePromos.length} bisa dipakai
+                </span>
+              </div>
               <select
-                value={appliedPromoId}
+                value={appliedPromo ? String(appliedPromo.id) : ""}
                 onChange={(e) => setAppliedPromoId(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
               >
                 <option value="">-- Tanpa Promo --</option>
-                {eligiblePromos.map((p) => (
-                  <option key={p.id} value={p.id}>
+                {promoOptions.map(({ promo: p, eligible, reason }) => (
+                  <option key={p.id} value={p.id} disabled={!eligible}>
                     {p.title} ({p.discount_label || "Promo"})
+                    {!eligible ? ` — ${reason}` : ""}
                   </option>
                 ))}
               </select>
