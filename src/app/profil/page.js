@@ -348,6 +348,25 @@ export default function ProfileHubPage() {
                 </Link>
               ))}
             </div>
+
+            {/* Keluar Akun */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("cinepolos_user");
+                    localStorage.removeItem("mtixx_user");
+                  }
+                  router.push(localePath("/"));
+                }}
+                className="w-full py-3 px-4 rounded-2xl border border-rose-200 bg-rose-50/80 hover:bg-rose-100/80 text-rose-700 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+              >
+                <i className="fi fi-rr-sign-out-alt text-sm leading-none" aria-hidden="true" />
+                <span>{lang === "id" ? "Keluar dari Akun" : "Log Out"}</span>
+              </button>
+            </div>
           </>
         ) : viewMode === "security" ? (
           <>
