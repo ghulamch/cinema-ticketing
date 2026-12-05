@@ -609,10 +609,10 @@ function MovieDetailContent() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setSeatLockError(data.error || "Gagal memproses pemesanan.");
+        setSeatLockError(data.error || (isId ? "Gagal memproses pemesanan." : "Failed to process booking."));
         fetchSeatStatus(activeSeatSchedule.id);
       } else {
-        router.push("/pesanan");
+        router.push(localePath("/pesanan"));
       }
     } catch {
       setSeatLockError("Koneksi terputus. Silakan coba lagi.");
@@ -1309,9 +1309,13 @@ function MovieDetailContent() {
 
             {!currentUser && (
               <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                <span>Anda harus login terlebih dahulu sebelum memilih jadwal dan kursi.</span>
-                <Link href="/login" className="font-bold underline">
-                  Login Sekarang
+                <span>
+                  {isId
+                    ? "Anda harus login terlebih dahulu sebelum memilih jadwal dan kursi."
+                    : "Please log in first before selecting a showtime and seats."}
+                </span>
+                <Link href={localePath("/login")} className="font-bold underline">
+                  {isId ? "Login Sekarang" : "Log in Now"}
                 </Link>
               </div>
             )}

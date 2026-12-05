@@ -442,7 +442,7 @@ export default function CinepolosPortal() {
       return;
     }
     setProfileDropdownOpen(false);
-    router.push("/pesanan");
+    router.push(localePath("/pesanan"));
   };
 
   // m.food quantity

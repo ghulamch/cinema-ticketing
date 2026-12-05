@@ -50,7 +50,7 @@ export default function MyOrdersPage() {
     if (typeof window === "undefined") return;
     const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
     if (!raw) {
-      router.replace("/login");
+      router.replace(localePath("/login"));
       return;
     }
     try {
@@ -64,7 +64,7 @@ export default function MyOrdersPage() {
           if (r.status === 401) {
             localStorage.removeItem("cinepolos_user");
             localStorage.removeItem("mtixx_user");
-            router.replace("/login");
+            router.replace(localePath("/login"));
             return null;
           }
           return r.json();
@@ -80,9 +80,9 @@ export default function MyOrdersPage() {
         .catch(() => {})
         .finally(() => setLoading(false));
     } catch {
-      router.replace("/login");
+      router.replace(localePath("/login"));
     }
-  }, [router]);
+  }, [router, localePath]);
 
   const activeBookings = useMemo(() => {
     return bookings.filter((b) => (b.status === "PAID" || b.status === "CONFIRMED") && !isShowExpired(b));
@@ -130,7 +130,7 @@ export default function MyOrdersPage() {
                 type="button"
                 onClick={() => setViewMode("active")}
                 className="w-8 h-8 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-700"
-                aria-label="Kembali"
+                aria-label={isId ? "Kembali" : "Back"}
               >
                 ←
               </button>

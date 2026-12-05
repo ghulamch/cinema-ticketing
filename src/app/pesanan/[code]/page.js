@@ -36,7 +36,7 @@ function TicketDetailContent() {
     if (typeof window === "undefined") return;
     const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
     if (!raw) {
-      router.replace("/login");
+      router.replace(localePath("/login"));
       return;
     }
     try {
@@ -115,7 +115,7 @@ function TicketDetailContent() {
             type="button"
             onClick={() => router.push(localePath("/pesanan"))}
             className="w-8 h-8 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-700"
-            aria-label="Kembali"
+            aria-label={isId ? "Kembali" : "Back"}
           >
             ←
           </button>
