@@ -383,7 +383,7 @@ export default function AdminDashboardPage() {
   // Navigation Tabs: dashboard, schedules, transactions, movies, scanner, studios, users, audit
   const [activeTab, setActiveTab] = useState("dashboard");
   const [analyticsPeriod, setAnalyticsPeriod] = useState("3_MONTHS");
-  const [salesFreq, setSalesFreq] = useState("DAY");
+  const [salesFreq, setSalesFreq] = useState("YEARLY");
   const [globalSearch, setGlobalSearch] = useState("");
 
   // Timetable State
@@ -2766,19 +2766,25 @@ export default function AdminDashboardPage() {
                         <div className="text-xl font-black font-sans text-slate-900 tabular-nums">
                           {salesFreq === "DAY" ? (metrics.todayTicketsSold || 0) : (metrics.totalTicketsSold || 0)}
                         </div>
-                        <span className="text-[10px] text-slate-400 block">Terjual</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          {salesFreq === "DAY" ? "Terjual (Hari Ini)" : "Terjual"}
+                        </span>
                       </div>
                       <div>
                         <div className="text-xl font-black font-sans text-rose-600 tabular-nums">
                           {salesFreq === "DAY" ? (metrics.todayRefunded || 0) : (metrics.refundedBookings || 0)}
                         </div>
-                        <span className="text-[10px] text-slate-400 block">Batal/Exp</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          {salesFreq === "DAY" ? "Batal (Hari Ini)" : "Batal/Exp"}
+                        </span>
                       </div>
                       <div>
                         <div className="text-xl font-black font-sans text-slate-900 tabular-nums">
                           {salesFreq === "DAY" ? (metrics.availableStockToday || 0) : (metrics.availableStockAll || 0)}
                         </div>
-                        <span className="text-[10px] text-slate-400 block">Sisa Kursi</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          {salesFreq === "DAY" ? "Sisa (Hari Ini)" : "Sisa Kursi"}
+                        </span>
                       </div>
                     </div>
 
