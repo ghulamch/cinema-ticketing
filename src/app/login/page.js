@@ -105,9 +105,11 @@ export default function LoginPage() {
                   <input
                     id="login-pin"
                     type={showPin ? "text" : "password"}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     maxLength={6}
                     value={pin}
-                    onChange={(e) => setPin(e.target.value)}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="Masukkan PIN kamu"
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition tracking-wide"
                     required
@@ -164,19 +166,6 @@ export default function LoginPage() {
               className="font-bold text-[#D97706] hover:underline"
             >
               Yuk, buat akun
-            </Link>
-          </div>
-
-          {/* Portal Admin & Petugas Link */}
-          <div className="mt-4 pt-4 border-t border-slate-200/60 text-center">
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-amber-800 transition"
-            >
-              <svg className="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-              <span>Login Portal Admin & Petugas (Password) →</span>
             </Link>
           </div>
         </div>
