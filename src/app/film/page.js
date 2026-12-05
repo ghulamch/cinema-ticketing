@@ -17,7 +17,7 @@ export default function FilmListPage() {
   const [advanceSales, setAdvanceSales] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [activeTab, setActiveTab] = useState("NOW"); // "NOW" | "ADVANCE" | "SOON"
+  const [activeTab, setActiveTab] = useState("NOW"); // "NOW" | "ADVANCE"
   const [search, setSearch] = useState("");
   const [viewType, setViewType] = useState("grid"); // "grid" | "list"
 
@@ -26,8 +26,10 @@ export default function FilmListPage() {
       const saved = localStorage.getItem("cinepolos_city") || localStorage.getItem("mtixx_city");
       if (saved) setSelectedCity(saved);
       const tabParam = new URLSearchParams(window.location.search).get("tab")?.toUpperCase();
-      if (tabParam === "ADVANCE" || tabParam === "SOON" || tabParam === "NOW") {
+      if (tabParam === "ADVANCE" || tabParam === "NOW") {
         setActiveTab(tabParam);
+      } else if (tabParam === "SOON") {
+        setActiveTab("ADVANCE");
       }
     }
     setCityHydrated(true);
@@ -95,7 +97,6 @@ export default function FilmListPage() {
             {[
               { id: "NOW", label: isId ? "Lagi tayang" : "Now playing" },
               { id: "ADVANCE", label: "Advance ticket sales" },
-              { id: "SOON", label: isId ? "Akan tayang" : "Coming soon" },
             ].map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -183,7 +184,7 @@ export default function FilmListPage() {
                 <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-slate-200 shadow-xs group-hover:shadow-md transition">
                   {activeTab !== "NOW" && (
                     <span className="absolute top-0 left-0 z-10 rounded-br-xl bg-[#0E8A78] px-2.5 py-1 text-[10px] font-bold text-white">
-                      {activeTab === "ADVANCE" ? "Advance ticket sales" : isId ? "Akan tayang" : "Coming soon"}
+                      Advance ticket sales
                     </span>
                   )}
                   <img
