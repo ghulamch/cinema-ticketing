@@ -94,6 +94,7 @@ function MovieDetailContent() {
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [selectedPaymentId, setSelectedPaymentId] = useState("");
   const [serviceFeePerTicket, setServiceFeePerTicket] = useState(0);
+  const [promoModalOpen, setPromoModalOpen] = useState(false);
 
   const sessionIdRef = useRef("");
   if (!sessionIdRef.current && typeof window !== "undefined") {
@@ -127,9 +128,10 @@ function MovieDetailContent() {
     fetch("/api/payment-methods")
       .then((r) => r.json())
       .then((res) => {
-        if (res.success && Array.isArray(res.methods) && res.methods.length > 0) {
-          setPaymentMethods(res.methods);
-          setSelectedPaymentId(String(res.methods[0].id));
+        const list = res.paymentMethods || res.methods || [];
+        if (res.success && Array.isArray(list) && list.length > 0) {
+          setPaymentMethods(list);
+          setSelectedPaymentId(String(list[0].id));
         }
       })
       .catch(() => {});
@@ -488,43 +490,54 @@ function MovieDetailContent() {
     [paymentMethods, selectedPaymentId]
   );
 
+  const getPromoEligibility = (p) => {
+    if (!p || p.is_active === false) return { eligible: false, reason: "Tidak aktif" };
+    if (p.valid_until && new Date(p.valid_until) < new Date()) {
+      return { eligible: false, reason: "Promo kedaluwarsa" };
+    }
+    if (selectedSeats.length === 0) {
+      return { eligible: false, reason: "Pilih kursi dahulu" };
+    }
+    if (selectedSeats.length < Number(p.min_tickets || 0)) {
+      return { eligible: false, reason: `Min. ${p.min_tickets} tiket` };
+    }
+    if (totalSeatPrice < Number(p.min_spend || 0)) {
+      return { eligible: false, reason: `Min. ${formatRupiah(p.min_spend)}` };
+    }
+
+    let targetMovies = [];
+    try {
+      targetMovies = Array.isArray(p.target_movie_ids)
+        ? p.target_movie_ids.map(Number)
+        : JSON.parse(p.target_movie_ids || "[]").map(Number);
+    } catch {
+      targetMovies = [];
+    }
+    if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
+    if (movie && targetMovies.length > 0 && !targetMovies.includes(Number(movie.id))) {
+      return { eligible: false, reason: "Tidak berlaku untuk film ini" };
+    }
+
+    let targetPms = [];
+    try {
+      targetPms = Array.isArray(p.target_payment_methods)
+        ? p.target_payment_methods.map((x) => String(x).toLowerCase())
+        : JSON.parse(p.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
+    } catch {
+      targetPms = [];
+    }
+    if (
+      targetPms.length > 0 &&
+      (!selectedPayment || !targetPms.includes(String(selectedPayment.name || "").toLowerCase()))
+    ) {
+      return { eligible: false, reason: `Khusus ${targetPms.join(", ").toUpperCase()}` };
+    }
+
+    return { eligible: true, reason: "" };
+  };
+
   const eligiblePromos = useMemo(() => {
-    if (!movie || selectedSeats.length === 0) return [];
-    const now = new Date();
-    return promos.filter((p) => {
-      if (p.is_active === false) return false;
-      if (p.valid_until && new Date(p.valid_until) < now) return false;
-      if (selectedSeats.length < Number(p.min_tickets || 0)) return false;
-      if (totalSeatPrice < Number(p.min_spend || 0)) return false;
-
-      let targetMovies = [];
-      try {
-        targetMovies = Array.isArray(p.target_movie_ids)
-          ? p.target_movie_ids.map(Number)
-          : JSON.parse(p.target_movie_ids || "[]").map(Number);
-      } catch {
-        targetMovies = [];
-      }
-      if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
-      if (targetMovies.length > 0 && !targetMovies.includes(Number(movie.id))) return false;
-
-      let targetPms = [];
-      try {
-        targetPms = Array.isArray(p.target_payment_methods)
-          ? p.target_payment_methods.map((x) => String(x).toLowerCase())
-          : JSON.parse(p.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
-      } catch {
-        targetPms = [];
-      }
-      if (
-        targetPms.length > 0 &&
-        (!selectedPayment || !targetPms.includes(String(selectedPayment.name || "").toLowerCase()))
-      ) {
-        return false;
-      }
-
-      return true;
-    });
+    return promos.filter((p) => getPromoEligibility(p).eligible);
   }, [promos, movie, selectedSeats.length, totalSeatPrice, selectedPayment]);
 
   const appliedPromo = useMemo(
@@ -898,30 +911,41 @@ function MovieDetailContent() {
 
                 {/* Apply Promo */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                  <label htmlFor="seat-promo-select" className="block text-[11px] font-bold text-slate-700">
-                    Apply Promo
-                  </label>
-                  {eligiblePromos.length > 0 ? (
-                    <select
-                      id="seat-promo-select"
-                      value={appliedPromo ? String(appliedPromo.id) : ""}
-                      onChange={(e) => setAppliedPromoId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#0E8A78] focus:outline-none"
-                    >
-                      <option value="">-- Tidak pakai promo --</option>
-                      {eligiblePromos.map((p) => (
-                        <option key={p.id} value={String(p.id)}>
-                          {p.title} ({p.discount_label || "Promo"})
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <p className="text-[11px] text-slate-400">
-                      {selectedSeats.length === 0
-                        ? "Pilih kursi terlebih dahulu untuk melihat promo."
-                        : "Tidak ada promo yang memenuhi syarat."}
-                    </p>
-                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">Apply Promo</span>
+                    {appliedPromo && (
+                      <button
+                        type="button"
+                        onClick={() => setAppliedPromoId("")}
+                        className="text-[10px] font-bold text-rose-600 hover:underline"
+                      >
+                        Lepas Promo
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPromoModalOpen(true)}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left flex items-center justify-between gap-2 transition ${
+                      appliedPromo
+                        ? "border-emerald-400 bg-emerald-50 text-emerald-900"
+                        : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-xs font-bold truncate">
+                        {appliedPromo ? appliedPromo.title : "Pilih Promo Tersedia"}
+                      </span>
+                      <span className="block text-[10px] text-slate-500">
+                        {appliedPromo
+                          ? appliedPromo.discount_label || "Promo diterapkan"
+                          : `${eligiblePromos.length} promo memenuhi syarat`}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-[#0E8A78] shrink-0">
+                      {appliedPromo ? "Ganti" : "Lihat →"}
+                    </span>
+                  </button>
                 </div>
 
                 {/* Metode Pembayaran */}
@@ -981,6 +1005,113 @@ function MovieDetailContent() {
             </div>
           )}
         </main>
+
+        {/* PROMO PICKER MODAL */}
+        {promoModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Pilih Promo Cinépolos</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Klik gambar promo yang aktif untuk langsung menggunakannya.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPromoModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {promos.filter((p) => p.is_active !== false).length === 0 ? (
+                  <p className="text-center text-xs text-slate-500 py-8">
+                    Belum ada promo aktif saat ini.
+                  </p>
+                ) : (
+                  promos
+                    .filter((p) => p.is_active !== false)
+                    .map((p) => {
+                      const { eligible, reason } = getPromoEligibility(p);
+                      const isSelected = appliedPromo && String(appliedPromo.id) === String(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={!eligible}
+                          onClick={() => {
+                            if (!eligible) return;
+                            setAppliedPromoId(String(p.id));
+                            setPromoModalOpen(false);
+                          }}
+                          className={`w-full text-left rounded-2xl border overflow-hidden transition ${
+                            !eligible
+                              ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
+                              : isSelected
+                              ? "border-[#0E8A78] ring-2 ring-[#0E8A78]/25 bg-emerald-50/40"
+                              : "border-slate-200 bg-white hover:border-[#0E8A78] hover:shadow-md cursor-pointer"
+                          }`}
+                        >
+                          <div className="relative aspect-[21/9] w-full bg-slate-100 overflow-hidden">
+                            {p.image_url ? (
+                              <img
+                                src={p.image_url}
+                                alt={p.title}
+                                className={`h-full w-full object-cover transition ${
+                                  eligible ? "" : "grayscale"
+                                }`}
+                              />
+                            ) : (
+                              <div
+                                className={`h-full w-full flex flex-col justify-end p-4 text-white ${
+                                  eligible
+                                    ? "bg-gradient-to-br from-[#0E8A78] to-slate-900"
+                                    : "bg-slate-400 grayscale"
+                                }`}
+                              >
+                                <span className="text-[11px] font-bold uppercase text-amber-300">
+                                  {p.discount_label || "Promo"}
+                                </span>
+                                <span className="text-sm font-extrabold">{p.title}</span>
+                              </div>
+                            )}
+                            {!eligible && (
+                              <div className="absolute inset-0 bg-slate-900/35 flex items-center justify-center p-2">
+                                <span className="px-3 py-1 rounded-full bg-slate-900/85 text-white text-[11px] font-bold">
+                                  {reason}
+                                </span>
+                              </div>
+                            )}
+                            {isSelected && eligible && (
+                              <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0E8A78] text-white text-[10px] font-bold shadow">
+                                Terpilih
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-3 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900 truncate">{p.title}</p>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {p.subtitle || p.discount_label || "-"}
+                              </p>
+                            </div>
+                            {eligible && (
+                              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-[#165A48] text-[10px] font-bold shrink-0">
+                                {p.discount_label || "Pakai"}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
