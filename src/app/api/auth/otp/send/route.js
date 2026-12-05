@@ -158,6 +158,13 @@ export async function POST(request) {
           { status: 401 }
         );
       }
+    } else if (purpose === "forgot_pin") {
+      if (staffRoles.includes(user.role)) {
+        return NextResponse.json(
+          { success: false, error: "Akun petugas silakan hubungi administrator untuk reset password." },
+          { status: 403 }
+        );
+      }
     } else if (purpose === "register" || purpose === "resend") {
       if (staffRoles.includes(user.role)) {
         return NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 });

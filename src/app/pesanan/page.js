@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { slugifyTitle } from "@/lib/slug";
 import { SiteHeader } from "@/components/SiteHeader";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 
 function formatRupiah(num) {
@@ -320,6 +321,7 @@ export default function MyOrdersPage() {
           </section>
         )}
       </main>
+      <MobileBottomNav active="pesanan" />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 
 export default function PromoPage() {
@@ -95,6 +96,7 @@ export default function PromoPage() {
           )}
         </section>
       </main>
+      <MobileBottomNav active="promo" />
     </div>
   );
 }

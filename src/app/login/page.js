@@ -56,13 +56,20 @@ export default function LoginPage() {
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col justify-between">
-      {/* Top Navbar: Minimalist Cinépolos Logo */}
-      <header className="w-full px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
-        <div className="mx-auto max-w-6xl">
+      {/* Top Navbar: Minimalist Cinépolos Logo + Back Button */}
+      <header className="w-full px-4 sm:px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
+        <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
             </span>
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <span>←</span>
+            <span>Kembali</span>
           </Link>
         </div>
       </header>
@@ -154,13 +161,12 @@ export default function LoginPage() {
 
               {/* Forgot PIN Link */}
               <div className="text-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => alert("Silakan hubungi Halo Cinépolos: 1500-POLOS atau kunjungi gerai bioskop untuk pemulihan PIN c.polos.")}
+                <Link
+                  href="/lupa-pin"
                   className="text-xs sm:text-[13px] font-semibold text-[#D97706] hover:underline"
                 >
                   Lupa PIN?
-                </button>
+                </Link>
               </div>
             </form>
           </div>

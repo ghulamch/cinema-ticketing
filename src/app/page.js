@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
@@ -1857,47 +1858,7 @@ export default function CinepolosPortal() {
         </div>
       )}
       {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Navigasi Mobile"
-        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
-      >
-        <div className="grid grid-cols-4 items-center text-[10px] font-semibold">
-          <a
-            href="#"
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[#0E8A78]"
-          >
-            <i className="fi fi-rr-home text-lg leading-none" aria-hidden="true" />
-            <span>Home</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => (currentUser ? router.push(localePath("/pesanan")) : router.push(localePath("/login")))}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
-          >
-            <i className="fi fi-rr-receipt text-lg leading-none" aria-hidden="true" />
-            <span>Pesanan Saya</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push(localePath("/promo"))}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
-          >
-            <i className="fi fi-rr-badge-percent text-lg leading-none" aria-hidden="true" />
-            <span>Promo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => (currentUser ? router.push("/profil") : router.push("/login"))}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-slate-600 hover:text-slate-900"
-          >
-            <i className="fi fi-rr-circle-user text-lg leading-none" aria-hidden="true" />
-            <span>{currentUser ? "c.polos Saya" : "Login"}</span>
-          </button>
-        </div>
-      </nav>
+      <MobileBottomNav active="home" />
     </div>
   );
 }

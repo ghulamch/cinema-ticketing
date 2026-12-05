@@ -100,7 +100,7 @@ export async function POST(request) {
       },
     });
     attachSessionCookie(resObj, user);
-    if (row.purpose === "pin_change") {
+    if (row.purpose === "pin_change" || row.purpose === "forgot_pin") {
       attachOtpProofCookie(resObj, user.email);
     }
     return resObj;
