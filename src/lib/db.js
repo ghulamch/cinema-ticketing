@@ -17,7 +17,9 @@ export function getPool() {
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: 10,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 15000,
+      connectionTimeoutMillis: 30000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     });
 
     newPool.on("error", (err) => {
@@ -41,5 +43,18 @@ export async function query(text, params) {
   if (!p) {
     throw new Error("Database connection pool is not configured.");
   }
-  return p.query(text, params);
+  try {
+    return await p.query(text, params);
+  } catch (err) {
+    const msg = String(err?.message || "").toLowerCase();
+    if (
+      msg.includes("timeout") ||
+      msg.includes("terminated") ||
+      msg.includes("econnreset") ||
+      msg.includes("etimedout")
+    ) {
+      return await p.query(text, params);
+    }
+    throw err;
+  }
 }

@@ -16,27 +16,28 @@ export async function GET(request) {
       // Continue if already set up
     }
 
-    const [moviesRes, schedulesRes, citiesRes, pricingSettings] = await Promise.all([
-      query("SELECT * FROM movies ORDER BY id ASC"),
-      query(
-        `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
-                COALESCE(st.name, 'Studio Polos') AS studio_name, st.studio_type,
-                COALESCE(st.weekday_price, 35000) AS weekday_price,
-                COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-                COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
-                UPPER(TRIM(c.city)) AS cinema_city,
-                c.name AS cinema_name
-         FROM schedules s
-         JOIN studios st ON s.studio_id = st.id
-         JOIN cinemas c ON st.cinema_id = c.id
-         WHERE s.status = 'OPEN'
-           AND ($1::text = '' OR UPPER(TRIM(c.city)) = $1)
-         ORDER BY s.show_date ASC, s.start_time ASC`,
-        [cityFilter]
-      ),
-      query("SELECT DISTINCT UPPER(TRIM(city)) AS city FROM cinemas WHERE city IS NOT NULL AND TRIM(city) <> '' ORDER BY city ASC"),
-      getPricingSettings(),
-    ]);
+    // Run sequentially to reuse a single warm connection instead of opening 4 parallel TLS handshakes
+    const moviesRes = await query("SELECT * FROM movies ORDER BY id ASC");
+    const schedulesRes = await query(
+      `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
+              COALESCE(st.name, 'Studio Polos') AS studio_name, st.studio_type,
+              COALESCE(st.weekday_price, 35000) AS weekday_price,
+              COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
+              COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+              UPPER(TRIM(c.city)) AS cinema_city,
+              c.name AS cinema_name
+       FROM schedules s
+       JOIN studios st ON s.studio_id = st.id
+       JOIN cinemas c ON st.cinema_id = c.id
+       WHERE s.status = 'OPEN'
+         AND ($1::text = '' OR UPPER(TRIM(c.city)) = $1)
+       ORDER BY s.show_date ASC, s.start_time ASC`,
+      [cityFilter]
+    );
+    const citiesRes = await query(
+      "SELECT DISTINCT UPPER(TRIM(city)) AS city FROM cinemas WHERE city IS NOT NULL AND TRIM(city) <> '' ORDER BY city ASC"
+    );
+    const pricingSettings = await getPricingSettings();
 
     const showtimesByMovie = {};
     for (const st of schedulesRes.rows) {

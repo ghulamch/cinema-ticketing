@@ -221,7 +221,7 @@ export default function CinepolosPortal() {
   const profileDropdownRef = useRef(null);
   const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
   // Navigation & Location state
-  const [availableCities, setAvailableCities] = useState(["JABODETABEK"]);
+  const [availableCities, setAvailableCities] = useState(["BANDUNG", "JABODETABEK", "SURABAYA"]);
   const [selectedCity, setSelectedCity] = useState("JABODETABEK");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
