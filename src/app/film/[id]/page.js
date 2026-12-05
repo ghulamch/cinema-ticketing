@@ -88,6 +88,13 @@ function MovieDetailContent() {
   const [lockSecondsLeft, setLockSecondsLeft] = useState(600);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
+  // Promo, Payment Method & Service Fee state
+  const [promos, setPromos] = useState([]);
+  const [appliedPromoId, setAppliedPromoId] = useState("");
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [selectedPaymentId, setSelectedPaymentId] = useState("");
+  const [serviceFeePerTicket, setServiceFeePerTicket] = useState(0);
+
   const sessionIdRef = useRef("");
   if (!sessionIdRef.current && typeof window !== "undefined") {
     let existing = sessionStorage.getItem("cinepolos_seat_session");
@@ -110,6 +117,31 @@ function MovieDetailContent() {
         // Ignore
       }
     }
+    fetch("/api/promos")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success) setPromos(res.promos || []);
+      })
+      .catch(() => {});
+
+    fetch("/api/payment-methods")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && Array.isArray(res.methods) && res.methods.length > 0) {
+          setPaymentMethods(res.methods);
+          setSelectedPaymentId(String(res.methods[0].id));
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/pricing")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && typeof res.serviceFeePerTicket === "number") {
+          setServiceFeePerTicket(res.serviceFeePerTicket);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -444,6 +476,79 @@ function MovieDetailContent() {
     }, 0);
   }, [selectedSeats, activeSeatSchedule]);
 
+  const availableCities = useMemo(() => {
+    const list = Array.from(
+      new Set(cinemas.map((c) => String(c.city || "").trim().toUpperCase()).filter(Boolean))
+    );
+    return list.length > 0 ? list : [selectedCity || "JABODETABEK"];
+  }, [cinemas, selectedCity]);
+
+  const selectedPayment = useMemo(
+    () => paymentMethods.find((m) => String(m.id) === String(selectedPaymentId)) || paymentMethods[0] || null,
+    [paymentMethods, selectedPaymentId]
+  );
+
+  const eligiblePromos = useMemo(() => {
+    if (!movie || selectedSeats.length === 0) return [];
+    const now = new Date();
+    return promos.filter((p) => {
+      if (p.is_active === false) return false;
+      if (p.valid_until && new Date(p.valid_until) < now) return false;
+      if (selectedSeats.length < Number(p.min_tickets || 0)) return false;
+      if (totalSeatPrice < Number(p.min_spend || 0)) return false;
+
+      let targetMovies = [];
+      try {
+        targetMovies = Array.isArray(p.target_movie_ids)
+          ? p.target_movie_ids.map(Number)
+          : JSON.parse(p.target_movie_ids || "[]").map(Number);
+      } catch {
+        targetMovies = [];
+      }
+      if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
+      if (targetMovies.length > 0 && !targetMovies.includes(Number(movie.id))) return false;
+
+      let targetPms = [];
+      try {
+        targetPms = Array.isArray(p.target_payment_methods)
+          ? p.target_payment_methods.map((x) => String(x).toLowerCase())
+          : JSON.parse(p.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
+      } catch {
+        targetPms = [];
+      }
+      if (
+        targetPms.length > 0 &&
+        (!selectedPayment || !targetPms.includes(String(selectedPayment.name || "").toLowerCase()))
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [promos, movie, selectedSeats.length, totalSeatPrice, selectedPayment]);
+
+  const appliedPromo = useMemo(
+    () => eligiblePromos.find((p) => String(p.id) === String(appliedPromoId)) || null,
+    [eligiblePromos, appliedPromoId]
+  );
+
+  const promoDiscount = useMemo(() => {
+    if (!appliedPromo || selectedSeats.length === 0) return 0;
+    if (appliedPromo.discount_type === "percent" || appliedPromo.discount_type === "percentage") {
+      return Math.round((totalSeatPrice * Number(appliedPromo.discount_value || 0)) / 100);
+    }
+    if (appliedPromo.discount_type === "b1g1") {
+      if (selectedSeats.length < 2) return 0;
+      const base = Number(activeSeatSchedule?.base_price || 45000);
+      const firstMult = Number(selectedSeats[0]?.price_multiplier) || 1;
+      return Math.round(base * firstMult);
+    }
+    return Math.min(totalSeatPrice, Number(appliedPromo.discount_value || 0));
+  }, [appliedPromo, selectedSeats, totalSeatPrice, activeSeatSchedule]);
+
+  const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
+  const finalPayableTotal = Math.max(0, totalSeatPrice - promoDiscount + serviceFeeTotal);
+
   const handleConfirmBooking = async () => {
     if (!activeSeatSchedule || selectedSeats.length === 0 || isBookingSubmitting) return;
     setIsBookingSubmitting(true);
@@ -457,11 +562,10 @@ function MovieDetailContent() {
           scheduleId: activeSeatSchedule.id,
           seatIds: selectedSeats.map((s) => Number(s.id)),
           sessionId: sessionIdRef.current,
-          userId: currentUser?.id || null,
           seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
-          totalPrice: totalSeatPrice,
-          customerName: currentUser?.fullName || "Pelanggan Cinépolos",
-          customerPhone: currentUser?.phoneNumber || "081234567890",
+          totalPrice: finalPayableTotal,
+          paymentMethod: selectedPayment?.name || "QRIS",
+          promoTitle: appliedPromo?.title || null,
         }),
       });
       const data = await res.json();
@@ -469,11 +573,7 @@ function MovieDetailContent() {
         setSeatLockError(data.error || "Gagal memproses pemesanan.");
         fetchSeatStatus(activeSeatSchedule.id);
       } else {
-        setIssuedBooking({
-          code: data.booking?.booking_code,
-          seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`).join(", "),
-          total: totalSeatPrice,
-        });
+        router.push("/pesanan");
       }
     } catch {
       setSeatLockError("Koneksi terputus. Silakan coba lagi.");
@@ -598,7 +698,7 @@ function MovieDetailContent() {
                     <CinemaSeatVisual variant="SELECTED" size="xs" /> Dipilih
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="LOCKED" size="xs" /> Dibooking
+                    <CinemaSeatVisual variant="LOCKED" size="xs" /> Ditahan
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CinemaSeatVisual variant="OCCUPIED" size="xs" /> Terisi
@@ -762,7 +862,7 @@ function MovieDetailContent() {
                   <span>{String(activeSeatSchedule.start_time).slice(0, 5)} WIB</span>
                 </div>
 
-                <div className="space-y-1 text-xs">
+                <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between text-slate-600">
                     <span>
                       {selectedSeats.length} / {ticketQty} kursi terpilih
@@ -773,10 +873,90 @@ function MovieDetailContent() {
                         : "-"}
                     </span>
                   </div>
-                  <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-100">
-                    <span>Total Bayar</span>
-                    <span>{formatRupiah(totalSeatPrice)}</span>
-                  </div>
+
+                  {selectedSeats.length > 0 && (
+                    <>
+                      <div className="flex justify-between text-slate-600">
+                        <span>Subtotal Tiket</span>
+                        <span className="font-semibold text-slate-800">{formatRupiah(totalSeatPrice)}</span>
+                      </div>
+                      {serviceFeeTotal > 0 && (
+                        <div className="flex justify-between text-slate-600">
+                          <span>Biaya Layanan ({selectedSeats.length}×)</span>
+                          <span className="font-semibold text-slate-800">{formatRupiah(serviceFeeTotal)}</span>
+                        </div>
+                      )}
+                      {promoDiscount > 0 && (
+                        <div className="flex justify-between text-emerald-700 font-semibold">
+                          <span>Diskon Promo</span>
+                          <span>-{formatRupiah(promoDiscount)}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Apply Promo */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <label htmlFor="seat-promo-select" className="block text-[11px] font-bold text-slate-700">
+                    Apply Promo
+                  </label>
+                  {eligiblePromos.length > 0 ? (
+                    <select
+                      id="seat-promo-select"
+                      value={appliedPromo ? String(appliedPromo.id) : ""}
+                      onChange={(e) => setAppliedPromoId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#0E8A78] focus:outline-none"
+                    >
+                      <option value="">-- Tidak pakai promo --</option>
+                      {eligiblePromos.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.title} ({p.discount_label || "Promo"})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className="text-[11px] text-slate-400">
+                      {selectedSeats.length === 0
+                        ? "Pilih kursi terlebih dahulu untuk melihat promo."
+                        : "Tidak ada promo yang memenuhi syarat."}
+                    </p>
+                  )}
+                </div>
+
+                {/* Metode Pembayaran */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <span className="block text-[11px] font-bold text-slate-700">
+                    Metode Pembayaran
+                  </span>
+                  {paymentMethods.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {paymentMethods.map((pm) => {
+                        const active = String(pm.id) === String(selectedPayment?.id);
+                        return (
+                          <button
+                            key={pm.id}
+                            type="button"
+                            onClick={() => setSelectedPaymentId(String(pm.id))}
+                            className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold text-left truncate transition ${
+                              active
+                                ? "border-[#0E8A78] bg-emerald-50 text-[#165A48]"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            {pm.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">QRIS (Default)</p>
+                  )}
+                </div>
+
+                <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-100">
+                  <span>Total Bayar</span>
+                  <span>{formatRupiah(finalPayableTotal)}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -808,7 +988,11 @@ function MovieDetailContent() {
   // STEP 1: MOVIE DETAIL + BRANCH + SCHEDULE
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col">
-      <SiteHeader />
+      <SiteHeader
+        selectedCity={selectedCity}
+        cities={availableCities}
+        onCityChange={(c) => setSelectedCity(c)}
+      />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-6 space-y-6">
         {/* Breadcrumb */}
