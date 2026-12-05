@@ -7,6 +7,7 @@ import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { BRAND, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
+import { useLang } from "@/lib/i18n";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
@@ -59,6 +60,8 @@ function MovieDetailContent() {
   const params = useParams();
   const router = useRouter();
   const movieIdParam = params?.id;
+  const { lang, t, localePath } = useLang();
+  const isId = lang === "id";
 
   const [currentUser, setCurrentUser] = useState(null);
   const [movie, setMovie] = useState(null);
@@ -207,7 +210,7 @@ function MovieDetailContent() {
 
       list.push({
         dateStr,
-        dayName: i === 0 ? "Hari Ini" : d.toLocaleDateString("id-ID", { weekday: "short" }),
+        dayName: i === 0 ? (isId ? "Hari Ini" : "Today") : d.toLocaleDateString(isId ? "id-ID" : "en-US", { weekday: "short" }),
         dayNum: String(d.getDate()).padStart(2, "0"),
         isSelectable,
       });
@@ -220,7 +223,7 @@ function MovieDetailContent() {
           const d = new Date(`${s.show_date}T00:00:00`);
           list.push({
             dateStr: s.show_date,
-            dayName: d.toLocaleDateString("id-ID", { month: "short" }),
+            dayName: d.toLocaleDateString(isId ? "id-ID" : "en-US", { month: "short" }),
             dayNum: String(d.getDate()).padStart(2, "0"),
             isSelectable: true,
           });
@@ -228,7 +231,7 @@ function MovieDetailContent() {
       });
     }
     return list;
-  }, [todayStr, isAdvanceMovie, schedules, movie?.release_date_str]);
+  }, [todayStr, isAdvanceMovie, schedules, movie?.release_date_str, isId]);
 
   const cities = useMemo(() => {
     const set = new Set(
@@ -608,7 +611,7 @@ function MovieDetailContent() {
   if (loading) {
     return (
       <div style={AMBIENT_BG} className="min-h-screen flex items-center justify-center text-slate-600 text-xs">
-        Memuat detail film & jadwal bioskop...
+        {isId ? "Memuat detail film & jadwal bioskop..." : "Loading movie details & showtimes..."}
       </div>
     );
   }
@@ -616,9 +619,9 @@ function MovieDetailContent() {
   if (!movie) {
     return (
       <div style={AMBIENT_BG} className="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-700 text-sm">
-        <p>Film tidak ditemukan.</p>
-        <Link href="/" className="px-4 py-2 rounded-full bg-[#18181B] text-white text-xs font-semibold">
-          Kembali ke Beranda
+        <p>{isId ? "Film tidak ditemukan." : "Movie not found."}</p>
+        <Link href={localePath("/")} className="px-4 py-2 rounded-full bg-[#18181B] text-white text-xs font-semibold">
+          {isId ? "Kembali ke Beranda" : "Back to Home"}
         </Link>
       </div>
     );
@@ -626,7 +629,7 @@ function MovieDetailContent() {
 
   const hours = Math.floor((movie.duration_minutes || 120) / 60);
   const mins = (movie.duration_minutes || 120) % 60;
-  const formattedSelectedDate = new Date(`${selectedDate}T00:00:00`).toLocaleDateString("id-ID", {
+  const formattedSelectedDate = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(isId ? "id-ID" : "en-US", {
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -644,7 +647,7 @@ function MovieDetailContent() {
             </Link>
             {!issuedBooking && (
               <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full tabular-nums">
-                Batas Waktu Pilih Kursi: {String(Math.floor(lockSecondsLeft / 60)).padStart(2, "0")}:
+                {isId ? "Batas Waktu Pilih Kursi" : "Seat Hold Time Limit"}: {String(Math.floor(lockSecondsLeft / 60)).padStart(2, "0")}:
                 {String(lockSecondsLeft % 60).padStart(2, "0")}
               </span>
             )}
@@ -663,7 +666,7 @@ function MovieDetailContent() {
             className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-slate-950 mb-5"
           >
             <span>←</span>
-            <span>Pilih kursi kamu</span>
+            <span>{t.selectSeats}</span>
           </button>
 
           {issuedBooking ? (
@@ -715,16 +718,16 @@ function MovieDetailContent() {
                 {/* Legend */}
                 <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-600 pb-4 border-b border-slate-100">
                   <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="STANDARD" size="xs" /> Tersedia
+                    <CinemaSeatVisual variant="STANDARD" size="xs" /> {isId ? "Tersedia" : "Available"}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="SELECTED" size="xs" /> Dipilih
+                    <CinemaSeatVisual variant="SELECTED" size="xs" /> {isId ? "Dipilih" : "Selected"}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="LOCKED" size="xs" /> Ditahan
+                    <CinemaSeatVisual variant="LOCKED" size="xs" /> {isId ? "Ditahan" : "Held"}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="OCCUPIED" size="xs" /> Terisi
+                    <CinemaSeatVisual variant="OCCUPIED" size="xs" /> {isId ? "Terisi" : "Occupied"}
                   </span>
                   {studioLayout.hasVipSeat && (
                     <span className="inline-flex items-center gap-1.5">
@@ -742,7 +745,7 @@ function MovieDetailContent() {
                 <div className="mx-auto max-w-md text-center my-5">
                   <div className="h-2.5 rounded-b-xl bg-gradient-to-r from-slate-200 via-slate-300 to-slate-200" />
                   <span className="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase block mt-1">
-                    Area Layar Cinépolos
+                    {isId ? "Area Layar Cinépolos" : "Cinépolos Screen Area"}
                   </span>
                 </div>
 
@@ -882,14 +885,14 @@ function MovieDetailContent() {
                 </div>
 
                 <div className="rounded-xl bg-slate-100 px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>Jam Tayang</span>
+                  <span>{isId ? "Jam Tayang" : "Showtime"}</span>
                   <span>{String(activeSeatSchedule.start_time).slice(0, 5)} WIB</span>
                 </div>
 
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between text-slate-600">
                     <span>
-                      {selectedSeats.length} / {ticketQty} kursi terpilih
+                      {selectedSeats.length} / {ticketQty} {isId ? "kursi terpilih" : "seats selected"}
                     </span>
                     <span className="font-bold text-slate-900">
                       {selectedSeats.length > 0
@@ -901,18 +904,18 @@ function MovieDetailContent() {
                   {selectedSeats.length > 0 && (
                     <>
                       <div className="flex justify-between text-slate-600">
-                        <span>Subtotal Tiket</span>
+                        <span>{isId ? "Subtotal Tiket" : "Ticket Subtotal"}</span>
                         <span className="font-semibold text-slate-800">{formatRupiah(totalSeatPrice)}</span>
                       </div>
                       {serviceFeeTotal > 0 && (
                         <div className="flex justify-between text-slate-600">
-                          <span>Biaya Layanan ({selectedSeats.length}×)</span>
+                          <span>{isId ? "Biaya Layanan" : "Service Fee"} ({selectedSeats.length}×)</span>
                           <span className="font-semibold text-slate-800">{formatRupiah(serviceFeeTotal)}</span>
                         </div>
                       )}
                       {promoDiscount > 0 && (
                         <div className="flex justify-between text-emerald-700 font-semibold">
-                          <span>Diskon Promo</span>
+                          <span>{isId ? "Diskon Promo" : "Promo Discount"}</span>
                           <span>-{formatRupiah(promoDiscount)}</span>
                         </div>
                       )}
@@ -923,14 +926,14 @@ function MovieDetailContent() {
                 {/* Apply Promo */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-700">Apply Promo</span>
+                    <span className="text-[11px] font-bold text-slate-700">{isId ? "Apply Promo" : "Apply Promo"}</span>
                     {appliedPromo && (
                       <button
                         type="button"
                         onClick={() => setAppliedPromoId("")}
                         className="text-[10px] font-bold text-rose-600 hover:underline"
                       >
-                        Lepas Promo
+                        {isId ? "Lepas Promo" : "Remove Promo"}
                       </button>
                     )}
                   </div>
@@ -945,16 +948,16 @@ function MovieDetailContent() {
                   >
                     <div className="min-w-0">
                       <span className="block text-xs font-bold truncate">
-                        {appliedPromo ? appliedPromo.title : "Pilih Promo Tersedia"}
+                        {appliedPromo ? appliedPromo.title : isId ? "Pilih Promo Tersedia" : "Choose Available Promo"}
                       </span>
                       <span className="block text-[10px] text-slate-500">
                         {appliedPromo
-                          ? appliedPromo.discount_label || "Promo diterapkan"
-                          : `${eligiblePromos.length} promo memenuhi syarat`}
+                          ? appliedPromo.discount_label || (isId ? "Promo diterapkan" : "Promo applied")
+                          : `${eligiblePromos.length} ${isId ? "promo memenuhi syarat" : "eligible promos"}`}
                       </span>
                     </div>
                     <span className="text-xs font-bold text-[#0E8A78] shrink-0">
-                      {appliedPromo ? "Ganti" : "Lihat →"}
+                      {appliedPromo ? (isId ? "Ganti" : "Change") : isId ? "Lihat →" : "Browse →"}
                     </span>
                   </button>
                 </div>
@@ -962,7 +965,7 @@ function MovieDetailContent() {
                 {/* Metode Pembayaran */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-100">
                   <span className="block text-[11px] font-bold text-slate-700">
-                    Metode Pembayaran
+                    {t.paymentMethod}
                   </span>
                   {paymentMethods.length > 0 ? (
                     <div className="grid grid-cols-2 gap-1.5">
@@ -990,13 +993,15 @@ function MovieDetailContent() {
                 </div>
 
                 <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-100">
-                  <span>Total Bayar</span>
+                  <span>{isId ? "Total Bayar" : "Total Payment"}</span>
                   <span>{formatRupiah(finalPayableTotal)}</span>
                 </div>
 
                 {selectedSeats.length !== ticketQty && (
                   <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
-                    Pilih tepat {ticketQty} kursi ({selectedSeats.length}/{ticketQty} terpilih) untuk lanjut bayar.
+                    {isId
+                      ? `Pilih tepat ${ticketQty} kursi (${selectedSeats.length}/${ticketQty} terpilih) untuk lanjut bayar.`
+                      : `Select exactly ${ticketQty} seat(s) (${selectedSeats.length}/${ticketQty} selected) to proceed.`}
                   </p>
                 )}
 
@@ -1007,7 +1012,7 @@ function MovieDetailContent() {
                     disabled={selectedSeats.length === 0 || isBookingSubmitting}
                     className="rounded-full border border-slate-300 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition"
                   >
-                    Hapus pilihan
+                    {isId ? "Hapus pilihan" : "Clear selection"}
                   </button>
                   <button
                     type="button"
@@ -1015,7 +1020,13 @@ function MovieDetailContent() {
                     disabled={selectedSeats.length !== ticketQty || isBookingSubmitting}
                     className="rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white disabled:opacity-40 transition"
                   >
-                    {isBookingSubmitting ? "Memproses..." : "Lanjut Bayar"}
+                    {isBookingSubmitting
+                      ? isId
+                        ? "Memproses..."
+                        : "Processing..."
+                      : isId
+                      ? "Lanjut Bayar"
+                      : "Proceed to Pay"}
                   </button>
                 </div>
               </div>
@@ -1145,13 +1156,13 @@ function MovieDetailContent() {
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-6 space-y-6">
         {/* Breadcrumb */}
         <div className="text-[11px] text-slate-500">
-          <Link href="/" className="hover:underline">
-            Beranda
+          <Link href={localePath("/")} className="hover:underline">
+            {t.breadcrumbHome}
           </Link>{" "}
-          / Film / <strong className="text-slate-800">{movie.title}</strong>
+          / {t.moviesLabel} / <strong className="text-slate-800">{movie.title}</strong>
         </div>
 
-        <h1 className="text-xl font-bold text-slate-900">Detail film</h1>
+        <h1 className="text-xl font-bold text-slate-900">{isId ? "Detail film" : "Movie details"}</h1>
 
         {/* Movie Header Card */}
         <div className="flex flex-col sm:flex-row gap-5 items-start">
@@ -1163,8 +1174,10 @@ function MovieDetailContent() {
           <div className="space-y-2">
             <span className="text-xs font-semibold text-[#165A48] block">
               {isAdvanceMovie
-                ? `Bentar Lagi Tayang • Rilis ${movie.release_date_str || "Segera"}`
-                : "Sedang Tayang Hari Ini"}
+                ? `${t.comingSoon} • ${isId ? "Rilis" : "Release"} ${movie.release_date_str || (isId ? "Segera" : "Soon")}`
+                : isId
+                ? "Sedang Tayang Hari Ini"
+                : "Now Playing Today"}
             </span>
             <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
               {movie.title}
@@ -1179,7 +1192,7 @@ function MovieDetailContent() {
                 <span className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px]">
                   ▶
                 </span>
-                <span>Lihat trailer</span>
+                <span>{t.watchTrailer}</span>
               </button>
               <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
                 {hours}h {mins}m
@@ -1203,7 +1216,7 @@ function MovieDetailContent() {
                 : "border-transparent text-slate-400 hover:text-slate-700"
             }`}
           >
-            Jadwal
+            {isId ? "Jadwal" : "Showtimes"}
           </button>
           <button
             type="button"
@@ -1214,13 +1227,13 @@ function MovieDetailContent() {
                 : "border-transparent text-slate-400 hover:text-slate-700"
             }`}
           >
-            Detail
+            {isId ? "Detail" : "Details"}
           </button>
         </div>
 
         {activeTab === "detail" ? (
           <div className="rounded-2xl bg-white border border-slate-200/80 p-5 text-xs text-slate-600 space-y-2">
-            <h3 className="font-bold text-sm text-slate-900">Sinopsis</h3>
+            <h3 className="font-bold text-sm text-slate-900">{isId ? "Sinopsis" : "Synopsis"}</h3>
             {movie.synopsis ? (
               <div
                 className="leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-amber-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_strong]:text-slate-900"
@@ -1228,17 +1241,21 @@ function MovieDetailContent() {
               />
             ) : (
               <p className="leading-relaxed">
-                Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat.
+                {isId
+                  ? "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat."
+                  : "Watch this official release at your nearest Cinépolos cinema."}
               </p>
             )}
           </div>
         ) : isAdvanceMovie ? (
           <div className="rounded-2xl bg-white border border-amber-200 p-6 text-center space-y-2">
             <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-              Bentar Lagi Tayang
+              {t.comingSoon}
             </span>
             <p className="text-xs text-slate-600">
-              Film ini akan segera tayang di bioskop Cinépolos. Pemesanan tiket belum dibuka.
+              {isId
+                ? "Film ini akan segera tayang di bioskop Cinépolos. Pemesanan tiket belum dibuka."
+                : "This movie is coming soon to Cinépolos. Ticket sales are not open yet."}
             </p>
           </div>
         ) : (
@@ -1291,7 +1308,7 @@ function MovieDetailContent() {
                 type="text"
                 value={branchSearch}
                 onChange={(e) => setBranchSearch(e.target.value)}
-                placeholder="Cari cabang bioskop..."
+                placeholder={isId ? "Cari cabang bioskop..." : "Search cinema branch..."}
                 className="w-full max-w-xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs focus:outline-none focus:border-[#165A48]"
               />
             </div>
@@ -1300,7 +1317,8 @@ function MovieDetailContent() {
             <div className="space-y-3">
               {filteredCinemas.length === 0 ? (
                 <div className="rounded-2xl bg-white border border-slate-200/80 p-6 text-center text-xs text-slate-500">
-                  Belum ada cabang bioskop Cinépolos di kota <strong>{selectedCity}</strong>.
+                  {isId ? "Belum ada cabang bioskop Cinépolos di kota" : "No Cinépolos branches available in"}{" "}
+                  <strong>{selectedCity}</strong>.
                 </div>
               ) : (
                 filteredCinemas.map((cinema) => {
@@ -1375,7 +1393,9 @@ function MovieDetailContent() {
                           ))
                         ) : (
                           <p className="text-xs text-slate-400 py-2">
-                            Belum ada jadwal tayang di cabang ini untuk tanggal {selectedDate}.
+                            {isId
+                              ? `Belum ada jadwal tayang di cabang ini untuk tanggal ${selectedDate}.`
+                              : `No showtimes at this branch for ${selectedDate}.`}
                           </p>
                         )}
                       </div>
@@ -1394,7 +1414,7 @@ function MovieDetailContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">Berapa kursi yang dibutuhkan?</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.seatsNeeded}</h3>
               <button
                 type="button"
                 onClick={() => setQtyModalSchedule(null)}
@@ -1418,8 +1438,16 @@ function MovieDetailContent() {
             </div>
 
             <ul className="text-[11px] text-amber-800 space-y-1 list-disc pl-4">
-              <li>Tiket yang sudah dibeli tidak dapat di-refund atau ditukar.</li>
-              <li>Kursi akan dikunci otomatis untuk Anda selama 10 menit saat dipilih.</li>
+              <li>
+                {isId
+                  ? "Tiket yang sudah dibeli tidak dapat di-refund atau ditukar."
+                  : "Purchased tickets cannot be refunded or exchanged."}
+              </li>
+              <li>
+                {isId
+                  ? "Kursi akan dikunci otomatis untuk Anda selama 10 menit saat dipilih."
+                  : "Selected seats are automatically held for you for 10 minutes."}
+              </li>
             </ul>
 
             <div className="rounded-xl bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-800">
@@ -1451,7 +1479,7 @@ function MovieDetailContent() {
               onClick={handleProceedToSeats}
               className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-2.5 text-xs font-bold text-white transition"
             >
-              Continue
+              {t.continueBtn}
             </button>
           </div>
         </div>

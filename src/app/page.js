@@ -858,7 +858,7 @@ export default function CinepolosPortal() {
                         <svg className="h-3 w-3 shrink-0 fill-current text-slate-900" viewBox="0 0 24 24">
                           <path d="M8 5v14l11-7z" />
                         </svg>
-                        <span className="truncate">Lihat trailer</span>
+                        <span className="truncate">{t.watchTrailer}</span>
                       </button>
 
                       <button
@@ -875,7 +875,7 @@ export default function CinepolosPortal() {
                           <circle cx="22" cy="12" r="2" fill="white" />
                           <line x1="12" y1="9" x2="12" y2="15" strokeDasharray="2 2" />
                         </svg>
-                        <span className="truncate">Beli tiket</span>
+                        <span className="truncate">{t.buyTicket}</span>
                       </button>
                     </div>
                   </div>
@@ -951,7 +951,7 @@ export default function CinepolosPortal() {
                   {/* Top-Left Signature Warm Amber Gold Ribbon Badge: "Bentar lagi tayang" */}
                   <div className="absolute top-0 left-0 z-20 rounded-br-xl bg-[#D97706] px-2.5 py-1 shadow-md">
                     <span className="text-[9px] sm:text-[10px] font-bold text-white tracking-tight">
-                      Bentar lagi tayang
+                      {t.comingSoon}
                     </span>
                   </div>
 
@@ -971,12 +971,12 @@ export default function CinepolosPortal() {
                       }}
                       className="w-full rounded-full border border-slate-900 bg-white/90 hover:bg-white py-1.5 px-2 text-center text-[11px] font-bold text-slate-900 shadow-sm transition active:scale-95"
                     >
-                      Lihat trailer
+                      {t.watchTrailer}
                     </button>
 
                     {/* Coming soon notice (no ticket booking) */}
                     <span className="w-full rounded-full bg-black/75 border border-white/20 py-1.5 px-2 text-center text-[10px] font-semibold text-amber-300">
-                      Segera Tayang
+                      {t.soonLabel}
                     </span>
                   </div>
                 </div>
