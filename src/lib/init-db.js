@@ -431,45 +431,47 @@ export async function initDatabase({ force = false } = {}) {
     }
   }
 
-  // Ensure default demo users exist for the 3 core roles: ADMIN, OFFICER, USER
-  const defaultAccounts = [
-    {
-      name: "Administrator Utama Cinépolos",
-      email: "admin@cinepolos.id",
-      phone: "08111222333",
-      pin: "admin123",
-      role: "ADMIN",
-    },
-    {
-      name: "Petugas Bioskop (Jadwal)",
-      email: "petugas@cinepolos.id",
-      phone: "08111999888",
-      pin: "petugas123",
-      role: "PETUGAS_BIOSKOP",
-    },
-    {
-      name: "Petugas Outlet & Gate Scanner",
-      email: "outlet@cinepolos.id",
-      phone: "08111555666",
-      pin: "outlet123",
-      role: "PETUGAS_OUTLET",
-    },
-    {
-      name: "Member Club Cinépolos",
-      email: "user@cinepolos.id",
-      phone: "081234567890",
-      pin: "123456",
-      role: "USER",
-    },
-  ];
+  // Seed default demo users only outside production
+  if (process.env.NODE_ENV !== "production") {
+    const defaultAccounts = [
+      {
+        name: "Administrator Utama Cinépolos",
+        email: "admin@cinepolos.id",
+        phone: "08111222333",
+        pin: "admin123",
+        role: "ADMIN",
+      },
+      {
+        name: "Petugas Bioskop (Jadwal)",
+        email: "petugas@cinepolos.id",
+        phone: "08111999888",
+        pin: "petugas123",
+        role: "PETUGAS_BIOSKOP",
+      },
+      {
+        name: "Petugas Outlet & Gate Scanner",
+        email: "outlet@cinepolos.id",
+        phone: "08111555666",
+        pin: "outlet123",
+        role: "PETUGAS_OUTLET",
+      },
+      {
+        name: "Member Club Cinépolos",
+        email: "user@cinepolos.id",
+        phone: "081234567890",
+        pin: "123456",
+        role: "USER",
+      },
+    ];
 
-  for (const acc of defaultAccounts) {
-    await query(
-      `INSERT INTO users (name, email, phone_number, password_hash, role)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO NOTHING`,
-      [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
-    );
+    for (const acc of defaultAccounts) {
+      await query(
+        `INSERT INTO users (name, email, phone_number, password_hash, role)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (email) DO NOTHING`,
+        [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
+      );
+    }
   }
 
   return { success: true };

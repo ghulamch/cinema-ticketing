@@ -6,11 +6,19 @@ const SESSION_COOKIE = "cinepolos_session";
 const OTP_PROOF_COOKIE = "cinepolos_otp_proof";
 
 function getSecret() {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.DATABASE_URL ||
-    "cinepolos-dev-fallback-secret-change-in-prod"
-  );
+  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim()) {
+    return process.env.SESSION_SECRET.trim();
+  }
+  if (process.env.DATABASE_URL) {
+    return crypto
+      .createHmac("sha256", "cinepolos-session-kdf-v1")
+      .update(process.env.DATABASE_URL)
+      .digest("hex");
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be set in production.");
+  }
+  return "cinepolos-dev-fallback-secret";
 }
 
 function signPayload(payloadObj) {
@@ -85,6 +93,16 @@ export function verifyOtpProofCookie(request, expectedEmail) {
   const parsed = verifyToken(raw);
   if (!parsed || !parsed.email) return false;
   return parsed.email.toLowerCase() === String(expectedEmail || "").toLowerCase();
+}
+
+export function clearOtpProofCookie(response) {
+  response.cookies.set(OTP_PROOF_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
 }
 
 export async function getSessionUser(request) {

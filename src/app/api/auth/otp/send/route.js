@@ -16,12 +16,13 @@ function escapeHtml(str) {
 }
 
 async function ensureOtpTable() {
-  if (globalThis.__emailOtpsTableReadyV2) return;
+  if (globalThis.__emailOtpsTableReadyV3) return;
   await query(`
     CREATE TABLE IF NOT EXISTS email_otps (
       id SERIAL PRIMARY KEY,
       email TEXT NOT NULL,
       code VARCHAR(6) NOT NULL,
+      purpose VARCHAR(32) DEFAULT 'login',
       attempts INTEGER DEFAULT 0,
       expires_at TIMESTAMPTZ NOT NULL,
       used BOOLEAN DEFAULT FALSE,
@@ -29,7 +30,8 @@ async function ensureOtpTable() {
     )
   `);
   await query(`ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0`);
-  globalThis.__emailOtpsTableReadyV2 = true;
+  await query(`ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS purpose VARCHAR(32) DEFAULT 'login'`);
+  globalThis.__emailOtpsTableReadyV3 = true;
 }
 
 async function sendOtpEmail(toEmail, code, userName) {
@@ -115,7 +117,7 @@ export async function POST(request) {
     await ensureOtpTable();
 
     const userRes = await query(
-      "SELECT id, name, phone_number, email, password_hash, role FROM users WHERE phone_number = $1 OR LOWER(email) = LOWER($1) LIMIT 1",
+      "SELECT id, name, phone_number, email, password_hash, role, created_at FROM users WHERE phone_number = $1 OR LOWER(email) = LOWER($1) LIMIT 1",
       [identifier]
     );
 
@@ -160,6 +162,19 @@ export async function POST(request) {
       if (staffRoles.includes(user.role)) {
         return NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 });
       }
+      const createdAtMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+      const isFreshAccount = createdAtMs > 0 && Date.now() - createdAtMs <= 15 * 60 * 1000;
+      if (!isFreshAccount) {
+        const sessionUser = await getSessionUser(request);
+        const hasSession = sessionUser && sessionUser.id === Number(user.id);
+        const hasValidPin = pin && verifySecret(pin, user.password_hash);
+        if (!hasSession && !hasValidPin) {
+          return NextResponse.json(
+            { success: false, error: "Verifikasi PIN atau sesi login diperlukan untuk mengirim ulang OTP." },
+            { status: 401 }
+          );
+        }
+      }
     } else {
       return NextResponse.json({ success: false, error: "Tujuan OTP tidak valid." }, { status: 400 });
     }
@@ -188,9 +203,9 @@ export async function POST(request) {
     await query("UPDATE email_otps SET used = TRUE WHERE LOWER(email) = LOWER($1) AND used = FALSE", [user.email]);
 
     await query(
-      `INSERT INTO email_otps (email, code, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '5 minutes')`,
-      [user.email, code]
+      `INSERT INTO email_otps (email, code, purpose, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '5 minutes')`,
+      [user.email, code, purpose]
     );
 
     const delivery = await sendOtpEmail(user.email, code, user.name);

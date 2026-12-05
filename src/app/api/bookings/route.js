@@ -126,7 +126,7 @@ export async function POST(request) {
     // 1. Lock & validate schedule + studio pricing
     const schedRes = reqScheduleId
       ? await client.query(
-          `SELECT s.id, s.studio_id, s.base_price, s.show_date, s.status,
+          `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
@@ -137,7 +137,7 @@ export async function POST(request) {
           [Number(reqScheduleId)]
         )
       : await client.query(
-          `SELECT s.id, s.studio_id, s.base_price, s.show_date, s.status,
+          `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
@@ -175,6 +175,13 @@ export async function POST(request) {
     const resolvedSeats = [];
     if (Array.isArray(reqSeatIds) && reqSeatIds.length > 0) {
       const cleanIds = [...new Set(reqSeatIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      if (cleanIds.length === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { success: false, error: "ID kursi tidak valid." },
+          { status: 400 }
+        );
+      }
       const seatRows = await client.query(
         `SELECT id, row_label, seat_number, price_multiplier
          FROM seats
@@ -265,37 +272,6 @@ export async function POST(request) {
     }));
     const ticketSubtotal = seatPrices.reduce((sum, s) => sum + s.finalPrice, 0);
 
-    // Validate promo if provided
-    let promoDiscount = 0;
-    if (promoTitle && String(promoTitle).trim()) {
-      const promoRes = await client.query(
-        `SELECT discount_type, discount_value, max_discount, min_tickets, min_amount, valid_until
-         FROM promos
-         WHERE title = $1 AND is_active = true
-         LIMIT 1`,
-        [String(promoTitle).trim()]
-      );
-      if (promoRes.rows.length > 0) {
-        const promo = promoRes.rows[0];
-        const notExpired = !promo.valid_until || new Date(promo.valid_until) >= new Date();
-        const meetsTickets = seatPrices.length >= Number(promo.min_tickets || 0);
-        const meetsAmount = ticketSubtotal >= Number(promo.min_amount || 0);
-        if (notExpired && meetsTickets && meetsAmount) {
-          if (promo.discount_type === "percentage") {
-            const raw = Math.round((ticketSubtotal * Number(promo.discount_value || 0)) / 100);
-            promoDiscount = promo.max_discount ? Math.min(raw, Number(promo.max_discount)) : raw;
-          } else if (promo.discount_type === "b1g1") {
-            promoDiscount = seatPrices.length >= 2 ? seatPrices[0].finalPrice : 0;
-          } else {
-            promoDiscount = Math.min(ticketSubtotal, Number(promo.discount_value || 0));
-          }
-        }
-      }
-    }
-
-    const serviceFeeTotal = seatPrices.length * (Number(pricingSettings.serviceFeePerTicket) || 0);
-    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal);
-
     // Validate payment method against active payment_methods
     let verifiedPaymentMethod = "QRIS";
     if (paymentMethod && String(paymentMethod).trim()) {
@@ -307,6 +283,55 @@ export async function POST(request) {
         verifiedPaymentMethod = pmRes.rows[0].name;
       }
     }
+
+    // Validate promo if provided
+    let promoDiscount = 0;
+    if (promoTitle && String(promoTitle).trim()) {
+      const promoRes = await client.query(
+        `SELECT discount_type, discount_value, min_tickets, min_spend, valid_until,
+                target_movie_id, target_movie_ids, target_payment_methods
+         FROM promos
+         WHERE title = $1 AND is_active = true
+         LIMIT 1`,
+        [String(promoTitle).trim()]
+      );
+      if (promoRes.rows.length > 0) {
+        const promo = promoRes.rows[0];
+        const notExpired = !promo.valid_until || new Date(promo.valid_until) >= new Date();
+        const meetsTickets = seatPrices.length >= Number(promo.min_tickets || 0);
+        const meetsSpend = ticketSubtotal >= Number(promo.min_spend || 0);
+
+        let targetMovies = [];
+        try {
+          targetMovies = JSON.parse(promo.target_movie_ids || "[]").map(Number).filter(Boolean);
+        } catch {
+          targetMovies = [];
+        }
+        if (promo.target_movie_id) targetMovies.push(Number(promo.target_movie_id));
+        const movieMatch = targetMovies.length === 0 || targetMovies.includes(Number(schedule.movie_id));
+
+        let targetPms = [];
+        try {
+          targetPms = JSON.parse(promo.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
+        } catch {
+          targetPms = [];
+        }
+        const pmMatch = targetPms.length === 0 || targetPms.includes(verifiedPaymentMethod.toLowerCase());
+
+        if (notExpired && meetsTickets && meetsSpend && movieMatch && pmMatch) {
+          if (promo.discount_type === "percent" || promo.discount_type === "percentage") {
+            promoDiscount = Math.round((ticketSubtotal * Number(promo.discount_value || 0)) / 100);
+          } else if (promo.discount_type === "b1g1") {
+            promoDiscount = seatPrices.length >= 2 ? seatPrices[0].finalPrice : 0;
+          } else {
+            promoDiscount = Math.min(ticketSubtotal, Number(promo.discount_value || 0));
+          }
+        }
+      }
+    }
+
+    const serviceFeeTotal = seatPrices.length * (Number(pricingSettings.serviceFeePerTicket) || 0);
+    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal);
 
     // 5. Generate cryptographically random booking code & insert booking
     const randomCode = "CP-" + randomInt(100000, 1000000);

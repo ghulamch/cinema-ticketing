@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { hashSecret, verifySecret } from "@/lib/password";
-import { requireAuth, verifyOtpProofCookie } from "@/lib/session";
+import { clearOtpProofCookie, requireAuth, verifyOtpProofCookie } from "@/lib/session";
 
 export async function PUT(request) {
   try {
@@ -38,7 +38,8 @@ export async function PUT(request) {
     const hashedPin = hashSecret(newPin);
     await query("UPDATE users SET password_hash = $1 WHERE id = $2", [hashedPin, user.id]);
 
-    return NextResponse.json({ success: true });
+    const res = NextResponse.json({ success: true });
+    return clearOtpProofCookie(res);
   } catch (error) {
     console.error("Update PIN error:", error);
     return NextResponse.json(

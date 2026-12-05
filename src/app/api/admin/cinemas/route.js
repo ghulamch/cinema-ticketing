@@ -14,19 +14,36 @@ export async function GET(request) {
       // Continue
     }
 
-    const res = await query(`
-      SELECT 
-        c.id,
-        c.name,
-        c.city,
-        c.address,
-        COUNT(s.id) AS total_studios,
-        COALESCE(SUM(s.total_capacity), 0) AS total_capacity
-      FROM cinemas c
-      LEFT JOIN studios s ON s.cinema_id = c.id
-      GROUP BY c.id
-      ORDER BY c.id ASC
-    `);
+    const isMaster = auth.user.role === "ADMIN";
+    const res = isMaster
+      ? await query(`
+          SELECT 
+            c.id,
+            c.name,
+            c.city,
+            c.address,
+            COUNT(s.id) AS total_studios,
+            COALESCE(SUM(s.total_capacity), 0) AS total_capacity
+          FROM cinemas c
+          LEFT JOIN studios s ON s.cinema_id = c.id
+          GROUP BY c.id
+          ORDER BY c.id ASC
+        `)
+      : await query(
+          `SELECT 
+             c.id,
+             c.name,
+             c.city,
+             c.address,
+             COUNT(s.id) AS total_studios,
+             COALESCE(SUM(s.total_capacity), 0) AS total_capacity
+           FROM cinemas c
+           LEFT JOIN studios s ON s.cinema_id = c.id
+           WHERE c.id = $1
+           GROUP BY c.id
+           ORDER BY c.id ASC`,
+          [Number(auth.user.cinemaId || 0)]
+        );
 
     return NextResponse.json({ success: true, cinemas: res.rows });
   } catch (error) {

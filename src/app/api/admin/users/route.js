@@ -53,8 +53,14 @@ export async function POST(request) {
           { status: 403 }
         );
       }
+      if (!creatorCinemaId) {
+        return NextResponse.json(
+          { success: false, error: "Akun Admin Cabang tidak memiliki cabang bioskop yang valid." },
+          { status: 403 }
+        );
+      }
       finalRole = "PETUGAS_OUTLET";
-      finalCinemaId = creatorCinemaId ? Number(creatorCinemaId) : finalCinemaId;
+      finalCinemaId = Number(creatorCinemaId);
     } else {
       const allowedForAdmin = ["ADMIN", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
       if (!allowedForAdmin.includes(finalRole)) {

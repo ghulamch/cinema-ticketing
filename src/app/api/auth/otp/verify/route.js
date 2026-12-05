@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { getPool, query } from "@/lib/db";
 import { attachOtpProofCookie, attachSessionCookie } from "@/lib/session";
 
 export async function POST(request) {
+  const pool = getPool();
+  if (!pool) {
+    return NextResponse.json({ success: false, error: "Database connection pool is not configured." }, { status: 500 });
+  }
+
+  let client;
   try {
     const body = await request.json();
     const email = (body.email || "").trim();
@@ -15,18 +21,23 @@ export async function POST(request) {
       );
     }
 
-    const latestOtp = await query(
-      `SELECT id, code, attempts
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    const latestOtp = await client.query(
+      `SELECT id, code, COALESCE(purpose, 'login') AS purpose, COALESCE(attempts, 0) AS attempts
        FROM email_otps
        WHERE LOWER(email) = LOWER($1)
          AND used = FALSE
          AND expires_at > NOW()
        ORDER BY id DESC
-       LIMIT 1`,
+       LIMIT 1
+       FOR UPDATE`,
       [email]
     );
 
     if (latestOtp.rows.length === 0) {
+      await client.query("ROLLBACK");
       return NextResponse.json(
         { success: false, error: "Kode OTP salah atau sudah kedaluwarsa." },
         { status: 400 }
@@ -34,8 +45,9 @@ export async function POST(request) {
     }
 
     const row = latestOtp.rows[0];
-    if (Number(row.attempts || 0) >= 5) {
-      await query("UPDATE email_otps SET used = TRUE WHERE id = $1", [row.id]);
+    if (Number(row.attempts) >= 5) {
+      await client.query("UPDATE email_otps SET used = TRUE WHERE id = $1", [row.id]);
+      await client.query("COMMIT");
       return NextResponse.json(
         { success: false, error: "Terlalu banyak percobaan salah. Silakan minta kode OTP baru." },
         { status: 429 }
@@ -43,16 +55,26 @@ export async function POST(request) {
     }
 
     if (row.code !== code) {
-      await query("UPDATE email_otps SET attempts = COALESCE(attempts, 0) + 1 WHERE id = $1", [
-        row.id,
-      ]);
+      const nextAttempts = Number(row.attempts) + 1;
+      await client.query(
+        "UPDATE email_otps SET attempts = $1, used = ($1 >= 5) WHERE id = $2",
+        [nextAttempts, row.id]
+      );
+      await client.query("COMMIT");
       return NextResponse.json(
-        { success: false, error: "Kode OTP salah atau sudah kedaluwarsa." },
-        { status: 400 }
+        {
+          success: false,
+          error:
+            nextAttempts >= 5
+              ? "Terlalu banyak percobaan salah. Silakan minta kode OTP baru."
+              : "Kode OTP salah atau sudah kedaluwarsa.",
+        },
+        { status: nextAttempts >= 5 ? 429 : 400 }
       );
     }
 
-    await query("UPDATE email_otps SET used = TRUE WHERE id = $1", [row.id]);
+    await client.query("UPDATE email_otps SET used = TRUE WHERE id = $1", [row.id]);
+    await client.query("COMMIT");
 
     const userRes = await query(
       "SELECT id, name, phone_number, email, role, cinema_id, city FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
@@ -78,13 +100,18 @@ export async function POST(request) {
       },
     });
     attachSessionCookie(resObj, user);
-    attachOtpProofCookie(resObj, user.email);
+    if (row.purpose === "pin_change") {
+      attachOtpProofCookie(resObj, user.email);
+    }
     return resObj;
   } catch (error) {
+    if (client) await client.query("ROLLBACK").catch(() => {});
     console.error("Verify OTP error:", error);
     return NextResponse.json(
       { success: false, error: "Gagal memverifikasi kode OTP: " + error.message },
       { status: 500 }
     );
+  } finally {
+    if (client) client.release();
   }
 }
