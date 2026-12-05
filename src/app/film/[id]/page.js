@@ -349,7 +349,13 @@ function MovieDetailContent() {
       if (Number(s.seat_number) > maxCol) maxCol = Number(s.seat_number);
     });
     const rows = Array.from(rowSet).sort();
-    return { rows, maxCol };
+    const hasVipSeat = seatGrid.some(
+      (s) => String(s.seat_tier || "").toUpperCase() === "VIP"
+    );
+    const hasSweetboxSeat = seatGrid.some((s) =>
+      ["SWEETBOX", "COUPLE"].includes(String(s.seat_tier || "").toUpperCase())
+    );
+    return { rows, maxCol, hasVipSeat, hasSweetboxSeat };
   }, [seatGrid]);
 
   const handleSeatClick = async (targetSeats) => {
@@ -587,12 +593,16 @@ function MovieDetailContent() {
                   <span className="inline-flex items-center gap-1.5">
                     <CinemaSeatVisual variant="OCCUPIED" size="xs" /> Terisi
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="VIP" size="xs" /> VIP
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CinemaSeatVisual variant="SWEETBOX" size="xs" /> Sweetbox
-                  </span>
+                  {studioLayout.hasVipSeat && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CinemaSeatVisual variant="VIP" size="xs" /> VIP
+                    </span>
+                  )}
+                  {studioLayout.hasSweetboxSeat && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CinemaSeatVisual variant="SWEETBOX" size="xs" /> Sweetbox
+                    </span>
+                  )}
                 </div>
 
                 {/* Area Layar */}
