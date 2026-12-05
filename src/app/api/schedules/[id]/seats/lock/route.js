@@ -23,10 +23,22 @@ export async function POST(request, context) {
       );
     }
 
-    const schedRes = await query("SELECT studio_id, status FROM schedules WHERE id = $1 LIMIT 1", [scheduleId]);
+    const schedRes = await query(
+      `SELECT studio_id, status,
+              ((show_date + start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started
+       FROM schedules WHERE id = $1 LIMIT 1`,
+      [scheduleId]
+    );
     if (schedRes.rows.length === 0 || schedRes.rows[0].status !== "OPEN") {
       return NextResponse.json(
         { success: false, error: "Jadwal tidak ditemukan atau sudah ditutup." },
+        { status: 400 }
+      );
+    }
+    const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(auth.user.role);
+    if (action === "LOCK" && schedRes.rows[0].has_started && !isStaffUser) {
+      return NextResponse.json(
+        { success: false, error: "Jadwal tayang ini sudah dimulai." },
         { status: 400 }
       );
     }

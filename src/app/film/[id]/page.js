@@ -30,6 +30,15 @@ function getLocalDateStr(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+function hasShowtimeStarted(showDate, startTime) {
+  if (!showDate || !startTime) return false;
+  const datePart = String(showDate).slice(0, 10);
+  const timePart = String(startTime).slice(0, 5);
+  const dt = new Date(`${datePart}T${timePart}:00+07:00`);
+  if (isNaN(dt.getTime())) return false;
+  return Date.now() >= dt.getTime();
+}
+
 export default function MovieDetailPage() {
   return (
     <Suspense
@@ -992,16 +1001,38 @@ function MovieDetailContent() {
                                 </span>
                               </div>
                               <div className="flex flex-wrap gap-2.5">
-                                {grp.items.map((st) => (
-                                  <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => handleClickShowtime(st)}
-                                    className="min-w-[96px] py-2.5 px-4 rounded-xl bg-[#0E8A78] hover:bg-[#0B7162] text-white font-bold text-xs shadow-2xs transition active:scale-95"
-                                  >
-                                    {String(st.start_time).slice(0, 5)}
-                                  </button>
-                                ))}
+                                {grp.items.map((st) => {
+                                  const started = hasShowtimeStarted(st.show_date || selectedDate, st.start_time);
+                                  const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(
+                                    currentUser?.role
+                                  );
+                                  const isDisabled = started && !isStaffUser;
+                                  return (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      disabled={isDisabled}
+                                      onClick={() => !isDisabled && handleClickShowtime(st)}
+                                      className={`min-w-[96px] py-2 px-4 rounded-xl font-bold text-xs shadow-2xs transition flex flex-col items-center justify-center ${
+                                        isDisabled
+                                          ? "bg-slate-200 text-slate-400 border border-slate-300/70 cursor-not-allowed"
+                                          : started && isStaffUser
+                                          ? "bg-amber-600 hover:bg-amber-700 text-white active:scale-95"
+                                          : "bg-[#0E8A78] hover:bg-[#0B7162] text-white active:scale-95"
+                                      }`}
+                                    >
+                                      <span>{String(st.start_time).slice(0, 5)}</span>
+                                      {isDisabled && (
+                                        <span className="text-[9px] font-semibold mt-0.5">Sudah Tayang</span>
+                                      )}
+                                      {started && isStaffUser && (
+                                        <span className="text-[9px] font-semibold mt-0.5 text-amber-100">
+                                          Berlangsung (Kasir)
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
                               </div>
                             </div>
                           ))

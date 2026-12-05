@@ -127,6 +127,7 @@ export async function POST(request) {
     const schedRes = reqScheduleId
       ? await client.query(
           `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
+                  ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
@@ -138,6 +139,7 @@ export async function POST(request) {
         )
       : await client.query(
           `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
+                  ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
                   COALESCE(st.weekday_price, 35000) AS weekday_price,
                   COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
                   COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge
@@ -164,6 +166,15 @@ export async function POST(request) {
       await client.query("ROLLBACK");
       return NextResponse.json(
         { success: false, error: "Jadwal tayang ini sudah ditutup." },
+        { status: 400 }
+      );
+    }
+
+    const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(auth.user.role);
+    if (schedule.has_started && !isStaffUser) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Jadwal tayang ini sudah dimulai dan tidak dapat dipesan online." },
         { status: 400 }
       );
     }
