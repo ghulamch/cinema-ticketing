@@ -213,7 +213,7 @@ const OCCUPIED_SEATS = new Set(["C4", "C5", "D5", "D6", "E4", "E5", "E6", "E7", 
 
 export default function CinepolosPortal() {
   const router = useRouter();
-  const { t, localePath } = useLang();
+  const { lang, t, localePath } = useLang();
   const carouselRef = useRef(null);
   const carouselScrollTimerRef = useRef(null);
   const cityDropdownRef = useRef(null);
@@ -744,51 +744,31 @@ export default function CinepolosPortal() {
                 </span>
               </button>
 
-              {/* 3. c.snack (Plesetan F&B Cinépolos) */}
+              {/* 3. Promo */}
               <button
                 type="button"
-                onClick={() =>
-                  setComingSoonModal({
-                    isOpen: true,
-                    serviceTitle: "c.snack",
-                    serviceSubtitle: "Pemesanan F&B Cinépolos",
-                    noticeText:
-                      "Fitur pemesanan popcorn, camilan, dan minuman via aplikasi sedang dalam tahap integrasi sistem. Pembelian saat ini tetap dilayani langsung di kasir konsesi Cinépolos.",
-                    helpText: "Kasir konsesi Cinépolos melayani pembelian langsung selama jam operasional tayang.",
-                    iconType: "food",
-                  })
-                }
+                onClick={() => router.push(localePath("/promo"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-popcorn text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                  <i className="fi fi-rr-badge-percent text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  {BRAND.snackBrand}
+                  {lang === "id" ? "Promo" : "Promos"}
                 </span>
               </button>
 
-              {/* 4. Sewa Studio Polos */}
+              {/* 4. Akan Tayang */}
               <button
                 type="button"
-                onClick={() =>
-                  setComingSoonModal({
-                    isOpen: true,
-                    serviceTitle: "Sewa Studio Polos",
-                    serviceSubtitle: "Private Screening & Nobar",
-                    noticeText:
-                      "Layanan booking sewa satu studio untuk nobar komunitas, acara privat, atau gathering instansi akan segera tersedia online di aplikasi Cinépolos.",
-                    helpText: "Konsultasi jadwal dan ketersediaan auditorium hubungi Halo Cinépolos: 1500-POLOS.",
-                    iconType: "studio",
-                  })
-                }
+                onClick={() => router.push(localePath("/film?tab=advance"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
                 <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-couch text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                  <i className="fi fi-rr-calendar-clock text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
-                  {t.rentStudioLabel}
+                  {lang === "id" ? "Akan Tayang" : "Coming Soon"}
                 </span>
               </button>
             </div>

@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
+import BRAND from "@/config/brand.json";
+
+const ACCENT = BRAND.accentColor || "#D97706";
+const AMBIENT_BG = {
+  background: `linear-gradient(135deg, #FFFFFF 0%, ${ACCENT}0A 55%, ${ACCENT}22 100%)`,
+};
 
 export default function FilmListPage() {
   const { lang, localePath } = useLang();
@@ -23,6 +29,10 @@ export default function FilmListPage() {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("cinepolos_city") || localStorage.getItem("mtixx_city");
       if (saved) setSelectedCity(saved);
+      const tabParam = new URLSearchParams(window.location.search).get("tab")?.toUpperCase();
+      if (tabParam === "ADVANCE" || tabParam === "SOON" || tabParam === "NOW") {
+        setActiveTab(tabParam);
+      }
     }
 
     fetch("/api/movies")
@@ -45,7 +55,7 @@ export default function FilmListPage() {
   }, [activeTab, nowPlaying, advanceSales, search]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#F5FAFB] to-[#E6F4F6] text-slate-900">
+    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
       <SiteHeader
         selectedCity={selectedCity}
         cityList={cityList}
