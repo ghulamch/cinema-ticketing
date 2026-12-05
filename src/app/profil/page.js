@@ -119,7 +119,7 @@ export default function ProfileHubPage() {
   const [editingEmail, setEditingEmail] = useState(false);
   const [gender, setGender] = useState("Pria");
   const [birthDate, setBirthDate] = useState("");
-  const [editingBirthDate, setEditingBirthDate] = useState(false);
+  const birthDateRef = useRef(null);
   const [address, setAddress] = useState("");
   const [province, setProvince] = useState(wilayahData[0]?.name || "JAWA TIMUR");
   const [city, setCity] = useState(wilayahData[0]?.cities?.[0]?.name || "KABUPATEN SIDOARJO");
@@ -175,7 +175,7 @@ export default function ProfileHubPage() {
               setPhoneNumber(p.phone_number || parsed.phoneNumber || "");
               setEmail(p.email || parsed.email || "");
               if (p.gender) setGender(p.gender);
-              if (p.birth_date) setBirthDate(p.birth_date);
+              if (p.birth_date) setBirthDate(String(p.birth_date).slice(0, 10));
               if (p.address) setAddress(p.address);
               if (p.province) setProvince(p.province);
               if (p.city) setCity(p.city);
@@ -217,7 +217,6 @@ export default function ProfileHubPage() {
         }
         setSavedNotice(lang === "en" ? "Profile updated." : "Profil berhasil diperbarui.");
         setEditingEmail(false);
-        setEditingBirthDate(false);
       }
     } finally {
       setSaving(false);
@@ -640,23 +639,32 @@ export default function ProfileHubPage() {
 
               <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-2.5 flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                  <label htmlFor="profile-birth-date" className="block text-[10px] font-semibold text-slate-500 mb-0.5">
                     Tanggal lahir
                   </label>
                   <input
+                    ref={birthDateRef}
+                    id="profile-birth-date"
                     type="date"
                     value={birthDate}
-                    disabled={!editingBirthDate}
+                    max={new Date().toISOString().split("T")[0]}
                     onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none disabled:text-slate-700"
+                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none cursor-pointer"
                   />
                 </div>
                 <button
                   type="button"
-                  onClick={() => setEditingBirthDate((v) => !v)}
+                  onClick={() => {
+                    birthDateRef.current?.focus();
+                    try {
+                      birthDateRef.current?.showPicker?.();
+                    } catch {
+                      // Fallback for browsers without showPicker
+                    }
+                  }}
                   className="rounded-full border border-slate-900 px-3.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-50 shrink-0"
                 >
-                  {editingBirthDate ? "Selesai" : "Ubah"}
+                  Pilih
                 </button>
               </div>
 
