@@ -68,6 +68,12 @@ export default function AdminPosTab({
       .catch(() => { });
   }, []);
 
+  const movieById = useMemo(() => {
+    const map = new Map();
+    movies.forEach((m) => map.set(Number(m.id), m));
+    return map;
+  }, [movies]);
+
   const filteredSchedules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return schedules.filter((s) => {
@@ -320,29 +326,55 @@ export default function AdminPosTab({
             Tidak ada jadwal tayang OPEN untuk tanggal {posDate}.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredSchedules.map((sch) => {
               const isSelected = Number(activeScheduleId) === Number(sch.id);
+              const movieInfo = movieById.get(Number(sch.movie_id));
+              const posterSrc = movieInfo?.poster_src || "/poster-hunger-games.jpg";
               return (
                 <button
                   key={sch.id}
                   type="button"
                   onClick={() => loadScheduleSeats(sch.id)}
-                  className={`text-left rounded-xl border p-3 transition ${isSelected
-                    ? "border-[#165A48] bg-emerald-50/70 ring-2 ring-[#165A48]/20"
-                    : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50"
+                  className={`group text-left rounded-2xl border p-3 transition flex items-center gap-3 ${isSelected
+                    ? "border-[#165A48] bg-emerald-50/80 ring-2 ring-[#165A48]/25 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50/80 hover:shadow-xs"
                     }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{sch.movie_title}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {sch.studio_name} • {sch.studio_type || "REGULAR"}
+                  <div className="w-12 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0 shadow-2xs">
+                    <img
+                      src={posterSrc}
+                      alt={sch.movie_title || "Poster"}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-extrabold text-slate-900 line-clamp-1">
+                        {sch.movie_title}
                       </p>
+                      <span className="px-2 py-0.5 rounded-lg bg-[#165A48] text-white text-[11px] font-bold shrink-0 tabular-nums shadow-2xs">
+                        {String(sch.start_time || "").slice(0, 5)}
+                      </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-[#165A48] text-white text-[11px] font-bold shrink-0 tabular-nums">
-                      {String(sch.start_time || "").slice(0, 5)}
-                    </span>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {sch.studio_name}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                        {sch.studio_type || "REGULAR"}
+                      </span>
+                      {sch.age_rating && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/70 font-bold">
+                          {sch.age_rating}
+                        </span>
+                      )}
+                      {sch.end_time && (
+                        <span className="text-slate-400 tabular-nums ml-auto">
+                          s/d {String(sch.end_time).slice(0, 5)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );
