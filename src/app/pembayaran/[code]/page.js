@@ -35,7 +35,6 @@ function PaymentPageContent() {
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [generatedQrUrl, setGeneratedQrUrl] = useState("");
   const [qrImgStage, setQrImgStage] = useState(0); // 0: qr_data_uri, 1: qr_code_url, 2: generated
-  const [copiedQr, setCopiedQr] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadBooking = async (showSpinner = false) => {
@@ -166,15 +165,6 @@ function PaymentPageContent() {
   const serviceFeeTotal = seatCount * serviceFeePerTicket;
   const channelFeeTotal = Number(booking?.channel_fee || 0);
   const discountAmount = Math.max(0, subtotal + serviceFeeTotal + channelFeeTotal - totalPaid);
-
-  const handleCopyQrString = async () => {
-    if (!booking?.qr_string || !navigator?.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(booking.qr_string);
-      setCopiedQr(true);
-      setTimeout(() => setCopiedQr(false), 2000);
-    } catch {}
-  };
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
@@ -324,59 +314,43 @@ function PaymentPageContent() {
                       <div className="flex flex-wrap items-center justify-center gap-2">
                         <a
                           href={activeQrSrc}
-                          download={`QRIS-${booking.booking_code}.svg`}
-                          className="rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-1.5 text-[11px] font-bold text-slate-700 transition"
+                          download={`QR-${booking.booking_code}.${String(activeQrSrc).includes("png") ? "png" : "svg"}`}
+                          className="rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-xs font-bold text-slate-800 transition"
                         >
                           {isId ? "Unduh QR" : "Download QR"}
                         </a>
-                        {booking.qr_string && (
-                          <button
-                            type="button"
-                            onClick={handleCopyQrString}
-                            className="rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-1.5 text-[11px] font-bold text-slate-700 transition"
-                          >
-                            {copiedQr
-                              ? isId ? "Kode QR Tersalin ✓" : "QR Copied ✓"
-                              : isId ? "Salin String QR" : "Copy QR String"}
-                          </button>
-                        )}
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-xs text-slate-600">
-                      {isId
-                        ? "Klik tombol di bawah untuk melanjutkan pembayaran di halaman PayBridge."
-                        : "Click the button below to complete your payment on PayBridge."}
-                    </div>
-                  )}
-
-                  {booking.gateway_reference && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 py-2.5 px-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-500">PayBridge Reference</span>
-                      <strong className="font-mono text-slate-900">{booking.gateway_reference}</strong>
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-xs text-slate-600 space-y-3">
+                      <p>
+                        {isId
+                          ? "Silakan selesaikan pembayaran sesuai metode yang Anda pilih."
+                          : "Please complete your payment using your selected payment method."}
+                      </p>
+                      {booking.checkout_url && (
+                        <a
+                          href={booking.checkout_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block rounded-full bg-[#165A48] hover:bg-[#11493A] px-5 py-2.5 text-xs font-bold text-white transition"
+                        >
+                          {isId ? "Lanjutkan Pembayaran ↗" : "Continue Payment ↗"}
+                        </a>
+                      )}
                     </div>
                   )}
 
                   <div className="space-y-2.5 pt-1">
-                    {booking.checkout_url && (
-                      <a
-                        href={booking.checkout_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-3 text-xs sm:text-sm font-bold text-white transition shadow-xs"
-                      >
-                        {isId ? "Buka Halaman Bayar PayBridge ↗" : "Open PayBridge Payment Page ↗"}
-                      </a>
-                    )}
                     <button
                       type="button"
                       disabled={checkingStatus}
                       onClick={() => handleCheckStatus(false)}
-                      className="w-full rounded-full border border-slate-300 bg-white hover:bg-slate-50 py-2.5 text-xs font-bold text-slate-800 disabled:opacity-50 transition"
+                      className="w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-3 text-xs sm:text-sm font-bold text-white disabled:opacity-50 transition shadow-xs"
                     >
                       {checkingStatus
                         ? isId ? "Memeriksa Status..." : "Checking Status..."
-                        : isId ? "↻ Cek Status Pembayaran" : "↻ Refresh Payment Status"}
+                        : isId ? "↻ Cek Status Pembayaran" : "↻ Check Payment Status"}
                     </button>
                     <p className="text-[11px] text-slate-400">
                       {isId

@@ -345,55 +345,47 @@ function TicketDetailContent() {
                 <>
                   <div className="space-y-1">
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                      {booking.payment_method || "PayBridge"}
+                      {booking.payment_method || "QRIS"}
                     </span>
                     <h3 className="text-sm font-bold text-slate-900">
                       {isId ? "Selesaikan Pembayaran" : "Complete Payment"}
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       {isId
-                        ? "Pindai QR atau buka halaman PayBridge untuk menyelesaikan transaksi."
-                        : "Scan the QR code or open PayBridge checkout to pay."}
+                        ? "Pindai kode QR untuk menyelesaikan pembayaran."
+                        : "Scan the QR code to complete payment."}
                     </p>
                   </div>
 
                   {(booking.qr_data_uri || booking.qr_code_url || payQrDataUrl) && (
-                    <div className="mx-auto w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-center">
-                      <img
-                        src={booking.qr_data_uri || booking.qr_code_url || payQrDataUrl}
-                        alt={`PayBridge QR ${booking.gateway_reference || booking.booking_code}`}
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                  )}
-
-                  {booking.gateway_reference && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-3">
-                      <span className="block text-[10px] text-slate-400 uppercase">PayBridge Reference</span>
-                      <strong className="font-mono text-xs text-slate-900">{booking.gateway_reference}</strong>
+                    <div className="space-y-2.5">
+                      <div className="mx-auto w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-center">
+                        <img
+                          src={booking.qr_data_uri || booking.qr_code_url || payQrDataUrl}
+                          alt={`QR Pembayaran ${booking.booking_code}`}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <a
+                        href={booking.qr_data_uri || booking.qr_code_url || payQrDataUrl}
+                        download={`QR-${booking.booking_code}.svg`}
+                        className="inline-block rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 text-[11px] font-bold text-slate-700 transition"
+                      >
+                        {isId ? "Unduh QR" : "Download QR"}
+                      </a>
                     </div>
                   )}
 
                   <div className="space-y-2 pt-1">
-                    {booking.checkout_url && (
-                      <a
-                        href={booking.checkout_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white transition"
-                      >
-                        {isId ? "Bayar via PayBridge ↗" : "Pay on PayBridge ↗"}
-                      </a>
-                    )}
                     <button
                       type="button"
                       disabled={checkingStatus}
                       onClick={() => handleCheckPaymentStatus(false)}
-                      className="w-full rounded-full border border-slate-300 bg-white hover:bg-slate-50 py-2 text-xs font-bold text-slate-800 disabled:opacity-50 transition"
+                      className="w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white disabled:opacity-50 transition"
                     >
                       {checkingStatus
                         ? isId ? "Memeriksa Status..." : "Checking Status..."
-                        : isId ? "↻ Cek Status Pembayaran" : "↻ Refresh Payment Status"}
+                        : isId ? "↻ Cek Status Pembayaran" : "↻ Check Payment Status"}
                     </button>
                   </div>
                 </>
