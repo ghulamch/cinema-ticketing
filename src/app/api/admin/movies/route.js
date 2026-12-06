@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import { requireStaff } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
 import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
+import { deleteCdnMediaByUrl, isCdnConfigured, uploadBufferToCdn } from "@/lib/cdn.server";
 
 const MAX_POSTER_BYTES = 3 * 1024 * 1024;
 const SAFE_POSTER_URL_REGEX = /^(\/[a-zA-Z0-9._\-\/]+|https:\/\/.+)$/;
@@ -58,10 +59,21 @@ async function resolvePosterSrc(posterSrc, posterDataUrl, title, fallback = "/po
         throw new Error("Format poster harus PNG, JPG, atau WebP yang valid.");
       }
       const fileName = `poster-${randomUUID()}.${detectedExt}`;
-      const postersDir = path.join(process.cwd(), "public", "posters");
-      await mkdir(postersDir, { recursive: true });
-      await writeFile(path.join(postersDir, fileName), buffer);
-      finalPosterSrc = `/posters/${fileName}`;
+      const mimeMap = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
+
+      if (isCdnConfigured()) {
+        const uploaded = await uploadBufferToCdn(buffer, {
+          filename: fileName,
+          mimeType: mimeMap[detectedExt] || "image/webp",
+          originalName: title ? `${title}-poster` : fileName,
+        });
+        finalPosterSrc = uploaded.url;
+      } else {
+        const postersDir = path.join(process.cwd(), "public", "posters");
+        await mkdir(postersDir, { recursive: true });
+        await writeFile(path.join(postersDir, fileName), buffer);
+        finalPosterSrc = `/posters/${fileName}`;
+      }
     }
   }
 
@@ -218,6 +230,10 @@ export async function PUT(request) {
     );
 
     const updatedMovie = updateRes.rows[0];
+
+    if (oldMovie.poster_src && finalPosterSrc !== oldMovie.poster_src) {
+      deleteCdnMediaByUrl(oldMovie.poster_src).catch(() => {});
+    }
 
     await query(
       `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
