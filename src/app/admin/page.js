@@ -796,14 +796,26 @@ export default function AdminDashboardPage() {
           ? cinemaObj.name
           : "Semua Bioskop";
 
-      const filename = `Laporan_Transaksi_${BRAND_EXPORT_NAME}_${txStartDate}_sd_${txEndDate}.xls`;
-      const success = exportTransactionsToExcel(allRows, {
+      const filename = `Laporan_Transaksi_${BRAND_EXPORT_NAME}_${txStartDate}_sd_${txEndDate}.xlsx`;
+      const statusLabelMap = {
+        ALL: "Semua Status",
+        PAID: "Lunas (PAID)",
+        PENDING: "Menunggu (PENDING)",
+        CANCELLED: "Batal / Expired",
+      };
+      const success = await exportTransactionsToExcel(allRows, {
         filename,
         cinemaName: cinemaLabel,
         dateRange: `${txStartDate} s/d ${txEndDate}`,
+        statusFilter: statusLabelMap[txStatusFilter] || txStatusFilter,
+        searchQuery: txSearch.trim(),
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
+        meta: json.meta || transactionsMeta,
       });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${allRows.length} baris transaksi berhasil diunduh ke Excel.`);
+      } else {
+        showToast("warning", "Data Kosong", "Tidak ada transaksi pada filter ini untuk diekspor.");
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -812,15 +824,23 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleExportSchedules = () => {
+  const handleExportSchedules = async () => {
     try {
       const cinemaObj = dashboardData?.cinemas?.find((c) => String(c.id) === String(selectedCinemaId));
-      const cinemaLabel = selectedCinemaId === "ALL" ? "Semua Bioskop" : cinemaObj ? cinemaObj.name : BRAND.brandName;
+      const cinemaLabel =
+        isCinemaOfficer && currentUser?.cinemaName
+          ? currentUser.cinemaName
+          : selectedCinemaId === "ALL"
+            ? "Semua Bioskop"
+            : cinemaObj
+              ? cinemaObj.name
+              : BRAND.brandName;
       const filename = `Jadwal_Tayang_${BRAND_EXPORT_NAME}_${selectedDate || "Semua"}.xlsx`;
-      const success = exportSchedulesToExcel(daySchedules, {
+      const success = await exportSchedulesToExcel(daySchedules, {
         filename,
         cinemaName: cinemaLabel,
         date: selectedDate,
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
       });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${daySchedules.length} sesi tayang berhasil diunduh ke Excel.`);
@@ -832,26 +852,47 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleExportMovies = () => {
+  const handleExportMovies = async () => {
     try {
-      const movies = dashboardData?.movies || [];
-      const filename = `Katalog_Film_${BRAND_EXPORT_NAME}.xls`;
-      const success = exportMoviesToExcel(movies, { filename });
+      const movies = filteredMovies;
+      if (movies.length === 0) {
+        showToast("warning", "Data Kosong", "Tidak ada film sesuai filter saat ini untuk diekspor.");
+        return;
+      }
+      const statusLabel =
+        movieFilter === "ALL"
+          ? "Semua Status"
+          : movieFilter === "NOW_SHOWING"
+            ? "Sedang Tayang"
+            : "Advance Ticket";
+      const filename = `Katalog_Film_${BRAND_EXPORT_NAME}.xlsx`;
+      const success = await exportMoviesToExcel(movies, {
+        filename,
+        statusFilter: statusLabel,
+        searchQuery: movieSearch.trim(),
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
+      });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${movies.length} judul film berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${movies.length} judul film sesuai filter berhasil diunduh ke Excel.`);
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
     }
   };
 
-  const handleExportCinemas = () => {
+  const handleExportCinemas = async () => {
     try {
       const cinemas = dashboardData?.cinemas || [];
-      const filename = `Direktori_Bioskop_Studio_${BRAND_EXPORT_NAME}.xls`;
-      const success = exportCinemasToExcel(cinemas, { filename });
+      const filename = `Direktori_Bioskop_Studio_${BRAND_EXPORT_NAME}.xlsx`;
+      const success = await exportCinemasToExcel(cinemas, {
+        filename,
+        studios: dashboardData?.studios || [],
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
+      });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${cinemas.length} cabang bioskop berhasil diunduh ke Excel.`);
+      } else {
+        showToast("warning", "Data Kosong", "Belum ada data cabang bioskop untuk diekspor.");
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -860,17 +901,33 @@ export default function AdminDashboardPage() {
 
   const handleExportUsers = async () => {
     try {
+      const effectiveRole = isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter;
       const params = new URLSearchParams({
         export: "1",
-        role: isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter,
+        role: effectiveRole,
         creatorRole: currentUser?.role || "",
       });
       if (currentUser?.cinemaId) params.set("creatorCinemaId", String(currentUser.cinemaId));
       const res = await fetch(`/api/admin/users?${params.toString()}`);
       const json = await res.json();
       const users = json.success ? json.users || [] : usersList;
-      const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xls`;
-      const success = exportUsersToExcel(users, { filename });
+      if (users.length === 0) {
+        showToast("warning", "Data Kosong", "Tidak ada data pengguna sesuai filter role saat ini.");
+        return;
+      }
+      const roleLabels = {
+        ALL: "Semua Role",
+        ADMIN: "Admin Pusat",
+        PETUGAS_BIOSKOP: "Admin Cabang",
+        PETUGAS_OUTLET: isCinemaOfficer ? `Kasir (${currentUser?.cinemaName || "Cabang"})` : "Kasir",
+        USER: "Member",
+      };
+      const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xlsx`;
+      const success = await exportUsersToExcel(users, {
+        filename,
+        roleFilterLabel: roleLabels[effectiveRole] || effectiveRole,
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
+      });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${users.length} data pengguna berhasil diunduh ke Excel.`);
       }
@@ -879,12 +936,12 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleExportScanLogs = () => {
+  const handleExportScanLogs = async () => {
     try {
       const logs = verifiedTicket?.booking
         ? [
             {
-              scanned_at: new Date().toLocaleString("id-ID"),
+              scanned_at: new Date().toISOString(),
               booking_code: verifiedTicket.booking.booking_code,
               movie_title: verifiedTicket.booking.movie_title,
               cinema_name: verifiedTicket.booking.cinema_name || BRAND.brandName,
@@ -898,9 +955,21 @@ export default function AdminDashboardPage() {
             },
           ]
         : [];
-      if (logs.length === 0 && transactions.length > 0) {
-        const verified = transactions.filter(t => t.booking_status === "PAID").slice(0, 50).map(t => ({
-          scanned_at: t.paid_at_formatted || t.created_at_formatted,
+      if (logs.length === 0) {
+        let sourceTx = transactions.filter((t) => t.booking_status === "PAID");
+        if (sourceTx.length === 0) {
+          const params = new URLSearchParams({ status: "PAID", export: "1" });
+          if ((isCinemaOfficer || isOutletStaff) && currentUser?.cinemaId) {
+            params.set("cinemaId", String(currentUser.cinemaId));
+          }
+          const res = await fetch(`/api/admin/transactions?${params.toString()}`);
+          const json = await res.json();
+          if (json.success && Array.isArray(json.transactions)) {
+            sourceTx = json.transactions;
+          }
+        }
+        const verified = sourceTx.slice(0, 100).map((t) => ({
+          scanned_at: t.created_at || t.paid_at_formatted || t.created_at_formatted,
           booking_code: t.booking_code,
           movie_title: t.movie_title,
           cinema_name: t.cinema_name,
@@ -908,17 +977,25 @@ export default function AdminDashboardPage() {
           seats: t.seats_booked,
           customer_name: t.customer_name,
           status: "SUDAH CHECK-IN / LUNAS",
-          scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner"
+          scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
         }));
-        exportScanLogsToExcel(verified, { filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx` });
+        if (verified.length === 0) {
+          showToast("info", "Data Kosong", "Belum ada log validasi tiket untuk diekspor.");
+          return;
+        }
+        await exportScanLogsToExcel(verified, {
+          filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx`,
+          cinemaName: currentUser?.cinemaName || "Semua Bioskop",
+          exportedBy: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+        });
         showToast("success", "Ekspor Berhasil", `${verified.length} log verifikasi tiket berhasil diunduh ke Excel.`);
         return;
       }
-      if (logs.length === 0) {
-        showToast("info", "Data Kosong", "Belum ada log validasi tiket untuk diekspor.");
-        return;
-      }
-      exportScanLogsToExcel(logs, { filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx` });
+      await exportScanLogsToExcel(logs, {
+        filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx`,
+        cinemaName: currentUser?.cinemaName || "Semua Bioskop",
+        exportedBy: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+      });
       showToast("success", "Ekspor Berhasil", "Log validasi tiket berhasil diunduh.");
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -4203,11 +4280,11 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={handleExportExcel}
-                      disabled={isExportingExcel || transactions.length === 0}
+                      disabled={isExportingExcel || transactionsMeta.totalCount === 0}
                       className="px-4 py-2 bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <IconDownload className="w-4 h-4" />
-                      <span>{isExportingExcel ? "Mengekspor..." : "Ekspor Excel (.xls)"}</span>
+                      <span>{isExportingExcel ? "Mengekspor..." : "Ekspor Excel (.xlsx)"}</span>
                     </button>
                   </div>
                 </div>
@@ -4663,11 +4740,11 @@ export default function AdminDashboardPage() {
                     <button
                       onClick={handleExportMovies}
                       className="px-3 py-2 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition shrink-0"
-                      title="Ekspor Katalog Film ke Excel (.xls)"
+                      title="Ekspor Katalog Film ke Excel (.xlsx)"
                     >
                       <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Ekspor Film (.xls)</span>
-                      <span className="sm:hidden">.xls</span>
+                      <span className="hidden sm:inline">Ekspor Film (.xlsx)</span>
+                      <span className="sm:hidden">.xlsx</span>
                     </button>
 
                     {isAdmin && (
@@ -4800,10 +4877,10 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={handleExportScanLogs}
                       className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition"
-                      title="Ekspor Log Validasi Tiket ke Excel (.xls)"
+                      title="Ekspor Log Validasi Tiket ke Excel (.xlsx)"
                     >
                       <IconDownload className="w-3.5 h-3.5 text-[var(--brand-primary-dark)]" />
-                      <span>Ekspor Log</span>
+                      <span>Ekspor Log (.xlsx)</span>
                     </button>
                   </div>
 
@@ -5017,11 +5094,11 @@ export default function AdminDashboardPage() {
                     <button
                       onClick={handleExportCinemas}
                       className="px-3.5 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition"
-                      title="Ekspor Direktori Bioskop & Studio ke Excel (.xls)"
+                      title="Ekspor Direktori Bioskop & Studio ke Excel (.xlsx)"
                     >
                       <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Ekspor Bioskop & Studio (.xls)</span>
-                      <span className="sm:hidden">.xls</span>
+                      <span className="hidden sm:inline">Ekspor Bioskop & Studio (.xlsx)</span>
+                      <span className="sm:hidden">.xlsx</span>
                     </button>
 
                     <button
@@ -5471,15 +5548,17 @@ export default function AdminDashboardPage() {
                   )}
 
                   <div className="flex items-center gap-2">
-                    {isAdmin && (
+                    {(isAdmin || isCinemaOfficer) && (
                       <button
                         onClick={handleExportUsers}
                         className="px-3.5 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition shrink-0"
-                        title="Ekspor Data Pengguna ke Excel (.xls)"
+                        title="Ekspor Data Pengguna ke Excel (.xlsx)"
                       >
                         <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                        <span className="hidden sm:inline">Ekspor Pengguna (.xls)</span>
-                        <span className="sm:hidden">.xls</span>
+                        <span className="hidden sm:inline">
+                          {isCinemaOfficer ? "Ekspor Kasir (.xlsx)" : "Ekspor Pengguna (.xlsx)"}
+                        </span>
+                        <span className="sm:hidden">.xlsx</span>
                       </button>
                     )}
 
