@@ -173,22 +173,6 @@ export default function AdminLoginPage() {
                 </Link>
               </div>
             </form>
-
-            {/* Quick Demo Credentials Info for 3 Internal Roles */}
-            <div className="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1.5">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-slate-700">Admin (Semua Bioskop):</span>
-                <span className="tabular-nums text-slate-600">admin@cinepolos.id (pass: admin123)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-slate-700">Petugas Bioskop (Jadwal):</span>
-                <span className="tabular-nums text-slate-600">petugas@cinepolos.id (pass: petugas123)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-slate-700">Petugas Outlet (Gate/Kasir):</span>
-                <span className="tabular-nums text-slate-600">outlet@cinepolos.id (pass: outlet123)</span>
-              </div>
-            </div>
           </div>
 
           {/* Bottom Back Link */}
