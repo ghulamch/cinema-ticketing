@@ -15,6 +15,7 @@ export function getPool() {
     const newPool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: isLocal ? false : { rejectUnauthorized: false },
+      options: "-c search_path=public",
       max: 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 30000,
