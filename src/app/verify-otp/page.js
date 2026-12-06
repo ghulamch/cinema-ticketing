@@ -3,16 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  backgroundColor: "#FFFFFF",
-  backgroundImage: `radial-gradient(circle at 100% 100%, ${ACCENT}14 0%, ${ACCENT}08 26%, transparent 52%)`,
-};
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
+  const liveBrand = useLiveBrand();
   const [email, setEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
@@ -160,8 +156,8 @@ export default function VerifyOtpPage() {
         <div className="mx-auto max-w-6xl">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
             <span className="text-xl sm:text-2xl font-bold tracking-tight">
-              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
-              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
+              <span style={{ color: "var(--brand-primary)" }}>{liveBrand.brandPrefix || BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{liveBrand.brandAccent || BRAND.brandAccent}</span>
             </span>
           </Link>
         </div>
@@ -239,8 +235,19 @@ export default function VerifyOtpPage() {
                 disabled={isResending || secondsLeft > 270}
                 className="text-xs font-semibold text-[var(--brand-accent)] hover:underline disabled:opacity-40 disabled:no-underline"
               >
-                {isResending ? "Mengirim ulang..." : "Kirim ulang kode OTP"}
+                {isResending
+                  ? "Mengirim ulang..."
+                  : secondsLeft > 270
+                    ? `Kirim ulang tersedia dalam ${secondsLeft - 270}d`
+                    : "Kirim ulang kode OTP"}
               </button>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed text-left">
+              <strong className="text-slate-800">Tidak menemukan email di Kotak Masuk?</strong> Periksa folder{" "}
+              <span className="font-semibold text-slate-800">Spam / Junk / Promosi</span>, lalu tandai email dari{" "}
+              <span className="font-semibold text-slate-800">{liveBrand.brandName || BRAND.brandName}</span> sebagai{" "}
+              <em>Bukan Spam</em> agar kode berikutnya langsung masuk ke Kotak Masuk utama.
             </div>
 
             <button

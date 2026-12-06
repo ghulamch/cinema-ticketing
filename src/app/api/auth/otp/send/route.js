@@ -1,3 +1,5 @@
+import fs from "fs/promises";
+import path from "path";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
@@ -5,7 +7,18 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { verifySecret } from "@/lib/password";
 import { getSessionUser } from "@/lib/session";
-import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR, PRIMARY_TEAL } from "@/lib/brand";
+import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR, PRIMARY_TEAL, getFooterBrandDisplay } from "@/lib/brand";
+
+const BRAND_PATH = path.join(process.cwd(), "src", "config", "brand.json");
+
+async function getLiveBrandConfig() {
+  try {
+    const raw = await fs.readFile(BRAND_PATH, "utf-8");
+    return { ...BRAND, ...JSON.parse(raw) };
+  } catch {
+    return BRAND;
+  }
+}
 
 function escapeHtml(str) {
   return String(str || "")
@@ -36,34 +49,89 @@ async function ensureOtpTable() {
 }
 
 async function sendOtpEmail(toEmail, code, userName) {
+  const liveBrand = await getLiveBrandConfig();
+  const footer = getFooterBrandDisplay(liveBrand);
+  const brandName = footer.brandName || BRAND.brandName || "Cinémora";
+  const primaryColor = liveBrand.primaryTeal || PRIMARY_TEAL || "#0B1F44";
+  const accentColor = liveBrand.accentColor || ACCENT_COLOR || "#B87355";
+
   const safeName = escapeHtml(userName || "Pelanggan");
   const plainName = String(userName || "Pelanggan").replace(/[\r\n]+/g, " ").trim();
-  const subject = `Kode Verifikasi Akun ${BRAND.brandName}`;
+  const subject = `Kode Verifikasi Masuk ${brandName}`;
+  const preheader = `Gunakan kode ${code} untuk masuk ke akun ${brandName} Anda. Berlaku 5 menit.`;
+
   const text = [
     `Halo ${plainName},`,
     "",
-    `Kode verifikasi (OTP) akun ${BRAND.brandName} Anda adalah: ${code}`,
+    `Kami menerima permintaan verifikasi masuk ke akun ${brandName} Anda.`,
     "",
-    "Kode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.",
+    `Kode Verifikasi Anda: ${code}`,
     "",
-    "Jika Anda tidak merasa melakukan permintaan ini, abaikan email ini.",
-    `- Tim ${BRAND.brandName}`,
+    "Kode ini berlaku selama 5 menit.",
+    `Demi keamanan akun, jangan bagikan kode ini kepada siapa pun termasuk pihak ${brandName}.`,
+    "",
+    "Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini.",
+    "",
+    `Salam hangat,`,
+    `Tim ${brandName}`,
+    `${footer.hotlineLabel}: ${footer.hotline} | ${footer.email}`,
+    `${footer.copyright}`,
   ].join("\n");
 
   const html = `<!DOCTYPE html>
 <html lang="id">
-<head><meta charset="utf-8" /><title>${subject}</title></head>
-<body style="margin:0;padding:16px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;">
-  <div style="max-width:440px;margin:0 auto;padding:24px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;">
-    <h2 style="margin:0 0 8px;color:${PRIMARY_TEAL};font-size:18px;">Verifikasi Akun ${escapeHtml(BRAND.brandPrefix)}<span style="color:${ACCENT_COLOR};">${escapeHtml(BRAND.brandAccent)}</span></h2>
-    <p style="margin:0 0 16px;color:#475569;font-size:14px;line-height:1.5;">Halo ${safeName}, gunakan kode OTP berikut untuk memverifikasi akun Anda:</p>
-    <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:16px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;">
-      ${code}
-    </div>
-    <p style="margin:16px 0 0;color:#64748b;font-size:12px;line-height:1.5;">Kode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.</p>
-  </div>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:500px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+          <tr>
+            <td style="padding:20px 28px;border-bottom:3px solid ${accentColor};background-color:#ffffff;">
+              <span style="font-size:20px;font-weight:700;letter-spacing:-0.3px;color:${primaryColor};">${escapeHtml(footer.brandPrefix)}</span><span style="font-size:20px;font-weight:700;letter-spacing:-0.3px;color:${accentColor};">${escapeHtml(footer.brandAccent)}</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px 28px;">
+              <p style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0f172a;">Halo ${safeName},</p>
+              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#475569;">
+                Kami menerima permintaan verifikasi masuk ke akun <strong>${escapeHtml(brandName)}</strong> Anda. Masukkan 6 digit kode berikut pada halaman verifikasi:
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" style="background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:16px 12px;">
+                    <span style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:${primaryColor};">${code}</span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:18px 0 0 0;font-size:13px;line-height:1.6;color:#64748b;">
+                Kode ini berlaku selama <strong>5 menit</strong>. Demi keamanan akun Anda, jangan bagikan kode ini kepada siapa pun termasuk pihak ${escapeHtml(brandName)}.
+              </p>
+              <p style="margin:10px 0 0 0;font-size:12px;line-height:1.5;color:#94a3b8;">
+                Jika Anda tidak merasa melakukan permintaan ini, Anda dapat mengabaikan email ini dengan aman.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 28px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;line-height:1.6;color:#64748b;">
+              <div style="font-weight:600;color:#334155;">${escapeHtml(brandName)}</div>
+              <div>${escapeHtml(footer.hotlineLabel)}: ${escapeHtml(footer.hotline)} &bull; ${escapeHtml(footer.email)}</div>
+              <div style="color:#94a3b8;margin-top:2px;">${escapeHtml(footer.copyright)}</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
+
+  const uniqueRef = `otp-${Date.now()}-${crypto.randomInt(100000, 999999)}`;
 
   // 1. Primary: SMTP via Nodemailer
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
@@ -80,19 +148,29 @@ async function sendOtpEmail(toEmail, code, userName) {
 
     const smtpUser = String(process.env.SMTP_USER || "").trim();
     const isGmailSmtp = String(process.env.SMTP_HOST || "").toLowerCase().includes("gmail");
-    const configuredFrom = process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL;
-    const fromAddress = isGmailSmtp || !configuredFrom ? `"${BRAND.brandName}" <${smtpUser}>` : configuredFrom;
+    const configuredFrom = String(process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL || "").trim();
     const senderDomain = smtpUser.includes("@") ? smtpUser.split("@")[1] : BRAND_EMAIL_DOMAIN;
 
+    // Structured { name, address } ensures RFC 2047 UTF-8 encoding for non-ASCII brand names (e.g. Cinémora)
+    const fromOption =
+      isGmailSmtp || !configuredFrom
+        ? { name: brandName, address: smtpUser }
+        : configuredFrom;
+
     await transporter.sendMail({
-      from: fromAddress,
+      from: fromOption,
       sender: smtpUser,
-      replyTo: smtpUser,
+      replyTo: isGmailSmtp ? smtpUser : footer.email || smtpUser,
       to: toEmail,
       subject,
       text,
       html,
-      messageId: `<otp-${Date.now()}-${crypto.randomInt(1000, 9999)}@${senderDomain}>`,
+      headers: {
+        "Auto-Submitted": "auto-generated",
+        "X-Auto-Response-Suppress": "All",
+        "X-Entity-Ref-ID": uniqueRef,
+      },
+      messageId: `<${uniqueRef}@${senderDomain}>`,
     });
     return { deliveredVia: "smtp" };
   }
@@ -107,11 +185,16 @@ async function sendOtpEmail(toEmail, code, userName) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.OTP_FROM_EMAIL || `${BRAND.brandName} <no-reply@${BRAND_EMAIL_DOMAIN}>`,
+          from: process.env.OTP_FROM_EMAIL || `${brandName} <no-reply@${BRAND_EMAIL_DOMAIN}>`,
+          reply_to: footer.email || undefined,
           to: [toEmail],
           subject,
           text,
           html,
+          headers: {
+            "Auto-Submitted": "auto-generated",
+            "X-Entity-Ref-ID": uniqueRef,
+          },
         }),
       });
       return { deliveredVia: "resend" };
@@ -120,7 +203,7 @@ async function sendOtpEmail(toEmail, code, userName) {
     }
   }
 
-  console.log(`[${BRAND.brandName} OTP] Kode verifikasi untuk ${toEmail}: ${code}`);
+  console.log(`[${brandName} OTP] Kode verifikasi untuk ${toEmail}: ${code}`);
   return { deliveredVia: "dev" };
 }
 
