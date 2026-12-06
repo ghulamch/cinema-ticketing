@@ -9,6 +9,7 @@ const DEFAULT_BRAND = {
 };
 
 const BRAND_PATH = path.join(process.cwd(), "src", "config", "brand.json");
+const FONT_FAMILY = "Segoe UI";
 
 async function loadLiveBrand() {
   try {
@@ -40,9 +41,9 @@ function buildTheme(brand) {
   return {
     brandTitle: brand.brandName || "Cinémora",
     primary: hexToArgb(primaryHex, "0B1F44"),
-    primarySoft: mixArgb(primaryHex, 0.93),
+    primarySoft: mixArgb(primaryHex, 0.94),
     accent: hexToArgb(accentHex, "B87355"),
-    accentSoft: mixArgb(accentHex, 0.9),
+    accentSoft: mixArgb(accentHex, 0.92),
     white: "FFFFFFFF",
     zebra: "FFF8FAFC",
     surface: "FFF1F5F9",
@@ -51,6 +52,7 @@ function buildTheme(brand) {
     ink: "FF0F172A",
     inkMuted: "FF475569",
     inkSubtle: "FF64748B",
+    inkFaint: "FF94A3B8",
   };
 }
 
@@ -106,6 +108,38 @@ function formatPrintedAt() {
   })} WIB`;
 }
 
+function estimateDisplayLength(val, col) {
+  if (val === null || val === undefined) return 1;
+  if (typeof val === "number") {
+    const formatted = col.numFmt?.includes("Rp")
+      ? `Rp ${Math.round(val).toLocaleString("id-ID")}`
+      : Math.round(val).toLocaleString("id-ID");
+    return formatted.length;
+  }
+  return String(val).length;
+}
+
+function computeAutoWidths(columns, rows) {
+  return columns.map((col) => {
+    const headerLen = String(col.header || "").length + 5; // reserve space for AutoFilter arrow
+    let maxDataLen = 0;
+    for (let i = 0; i < rows.length; i += 1) {
+      const raw = typeof col.value === "function" ? col.value(rows[i], i) : rows[i][col.key];
+      let display = raw;
+      if (col.statusBadge) {
+        const key = String(raw || "").trim().toUpperCase();
+        display = STATUS_STYLES[key]?.label || raw;
+      }
+      const len = estimateDisplayLength(display, col);
+      if (len > maxDataLen) maxDataLen = len;
+    }
+    const baseMin = col.minWidth || 8;
+    const baseMax = col.maxWidth || 44;
+    const desired = Math.max(col.width || 10, headerLen, maxDataLen + 3);
+    return Math.min(baseMax, Math.max(baseMin, desired));
+  });
+}
+
 function buildStyledSheet(
   wb,
   theme,
@@ -118,125 +152,150 @@ function buildStyledSheet(
     kpis = [],
     columns = [],
     rows = [],
+    footerLabelSpan = 2,
     footerBuilder = null,
   }
 ) {
-  const totalCols = Math.max(columns.length, 4);
-  const lastColLetter = getColLetter(totalCols);
+  const dataColCount = Math.max(columns.length, 4);
+  const startCol = 2; // Column B (Column A is clean 3-unit outer margin)
+  const endCol = startCol + dataColCount - 1;
+  const startLet = getColLetter(startCol);
+  const endLet = getColLetter(endCol);
 
   const ws = wb.addWorksheet(sheetName.slice(0, 31), {
-    views: [{ showGridLines: true }],
+    views: [{ showGridLines: false }],
     pageSetup: {
-      orientation: totalCols >= 7 ? "landscape" : "portrait",
+      orientation: dataColCount >= 7 ? "landscape" : "portrait",
       paperSize: 9,
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
-      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 },
+      margins: { left: 0.35, right: 0.35, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 },
     },
   });
 
-  ws.columns = columns.map((c) => ({ width: c.width || 16 }));
+  // Column A gutter + auto-fitted data columns
+  const autoWidths = computeAutoWidths(columns, rows);
+  ws.columns = [{ width: 3 }, ...autoWidths.map((w) => ({ width: w }))];
 
-  // Row 1: Primary Brand Banner
-  ws.mergeCells(`A1:${lastColLetter}1`);
-  ws.getRow(1).height = 34;
-  const titleCell = ws.getCell("A1");
-  titleCell.value = `${theme.brandTitle.toUpperCase()}  •  ${reportTitle.toUpperCase()}`;
-  titleCell.font = { name: "Calibri", size: 14, bold: true, color: { argb: theme.white } };
+  // Top breathing space
+  ws.getRow(1).height = 10;
+
+  // Row 2: Clean Executive Brand Title Banner
+  ws.mergeCells(`${startLet}2:${endLet}2`);
+  ws.getRow(2).height = 36;
+  const titleCell = ws.getCell(`${startLet}2`);
+  titleCell.value = `${theme.brandTitle.toUpperCase()}   |   ${reportTitle.toUpperCase()}`;
+  titleCell.font = { name: FONT_FAMILY, size: 13.5, bold: true, color: { argb: theme.white } };
   titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.primary } };
   titleCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
-  // Row 2: Accent Bar & Subtitle
-  ws.mergeCells(`A2:${lastColLetter}2`);
-  ws.getRow(2).height = 22;
-  const subCell = ws.getCell("A2");
+  // Row 3: Crisp 4pt Accent Stripe
+  ws.mergeCells(`${startLet}3:${endLet}3`);
+  ws.getRow(3).height = 5;
+  ws.getCell(`${startLet}3`).fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.accent } };
+
+  // Row 4: Subtitle + Print Metadata
+  const metaSplitCol = startCol + Math.max(1, Math.floor(dataColCount * 0.62)) - 1;
+  const metaSplitLet = getColLetter(metaSplitCol);
+  const metaRightStartLet = getColLetter(metaSplitCol + 1);
+
+  ws.mergeCells(`${startLet}4:${metaSplitLet}4`);
+  ws.getRow(4).height = 24;
+  const subCell = ws.getCell(`${startLet}4`);
   subCell.value = subtitle;
-  subCell.font = { name: "Calibri", size: 10, bold: true, color: { argb: theme.white } };
-  subCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.accent } };
+  subCell.font = { name: FONT_FAMILY, size: 9.5, bold: true, color: { argb: theme.ink } };
+  subCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.zebra } };
   subCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
-  // Row 3: Active Filters + Print Metadata
-  const splitCol = Math.max(2, Math.floor(totalCols * 0.65));
-  const splitLetter = getColLetter(splitCol);
-  const rightStartLetter = getColLetter(splitCol + 1);
+  if (metaSplitCol < endCol) {
+    ws.mergeCells(`${metaRightStartLet}4:${endLet}4`);
+  }
+  const printedCell = ws.getCell(`${metaRightStartLet}4`);
+  printedCell.value = `Dicetak: ${formatPrintedAt()}  •  ${sanitizeCell(exportedBy)}`;
+  printedCell.font = { name: FONT_FAMILY, size: 8.5, italic: true, color: { argb: theme.inkSubtle } };
+  printedCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.zebra } };
+  printedCell.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
 
-  ws.mergeCells(`A3:${splitLetter}3`);
-  ws.getRow(3).height = 22;
-  const filterCell = ws.getCell("A3");
-  filterCell.value = `Filter Aktif: ${sanitizeCell(filterSummary)}`;
-  filterCell.font = { name: "Calibri", size: 9.5, bold: true, color: { argb: theme.inkMuted } };
+  // Row 5: Active Filters Pill Row
+  ws.mergeCells(`${startLet}5:${endLet}5`);
+  ws.getRow(5).height = 22;
+  const filterCell = ws.getCell(`${startLet}5`);
+  filterCell.value = `Filter Aktif:  ${sanitizeCell(filterSummary)}`;
+  filterCell.font = { name: FONT_FAMILY, size: 9, color: { argb: theme.inkMuted } };
   filterCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.surface } };
   filterCell.alignment = { vertical: "middle", horizontal: "left", indent: 1, wrapText: true };
-
-  if (splitCol < totalCols) {
-    ws.mergeCells(`${rightStartLetter}3:${lastColLetter}3`);
-  }
-  const metaCell = ws.getCell(`${rightStartLetter}3`);
-  metaCell.value = `Dicetak: ${formatPrintedAt()} (${sanitizeCell(exportedBy)})`;
-  metaCell.font = { name: "Calibri", size: 9, italic: true, color: { argb: theme.inkSubtle } };
-  metaCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.surface } };
-  metaCell.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
-
-  for (let c = 1; c <= totalCols; c += 1) {
-    ws.getRow(3).getCell(c).border = {
+  for (let c = startCol; c <= endCol; c += 1) {
+    ws.getRow(5).getCell(c).border = {
       bottom: { style: "thin", color: { argb: theme.borderStrong } },
     };
   }
 
-  let currentRowIdx = 4;
+  let currentRowIdx = 6;
 
-  // Optional KPI Strip
+  // Separated KPI Cards Strip (with distinct white cards + top accent borders)
   if (kpis.length > 0) {
-    ws.getRow(currentRowIdx).height = 8;
+    ws.getRow(currentRowIdx).height = 10;
     currentRowIdx += 1;
 
-    const kpiLabelRow = ws.getRow(currentRowIdx);
-    const kpiValueRow = ws.getRow(currentRowIdx + 1);
-    kpiLabelRow.height = 17;
-    kpiValueRow.height = 24;
+    const labelRow = ws.getRow(currentRowIdx);
+    const valueRow = ws.getRow(currentRowIdx + 1);
+    labelRow.height = 18;
+    valueRow.height = 28;
 
-    const span = Math.max(1, Math.floor(totalCols / kpis.length));
+    const span = Math.max(1, Math.floor(dataColCount / kpis.length));
     kpis.forEach((kpi, idx) => {
-      const startCol = idx * span + 1;
-      const endCol = idx === kpis.length - 1 ? totalCols : Math.min(totalCols, (idx + 1) * span);
-      if (startCol > totalCols) return;
-      const sLet = getColLetter(startCol);
-      const eLet = getColLetter(endCol);
+      const cStart = startCol + idx * span;
+      const cEnd = idx === kpis.length - 1 ? endCol : Math.min(endCol, cStart + span - 1);
+      if (cStart > endCol) return;
 
-      if (endCol > startCol) {
+      // Leave 1 thin visual divider look via borders; merge card cells cleanly
+      const sLet = getColLetter(cStart);
+      const eLet = getColLetter(cEnd);
+      if (cEnd > cStart) {
         ws.mergeCells(`${sLet}${currentRowIdx}:${eLet}${currentRowIdx}`);
         ws.mergeCells(`${sLet}${currentRowIdx + 1}:${eLet}${currentRowIdx + 1}`);
       }
 
       const lCell = ws.getCell(`${sLet}${currentRowIdx}`);
       lCell.value = kpi.label.toUpperCase();
-      lCell.font = { name: "Calibri", size: 8.5, bold: true, color: { argb: theme.inkSubtle } };
-      lCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.primarySoft } };
-      lCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+      lCell.font = { name: FONT_FAMILY, size: 8, bold: true, color: { argb: theme.inkSubtle } };
+      lCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: kpi.accent ? theme.accentSoft : theme.zebra },
+      };
+      lCell.alignment = { vertical: "bottom", horizontal: "left", indent: 1 };
 
       const vCell = ws.getCell(`${sLet}${currentRowIdx + 1}`);
       vCell.value = sanitizeCell(kpi.value);
       vCell.font = {
-        name: "Calibri",
-        size: 12,
+        name: FONT_FAMILY,
+        size: 13,
         bold: true,
         color: { argb: kpi.accent ? theme.accent : theme.primary },
       };
       if (kpi.numFmt) vCell.numFmt = kpi.numFmt;
-      vCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.primarySoft } };
+      vCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: kpi.accent ? theme.accentSoft : theme.white },
+      };
       vCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
-      for (let c = startCol; c <= endCol; c += 1) {
-        kpiLabelRow.getCell(c).border = {
-          top: { style: "thin", color: { argb: theme.borderStrong } },
-          left: c === startCol ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
-          right: c === endCol ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
+      const accentBorder = { style: "medium", color: { argb: kpi.accent ? theme.accent : theme.primary } };
+      const cardBorder = { style: "thin", color: { argb: theme.borderStrong } };
+
+      for (let c = cStart; c <= cEnd; c += 1) {
+        labelRow.getCell(c).border = {
+          top: accentBorder,
+          left: c === cStart ? cardBorder : undefined,
+          right: c === cEnd ? cardBorder : undefined,
         };
-        kpiValueRow.getCell(c).border = {
-          bottom: { style: "medium", color: { argb: kpi.accent ? theme.accent : theme.primary } },
-          left: c === startCol ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
-          right: c === endCol ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
+        valueRow.getCell(c).border = {
+          bottom: cardBorder,
+          left: c === cStart ? cardBorder : undefined,
+          right: c === cEnd ? cardBorder : undefined,
         };
       }
     });
@@ -244,17 +303,17 @@ function buildStyledSheet(
     currentRowIdx += 2;
   }
 
-  ws.getRow(currentRowIdx).height = 10;
+  ws.getRow(currentRowIdx).height = 12;
   currentRowIdx += 1;
 
   // Table Header Row
   const headerRowIdx = currentRowIdx;
   const headerRow = ws.getRow(headerRowIdx);
-  headerRow.height = 28;
+  headerRow.height = 30;
   columns.forEach((col, cIdx) => {
-    const cell = headerRow.getCell(cIdx + 1);
+    const cell = headerRow.getCell(startCol + cIdx);
     cell.value = col.header;
-    cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: theme.white } };
+    cell.font = { name: FONT_FAMILY, size: 9.5, bold: true, color: { argb: theme.white } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.primary } };
     cell.alignment = {
       vertical: "middle",
@@ -265,28 +324,28 @@ function buildStyledSheet(
     cell.border = {
       top: { style: "thin", color: { argb: theme.primary } },
       bottom: { style: "medium", color: { argb: theme.accent } },
-      left: { style: "thin", color: { argb: theme.borderStrong } },
-      right: { style: "thin", color: { argb: theme.borderStrong } },
+      left: { style: "thin", color: { argb: "FF1E3A6E" } },
+      right: { style: "thin", color: { argb: "FF1E3A6E" } },
     };
   });
 
-  ws.views = [{ state: "frozen", ySplit: headerRowIdx, showGridLines: true }];
+  ws.views = [{ state: "frozen", ySplit: headerRowIdx, showGridLines: false }];
   ws.autoFilter = {
-    from: { row: headerRowIdx, column: 1 },
-    to: { row: headerRowIdx, column: totalCols },
+    from: { row: headerRowIdx, column: startCol },
+    to: { row: headerRowIdx, column: endCol },
   };
 
   currentRowIdx += 1;
   const firstDataRowIdx = currentRowIdx;
 
-  // Data Rows
+  // Data Rows (minimalist horizontal dividers + crisp typography)
   rows.forEach((rowObj, rIdx) => {
     const row = ws.getRow(currentRowIdx);
-    row.height = 22;
+    row.height = 24;
     const rowFill = rIdx % 2 === 1 ? theme.zebra : theme.white;
 
     columns.forEach((col, cIdx) => {
-      const cell = row.getCell(cIdx + 1);
+      const cell = row.getCell(startCol + cIdx);
       const rawVal = typeof col.value === "function" ? col.value(rowObj, rIdx) : rowObj[col.key];
       const val = sanitizeCell(rawVal);
 
@@ -295,8 +354,8 @@ function buildStyledSheet(
         const badge = STATUS_STYLES[key];
         cell.value = badge ? badge.label : val || "-";
         cell.font = {
-          name: "Calibri",
-          size: 9.5,
+          name: FONT_FAMILY,
+          size: 9,
           bold: true,
           color: { argb: badge ? badge.font : theme.inkMuted },
         };
@@ -309,8 +368,8 @@ function buildStyledSheet(
       } else {
         cell.value = val ?? "-";
         cell.font = {
-          name: "Calibri",
-          size: 10,
+          name: FONT_FAMILY,
+          size: 9.5,
           bold: Boolean(col.bold),
           color: { argb: col.muted ? theme.inkMuted : theme.ink },
         };
@@ -325,10 +384,9 @@ function buildStyledSheet(
       }
 
       cell.border = {
-        top: { style: "hair", color: { argb: theme.border } },
         bottom: { style: "thin", color: { argb: theme.border } },
-        left: { style: "thin", color: { argb: theme.border } },
-        right: { style: "thin", color: { argb: theme.border } },
+        left: cIdx === 0 ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
+        right: cIdx === columns.length - 1 ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
       };
     });
 
@@ -337,36 +395,69 @@ function buildStyledSheet(
 
   const lastDataRowIdx = currentRowIdx - 1;
 
+  // Summary Footer Row (merged label span so "TOTAL RINGKASAN" never clips!)
   if (footerBuilder && rows.length > 0) {
     const footerRow = ws.getRow(currentRowIdx);
-    footerRow.height = 26;
-    const footerCells = footerBuilder({ firstDataRowIdx, lastDataRowIdx, footerRowIdx: currentRowIdx });
+    footerRow.height = 28;
+    const footerCells = footerBuilder({
+      firstDataRowIdx,
+      lastDataRowIdx,
+      footerRowIdx: currentRowIdx,
+      colLetterForKey: (key) => {
+        const idx = columns.findIndex((c) => c.key === key);
+        return idx >= 0 ? getColLetter(startCol + idx) : startLet;
+      },
+    });
+
+    if (footerLabelSpan > 1 && dataColCount >= footerLabelSpan) {
+      const spanEndLet = getColLetter(startCol + footerLabelSpan - 1);
+      ws.mergeCells(`${startLet}${currentRowIdx}:${spanEndLet}${currentRowIdx}`);
+    }
 
     columns.forEach((col, cIdx) => {
-      const cell = footerRow.getCell(cIdx + 1);
+      const cell = footerRow.getCell(startCol + cIdx);
       const spec = footerCells[col.key];
-      cell.value = spec && spec.value !== undefined ? spec.value : "";
+      if (cIdx === 0 && footerCells.__label) {
+        cell.value = footerCells.__label;
+      } else if (cIdx > 0 && cIdx < footerLabelSpan && footerCells.__label) {
+        // merged into start cell
+      } else {
+        cell.value = spec && spec.value !== undefined ? spec.value : "";
+      }
       cell.font = {
-        name: "Calibri",
-        size: 10.5,
+        name: FONT_FAMILY,
+        size: 10,
         bold: true,
         color: { argb: spec?.accent ? theme.accent : theme.primary },
       };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: theme.surface } };
       cell.alignment = {
         vertical: "middle",
-        horizontal: spec?.align || col.align || "left",
-        indent: (spec?.align || col.align || "left") === "left" ? 1 : 0,
+        horizontal: cIdx === 0 && footerCells.__label ? "left" : spec?.align || col.align || "left",
+        indent: (cIdx === 0 && footerCells.__label ? "left" : spec?.align || col.align || "left") === "left" ? 1 : 0,
       };
-      if (spec?.numFmt || col.numFmt) cell.numFmt = spec?.numFmt || col.numFmt;
+      if (spec?.numFmt || (spec?.value !== undefined && col.numFmt)) {
+        cell.numFmt = spec?.numFmt || col.numFmt;
+      }
       cell.border = {
         top: { style: "medium", color: { argb: theme.primary } },
         bottom: { style: "double", color: { argb: theme.primary } },
-        left: { style: "thin", color: { argb: theme.borderStrong } },
-        right: { style: "thin", color: { argb: theme.borderStrong } },
+        left: cIdx === 0 ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
+        right: cIdx === columns.length - 1 ? { style: "thin", color: { argb: theme.borderStrong } } : undefined,
       };
     });
+
+    currentRowIdx += 1;
   }
+
+  // Subtle footer attribution line
+  currentRowIdx += 1;
+  ws.mergeCells(`${startLet}${currentRowIdx}:${endLet}${currentRowIdx}`);
+  ws.getRow(currentRowIdx).height = 18;
+  const noteCell = ws.getCell(`${startLet}${currentRowIdx}`);
+  noteCell.value = `Dokumen ini dihasilkan otomatis oleh sistem ${theme.brandTitle}  •  Data sesuai filter aktif pada panel admin.`;
+  noteCell.font = { name: FONT_FAMILY, size: 8.5, italic: true, color: { argb: theme.inkFaint } };
+  noteCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
   return ws;
 }
@@ -390,11 +481,10 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
 
     const paidRows = rows.filter((t) => (t.booking_status || t.status) === "PAID");
     const pendingRows = rows.filter((t) => (t.booking_status || t.status) === "PENDING");
-    const totalRevenue =
+    const paidRevenue =
       meta?.totalRevenue ??
       paidRows.reduce((sum, t) => sum + Number(t.total_amount ?? t.total_price ?? t.amount_paid ?? 0), 0);
-    const totalTickets =
-      meta?.totalTickets ?? paidRows.reduce((sum, t) => sum + Number(t.total_tickets || 0), 0);
+    const paidTickets = paidRows.reduce((sum, t) => sum + Number(t.total_tickets || 0), 0);
 
     const filterParts = [
       dateRange ? `Periode: ${dateRange}` : null,
@@ -413,16 +503,17 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { label: "Total Order", value: meta?.totalCount ?? rows.length, numFmt: "#,##0" },
         { label: "Order Lunas", value: meta?.paidCount ?? paidRows.length, numFmt: "#,##0" },
         { label: "Menunggu Bayar", value: meta?.pendingCount ?? pendingRows.length, numFmt: "#,##0" },
-        { label: "Tiket Terjual (Lunas)", value: totalTickets, numFmt: "#,##0" },
-        { label: "Total Omzet Lunas", value: Number(totalRevenue || 0), numFmt: '"Rp "#,##0', accent: true },
+        { label: "Tiket Lunas", value: paidTickets, numFmt: "#,##0" },
+        { label: "Total Omzet Lunas", value: Number(paidRevenue || 0), numFmt: '"Rp "#,##0', accent: true },
       ],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "booking_code", header: "Kode Booking", width: 17, align: "center", bold: true },
         {
           key: "created",
           header: "Waktu Transaksi",
-          width: 20,
+          width: 21,
+          align: "center",
           value: (t) =>
             t.created_at_formatted ||
             (t.created_at ? new Date(t.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "-"),
@@ -431,48 +522,54 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         {
           key: "contact",
           header: "No. HP / Email",
-          width: 20,
+          width: 18,
           muted: true,
+          numFmt: "@",
           value: (t) =>
             (t.customer_phone && t.customer_phone !== "-" ? t.customer_phone : t.customer_email || t.user_email) || "-",
         },
-        { key: "cinema_name", header: "Bioskop", width: 22, value: (t) => t.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 16, value: (t) => t.studio_name || t.studio || "-" },
-        { key: "movie_title", header: "Film", width: 26, bold: true },
+        { key: "cinema_name", header: "Bioskop", width: 28, value: (t) => t.cinema_name || cinemaName },
+        { key: "studio_name", header: "Studio", width: 20, value: (t) => t.studio_name || t.studio || "-" },
+        { key: "movie_title", header: "Film", width: 24, bold: true },
         {
           key: "showtime",
           header: "Jadwal Tayang",
-          width: 20,
+          width: 19,
           align: "center",
           value: (t) => `${t.show_date || "-"} ${t.start_time || t.show_time || ""}`.trim(),
         },
         {
           key: "seats",
           header: "Kursi",
-          width: 16,
+          width: 14,
           align: "center",
           value: (t) => (Array.isArray(t.seats) ? t.seats.join(", ") : t.seats_booked || t.seats || "-"),
         },
         { key: "total_tickets", header: "Tiket", width: 9, align: "center", numFmt: "#,##0", value: (t) => Number(t.total_tickets || 0) },
-        { key: "payment_method", header: "Metode Bayar", width: 15, align: "center", value: (t) => t.payment_method || "QRIS" },
+        { key: "payment_method", header: "Metode Bayar", width: 22, align: "center", value: (t) => t.payment_method || "QRIS" },
         {
           key: "total_amount",
           header: "Total Bayar",
-          width: 17,
+          width: 18,
           align: "right",
           bold: true,
           numFmt: '"Rp "#,##0',
           value: (t) => Number(t.total_amount ?? t.total_price ?? t.amount_paid ?? 0),
         },
-        { key: "booking_status", header: "Status", width: 14, statusBadge: true, value: (t) => t.booking_status || t.status || "PAID" },
+        { key: "booking_status", header: "Status", width: 15, statusBadge: true, value: (t) => t.booking_status || t.status || "PAID" },
       ],
       rows,
-      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx }) => ({
-        booking_code: { value: "TOTAL RINGKASAN", align: "left" },
-        total_tickets: { value: { formula: `SUM(K${firstDataRowIdx}:K${lastDataRowIdx})` }, numFmt: "#,##0" },
-        total_amount: { value: { formula: `SUM(M${firstDataRowIdx}:M${lastDataRowIdx})` }, numFmt: '"Rp "#,##0', accent: true },
-        booking_status: { value: `${paidRows.length} Lunas`, align: "center" },
-      }),
+      footerLabelSpan: 3,
+      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
+        const ticketCol = colLetterForKey("total_tickets");
+        const amountCol = colLetterForKey("total_amount");
+        return {
+          __label: `TOTAL RINGKASAN (${rows.length} ORDER)`,
+          total_tickets: { value: { formula: `SUM(${ticketCol}${firstDataRowIdx}:${ticketCol}${lastDataRowIdx})` }, numFmt: "#,##0" },
+          total_amount: { value: { formula: `SUM(${amountCol}${firstDataRowIdx}:${amountCol}${lastDataRowIdx})` }, numFmt: '"Rp "#,##0', accent: true },
+          booking_status: { value: `${paidRows.length} Lunas`, align: "center" },
+        };
+      },
     });
   } else if (type === "schedules") {
     const { cinemaName = "Semua Bioskop", date = "", exportedBy = "Admin" } = options;
@@ -498,27 +595,28 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { label: "Rata-Rata HTM", value: avgPrice, numFmt: '"Rp "#,##0', accent: true },
       ],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "movie_title", header: "Judul Film", width: 28, bold: true },
-        { key: "cinema_name", header: "Bioskop", width: 24, value: (s) => s.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 18 },
+        { key: "cinema_name", header: "Bioskop", width: 26, value: (s) => s.cinema_name || cinemaName },
+        { key: "studio_name", header: "Studio", width: 20 },
         { key: "show_date", header: "Tanggal", width: 14, align: "center" },
         { key: "start_time", header: "Mulai", width: 11, align: "center", value: (s) => String(s.start_time || s.show_time || "-").slice(0, 5) },
         { key: "end_time", header: "Selesai", width: 11, align: "center", value: (s) => String(s.end_time || "-").slice(0, 5) },
         {
           key: "price",
           header: "Harga Tiket",
-          width: 16,
+          width: 17,
           align: "right",
           bold: true,
           numFmt: '"Rp "#,##0',
           value: (s) => Number(s.price ?? s.effective_price ?? s.base_price ?? 0),
         },
-        { key: "status", header: "Status", width: 13, statusBadge: true, value: (s) => s.status || "OPEN" },
+        { key: "status", header: "Status", width: 14, statusBadge: true, value: (s) => s.status || "OPEN" },
       ],
       rows,
+      footerLabelSpan: 2,
       footerBuilder: () => ({
-        movie_title: { value: `TOTAL ${rows.length} SESI PENAYANGAN`, align: "left" },
+        __label: `TOTAL ${rows.length} SESI PENAYANGAN`,
         price: { value: avgPrice, numFmt: '"Avg Rp "#,##0', accent: true },
       }),
     });
@@ -540,20 +638,24 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { label: "Advance / Segera", value: advCount, numFmt: "#,##0", accent: true },
       ],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "title", header: "Judul Film", width: 32, bold: true },
         { key: "genre", header: "Genre", width: 22 },
-        { key: "duration_minutes", header: "Durasi (Menit)", width: 15, align: "center", numFmt: '#,##0" m"', value: (m) => Number(m.duration_minutes || m.duration || 0) },
-        { key: "age_rating", header: "Rating Usia", width: 13, align: "center", value: (m) => m.age_rating || m.rating || "-" },
+        { key: "duration_minutes", header: "Durasi (Menit)", width: 16, align: "center", numFmt: '#,##0" m"', value: (m) => Number(m.duration_minutes || m.duration || 0) },
+        { key: "age_rating", header: "Rating Usia", width: 14, align: "center", value: (m) => m.age_rating || m.rating || "-" },
         { key: "badge_format", header: "Format", width: 14, align: "center", value: (m) => m.badge_format || m.format || "2D" },
-        { key: "schedule_count", header: "Jumlah Sesi", width: 13, align: "center", numFmt: "#,##0", value: (m) => Number(m.schedule_count || 0) },
-        { key: "status", header: "Status", width: 17, statusBadge: true, value: (m) => m.status || "NOW_SHOWING" },
+        { key: "schedule_count", header: "Jumlah Sesi", width: 14, align: "center", numFmt: "#,##0", value: (m) => Number(m.schedule_count || 0) },
+        { key: "status", header: "Status", width: 18, statusBadge: true, value: (m) => m.status || "NOW_SHOWING" },
       ],
       rows,
-      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx }) => ({
-        title: { value: `TOTAL ${rows.length} JUDUL FILM`, align: "left" },
-        schedule_count: { value: { formula: `SUM(G${firstDataRowIdx}:G${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
-      }),
+      footerLabelSpan: 2,
+      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
+        const schedCol = colLetterForKey("schedule_count");
+        return {
+          __label: `TOTAL ${rows.length} JUDUL FILM`,
+          schedule_count: { value: { formula: `SUM(${schedCol}${firstDataRowIdx}:${schedCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
+        };
+      },
     });
   } else if (type === "cinemas") {
     const { studios = [], exportedBy = "Admin" } = options;
@@ -574,14 +676,14 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { label: "Total Studio", value: totalStudios, numFmt: "#,##0", accent: true },
       ],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "name", header: "Nama Bioskop", width: 28, bold: true },
         { key: "city", header: "Kota", width: 18, align: "center" },
-        { key: "address", header: "Alamat Lengkap", width: 44, wrap: true },
+        { key: "address", header: "Alamat Lengkap", width: 44, maxWidth: 52, wrap: true },
         {
           key: "studio_count",
           header: "Jumlah Studio",
-          width: 15,
+          width: 16,
           align: "center",
           numFmt: "#,##0",
           value: (c) =>
@@ -591,10 +693,14 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         },
       ],
       rows,
-      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx }) => ({
-        name: { value: `TOTAL ${rows.length} CABANG BIOSKOP`, align: "left" },
-        studio_count: { value: { formula: `SUM(E${firstDataRowIdx}:E${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
-      }),
+      footerLabelSpan: 2,
+      footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
+        const stCol = colLetterForKey("studio_count");
+        return {
+          __label: `TOTAL ${rows.length} CABANG BIOSKOP`,
+          studio_count: { value: { formula: `SUM(${stCol}${firstDataRowIdx}:${stCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
+        };
+      },
     });
 
     if (studios.length > 0) {
@@ -615,19 +721,23 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
           },
         ],
         columns: [
-          { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
-          { key: "cinema", header: "Bioskop", width: 26, value: (s) => s.cinema_name || cinemaNameMap.get(Number(s.cinema_id)) || "-" },
-          { key: "name", header: "Nama Studio", width: 20, bold: true },
-          { key: "studio_type", header: "Kelas", width: 14, align: "center", value: (s) => s.studio_type || "REGULER" },
-          { key: "total_capacity", header: "Kapasitas Kursi", width: 15, align: "center", numFmt: "#,##0", value: (s) => Number(s.total_capacity || 0) },
-          { key: "weekday_price", header: "HTM Weekday", width: 16, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekday_price || 35000) },
-          { key: "weekend_surcharge", header: "Surcharge Weekend", width: 18, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekend_surcharge || 0) },
+          { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
+          { key: "cinema", header: "Bioskop", width: 28, value: (s) => s.cinema_name || cinemaNameMap.get(Number(s.cinema_id)) || "-" },
+          { key: "name", header: "Nama Studio", width: 22, bold: true },
+          { key: "studio_type", header: "Kelas", width: 15, align: "center", value: (s) => s.studio_type || "REGULER" },
+          { key: "total_capacity", header: "Kapasitas Kursi", width: 16, align: "center", numFmt: "#,##0", value: (s) => Number(s.total_capacity || 0) },
+          { key: "weekday_price", header: "HTM Weekday", width: 17, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekday_price || 35000) },
+          { key: "weekend_surcharge", header: "Surcharge Weekend", width: 19, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekend_surcharge || 0) },
         ],
         rows: studios,
-        footerBuilder: ({ firstDataRowIdx, lastDataRowIdx }) => ({
-          cinema: { value: `TOTAL ${studios.length} STUDIO`, align: "left" },
-          total_capacity: { value: { formula: `SUM(E${firstDataRowIdx}:E${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
-        }),
+        footerLabelSpan: 2,
+        footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
+          const capCol = colLetterForKey("total_capacity");
+          return {
+            __label: `TOTAL ${studios.length} STUDIO`,
+            total_capacity: { value: { formula: `SUM(${capCol}${firstDataRowIdx}:${capCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
+          };
+        },
       });
     }
   } else if (type === "users") {
@@ -647,21 +757,21 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { label: "Member Terdaftar", value: memberCount, numFmt: "#,##0" },
       ],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "name", header: "Nama Lengkap", width: 26, bold: true },
         { key: "email", header: "Email", width: 28 },
-        { key: "phone_number", header: "No. Telepon", width: 17, align: "center" },
-        { key: "role", header: "Role Akun", width: 16, statusBadge: true, value: (u) => u.role || "USER" },
+        { key: "phone_number", header: "No. Telepon", width: 17, align: "center", numFmt: "@" },
+        { key: "role", header: "Role Akun", width: 17, statusBadge: true, value: (u) => u.role || "USER" },
         {
           key: "cinema_name",
           header: "Cabang Penugasan",
-          width: 26,
+          width: 28,
           value: (u) => (u.role === "ADMIN" ? "Pusat (Semua Cabang)" : u.cinema_name || "-"),
         },
         {
           key: "created_at",
           header: "Terdaftar Sejak",
-          width: 16,
+          width: 17,
           align: "center",
           value: (u) => (u.created_at ? new Date(u.created_at).toLocaleDateString("id-ID") : "-"),
         },
@@ -679,14 +789,14 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
       exportedBy,
       kpis: [{ label: "Total Log Tiket", value: rows.length, numFmt: "#,##0", accent: true }],
       columns: [
-        { key: "no", header: "No", width: 6, align: "center", value: (_, i) => i + 1 },
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "booking_code", header: "Kode Booking", width: 17, align: "center", bold: true },
         { key: "customer_name", header: "Pelanggan", width: 22 },
         { key: "movie_title", header: "Film", width: 26, bold: true },
-        { key: "cinema_name", header: "Bioskop", width: 22, value: (l) => l.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 16 },
-        { key: "seats", header: "Kursi", width: 16, align: "center" },
-        { key: "status", header: "Status", width: 22, statusBadge: true },
+        { key: "cinema_name", header: "Bioskop", width: 26, value: (l) => l.cinema_name || cinemaName },
+        { key: "studio_name", header: "Studio", width: 18 },
+        { key: "seats", header: "Kursi", width: 14, align: "center" },
+        { key: "status", header: "Status", width: 24, statusBadge: true },
         { key: "scanned_by", header: "Petugas", width: 20, value: (l) => l.scanned_by || exportedBy },
         {
           key: "scanned_at",
