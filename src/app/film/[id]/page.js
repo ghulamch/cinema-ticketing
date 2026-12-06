@@ -91,6 +91,8 @@ function MovieDetailContent() {
   const [isBookingSubmitting, setIsBookingSubmitting] = useState(false);
   const [issuedBooking, setIssuedBooking] = useState(null);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(600);
+  const [seatTimeoutNotice, setSeatTimeoutNotice] = useState("");
+  const lockDeadlineRef = useRef(0);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
   // Promo, Payment Method & Service Fee state
@@ -334,27 +336,50 @@ function MovieDetailContent() {
   // 10-minute anti-locking countdown timer during seat selection
   useEffect(() => {
     if (!activeSeatSchedule || issuedBooking) return;
+    if (!lockDeadlineRef.current) {
+      lockDeadlineRef.current = Date.now() + 600 * 1000;
+    }
+
+    const handleExpire = () => {
+      const schedId = activeSeatSchedule.id;
+      lockDeadlineRef.current = 0;
+      releaseAllMyLocks(schedId);
+      setSelectedSeats([]);
+      setSeatLockError("");
+      setAppliedPromoId("");
+      setPromoModalOpen(false);
+      setActiveSeatSchedule(null);
+      setSeatTimeoutNotice(
+        isId
+          ? "Waktu pemilihan kursi (10 menit) telah habis. Silakan pilih jadwal kembali."
+          : "Seat selection time (10 minutes) has expired. Please choose a showtime again."
+      );
+      setLockSecondsLeft(0);
+    };
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((lockDeadlineRef.current - Date.now()) / 1000));
+      setLockSecondsLeft(remaining);
+      if (remaining <= 0) {
+        handleExpire();
+        return true;
+      }
+      return false;
+    };
+
+    if (tick()) return;
     const countdown = setInterval(() => {
-      setLockSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(countdown);
-          releaseAllMyLocks(activeSeatSchedule.id);
-          setSelectedSeats([]);
-          setSeatLockError("Waktu pemilihan kursi (10 menit) telah habis. Kunci kursi dilepas otomatis.");
-          fetchSeatStatus(activeSeatSchedule.id);
-          return 0;
-        }
-        return prev - 1;
-      });
+      if (tick()) clearInterval(countdown);
     }, 1000);
     return () => clearInterval(countdown);
-  }, [activeSeatSchedule, issuedBooking]);
+  }, [activeSeatSchedule, issuedBooking, isId]);
 
   const handleClickShowtime = (sched) => {
     if (!currentUser) {
       router.push("/login");
       return;
     }
+    setSeatTimeoutNotice("");
     setTicketQty(1);
     setQtyModalSchedule(sched);
   };
@@ -366,7 +391,9 @@ function MovieDetailContent() {
     }
     setSelectedSeats([]);
     setSeatLockError("");
+    setSeatTimeoutNotice("");
     setIssuedBooking(null);
+    lockDeadlineRef.current = Date.now() + 600 * 1000;
     setLockSecondsLeft(600);
     setActiveSeatSchedule(qtyModalSchedule);
     setQtyModalSchedule(null);
@@ -677,19 +704,25 @@ function MovieDetailContent() {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">
-          <button
-            type="button"
-            onClick={async () => {
-              await releaseAllMyLocks(activeSeatSchedule.id);
-              setActiveSeatSchedule(null);
-              setSelectedSeats([]);
-              setIssuedBooking(null);
-            }}
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-slate-950 mb-5"
-          >
-            <span>←</span>
-            <span>{t.selectSeats}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3 mb-5">
+            <button
+              type="button"
+              onClick={async () => {
+                lockDeadlineRef.current = 0;
+                await releaseAllMyLocks(activeSeatSchedule.id);
+                setActiveSeatSchedule(null);
+                setSelectedSeats([]);
+                setIssuedBooking(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-800 transition shadow-2xs"
+            >
+              <span>←</span>
+              <span>{isId ? "Kembali ke Jadwal" : "Back to Showtimes"}</span>
+            </button>
+            <h1 className="text-base sm:text-lg font-extrabold text-slate-900">
+              {t.selectSeats}
+            </h1>
+          </div>
 
           {issuedBooking ? (
             <div className="max-w-md mx-auto rounded-2xl bg-white border border-slate-200 p-6 shadow-xl text-center space-y-4">
@@ -1190,6 +1223,20 @@ function MovieDetailContent() {
       />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-6 space-y-6">
+        {seatTimeoutNotice && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs font-semibold text-amber-900">
+            <span>{seatTimeoutNotice}</span>
+            <button
+              type="button"
+              onClick={() => setSeatTimeoutNotice("")}
+              className="px-2 py-0.5 rounded-lg hover:bg-amber-100 text-amber-800 font-bold"
+              aria-label="Tutup"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* Breadcrumb */}
         <div className="text-[11px] text-slate-500">
           <Link href={localePath("/")} className="hover:underline">
