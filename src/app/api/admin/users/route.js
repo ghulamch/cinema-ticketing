@@ -61,14 +61,14 @@ export async function GET(request) {
       query(
         `SELECT u.id, u.name, u.email, u.phone_number, u.role, u.cinema_id,
                 c.name AS cinema_name, u.created_at
-         FROM users u
+         FROM public.users u
          LEFT JOIN cinemas c ON u.cinema_id = c.id
          ${whereClause}
          ORDER BY u.id ASC
          LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
         listParams
       ),
-      query(`SELECT COUNT(*)::int AS total FROM users u ${whereClause}`, params),
+      query(`SELECT COUNT(*)::int AS total FROM public.users u ${whereClause}`, params),
       query(
         `SELECT
            COUNT(*)::int AS all_count,
@@ -76,7 +76,7 @@ export async function GET(request) {
            COUNT(*) FILTER (WHERE u.role IN ('PETUGAS_BIOSKOP', 'OFFICER'))::int AS branch_admin_count,
            COUNT(*) FILTER (WHERE u.role = 'PETUGAS_OUTLET')::int AS cashier_count,
            COUNT(*) FILTER (WHERE u.role = 'USER')::int AS member_count
-         FROM users u
+         FROM public.users u
          ${countBaseWhere}`,
         countBaseParams
       ),
@@ -191,7 +191,7 @@ export async function POST(request) {
     }
 
     const dupRes = await query(
-      "SELECT id FROM users WHERE LOWER(email) = LOWER($1) OR phone_number = $2",
+      "SELECT id FROM public.users WHERE LOWER(email) = LOWER($1) OR phone_number = $2",
       [email.trim(), phoneNumber.trim()]
     );
     if (dupRes.rows.length > 0) {
@@ -202,7 +202,7 @@ export async function POST(request) {
     }
 
     const insertRes = await query(
-      `INSERT INTO users (name, email, phone_number, password_hash, role, cinema_id)
+      `INSERT INTO public.users (name, email, phone_number, password_hash, role, cinema_id)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
       [name.trim(), email.trim(), phoneNumber.trim(), hashSecret(password.trim()), finalRole, finalCinemaId]
@@ -269,7 +269,7 @@ export async function PUT(request) {
     }
 
     const targetRes = await query(
-      "SELECT id, name, email, phone_number, role, cinema_id FROM users WHERE id = $1",
+      "SELECT id, name, email, phone_number, role, cinema_id FROM public.users WHERE id = $1",
       [userId]
     );
     if (targetRes.rows.length === 0) {
@@ -330,7 +330,7 @@ export async function PUT(request) {
     }
 
     const dupRes = await query(
-      "SELECT id FROM users WHERE (LOWER(email) = LOWER($1) OR phone_number = $2) AND id <> $3",
+      "SELECT id FROM public.users WHERE (LOWER(email) = LOWER($1) OR phone_number = $2) AND id <> $3",
       [email, phoneNumber, userId]
     );
     if (dupRes.rows.length > 0) {
@@ -342,14 +342,14 @@ export async function PUT(request) {
 
     const updRes = password
       ? await query(
-          `UPDATE users
+          `UPDATE public.users
            SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5, password_hash = $6
            WHERE id = $7
            RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
           [name, email, phoneNumber, finalRole, finalCinemaId, hashSecret(password), userId]
         )
       : await query(
-          `UPDATE users
+          `UPDATE public.users
            SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5
            WHERE id = $6
            RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
@@ -427,7 +427,7 @@ export async function DELETE(request) {
     }
 
     const targetRes = await query(
-      "SELECT id, name, email, role, cinema_id FROM users WHERE id = $1",
+      "SELECT id, name, email, role, cinema_id FROM public.users WHERE id = $1",
       [userId]
     );
     if (targetRes.rows.length === 0) {
@@ -462,7 +462,7 @@ export async function DELETE(request) {
           SELECT conname
           FROM pg_constraint
           WHERE conrelid = 'bookings'::regclass
-            AND confrelid = 'users'::regclass
+            AND confrelid = 'public.users'::regclass
             AND contype = 'f'
             AND confdeltype <> 'n'
         LOOP
@@ -471,19 +471,19 @@ export async function DELETE(request) {
         IF NOT EXISTS (
           SELECT 1 FROM pg_constraint
           WHERE conrelid = 'bookings'::regclass
-            AND confrelid = 'users'::regclass
+            AND confrelid = 'public.users'::regclass
             AND contype = 'f'
             AND confdeltype = 'n'
         ) THEN
           ALTER TABLE bookings
             ADD CONSTRAINT fk_bookings_user_id_users
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+            FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
         END IF;
       END $$;
     `);
 
     await query("DELETE FROM seat_locks WHERE user_id = $1", [userId]).catch(() => {});
-    await query("DELETE FROM users WHERE id = $1", [userId]);
+    await query("DELETE FROM public.users WHERE id = $1", [userId]);
 
     await query(
       `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)

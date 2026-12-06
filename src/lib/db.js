@@ -1,7 +1,14 @@
 import { Pool } from "pg";
 
 export function getPool() {
-  if (!globalThis.__cinepolosPgPool) {
+  // Replace any legacy pool created before search_path=public enforcement (HMR-safe)
+  if (globalThis.__cinepolosPgPool) {
+    const legacyPool = globalThis.__cinepolosPgPool;
+    globalThis.__cinepolosPgPool = null;
+    legacyPool.end().catch(() => {});
+  }
+
+  if (!globalThis.__cinepolosPgPoolV2) {
     if (!process.env.DATABASE_URL) {
       console.warn("DATABASE_URL is not set in environment.");
       return null;
@@ -27,15 +34,15 @@ export function getPool() {
       console.error("Unexpected error on idle PostgreSQL client", err.message);
     });
 
-    globalThis.__cinepolosPgPool = newPool;
+    globalThis.__cinepolosPgPoolV2 = newPool;
   }
-  return globalThis.__cinepolosPgPool;
+  return globalThis.__cinepolosPgPoolV2;
 }
 
 export async function closePool() {
-  if (globalThis.__cinepolosPgPool) {
-    await globalThis.__cinepolosPgPool.end();
-    globalThis.__cinepolosPgPool = null;
+  if (globalThis.__cinepolosPgPoolV2) {
+    await globalThis.__cinepolosPgPoolV2.end();
+    globalThis.__cinepolosPgPoolV2 = null;
   }
 }
 

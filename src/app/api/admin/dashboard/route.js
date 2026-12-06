@@ -49,7 +49,7 @@ export async function GET(request) {
       isMaster
         ? query("SELECT COUNT(*) FROM schedules")
         : query("SELECT COUNT(*) FROM schedules s JOIN studios st ON s.studio_id = st.id WHERE st.cinema_id = $1", branchParams),
-      isMaster ? query("SELECT COUNT(*) FROM users") : query("SELECT COUNT(*) FROM users WHERE cinema_id = $1", branchParams),
+      isMaster ? query("SELECT COUNT(*) FROM public.users") : query("SELECT COUNT(*) FROM public.users WHERE cinema_id = $1", branchParams),
       query(`
         SELECT
           COUNT(*)::int AS total_bookings,
@@ -199,7 +199,7 @@ export async function GET(request) {
         st.name AS studio_name,
         COUNT(bs.id) AS seat_count
       FROM bookings b
-      LEFT JOIN users u ON b.user_id = u.id
+      LEFT JOIN public.users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id
@@ -243,7 +243,7 @@ export async function GET(request) {
           COUNT(b.id)::int AS total_orders,
           COALESCE(SUM(sc.cnt), 0)::int AS tickets_bought,
           COALESCE(SUM(b.total_amount), 0)::float AS total_spent
-        FROM users u
+        FROM public.users u
         JOIN bookings b ON b.user_id = u.id AND b.status = 'PAID'
         ${branchBookingJoin}
         LEFT JOIN (

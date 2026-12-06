@@ -98,7 +98,7 @@ export async function GET(request) {
         COALESCE(bs_info.seats_list, '-') AS seats_booked,
         COALESCE(bs_info.total_seats, 1) AS total_tickets
       FROM bookings b
-      LEFT JOIN users u ON b.user_id = u.id
+      LEFT JOIN public.users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id
@@ -126,7 +126,7 @@ export async function GET(request) {
         COUNT(*) FILTER (WHERE b.status NOT IN ('PAID', 'PENDING'))::int AS cancelled_count,
         COALESCE(SUM(COALESCE(bs_info.total_seats, 1)), 0)::int AS total_tickets
       FROM bookings b
-      LEFT JOIN users u ON b.user_id = u.id
+      LEFT JOIN public.users u ON b.user_id = u.id
       JOIN schedules s ON b.schedule_id = s.id
       JOIN movies m ON s.movie_id = m.id
       JOIN studios st ON s.studio_id = st.id
