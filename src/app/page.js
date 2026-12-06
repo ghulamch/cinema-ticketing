@@ -243,8 +243,8 @@ export default function CinepolosPortal() {
   const [advanceMovies, setAdvanceMovies] = useState([]);
   const [moviesLoading, setMoviesLoading] = useState(true);
   const [advanceLoading, setAdvanceLoading] = useState(true);
+  const [advanceVisible, setAdvanceVisible] = useState(false);
   const advanceSectionRef = useRef(null);
-  const advanceVisibleRef = useRef(false);
 
   // Booking & Selection state
   const [activeMovie, setActiveMovie] = useState(NOW_PLAYING[0]);
@@ -334,85 +334,58 @@ export default function CinepolosPortal() {
         .finally(() => setMoviesLoading(false));
     };
 
-    const loadAdvanceSales = () => {
-      setAdvanceLoading(true);
-      fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
-        .then((r) => r.json())
-        .then((res) => {
-          if (res.success && res.data) {
-            setAdvanceMovies(res.data.advanceSales || []);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setAdvanceLoading(false));
-    };
-
     loadNowPlaying();
-    if (advanceVisibleRef.current) {
-      loadAdvanceSales();
-    } else {
-      setAdvanceLoading(true);
-    }
-
-    const handleFocus = () => {
-      loadNowPlaying();
-      if (advanceVisibleRef.current) {
-        loadAdvanceSales();
-      }
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
+    window.addEventListener("focus", loadNowPlaying);
+    return () => window.removeEventListener("focus", loadNowPlaying);
   }, [selectedCity]);
 
-  // Lazy-load "Bentar lagi tayang" section via IntersectionObserver when user nears the section
+  // Lazy-load ALL "Bentar lagi tayang" movies once the section approaches viewport
   useEffect(() => {
     const el = advanceSectionRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
-      advanceVisibleRef.current = true;
-      const cityParam = selectedCity ? `city=${encodeURIComponent(selectedCity)}&` : "";
-      fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
-        .then((r) => r.json())
-        .then((res) => {
-          if (res.success && res.data) {
-            setAdvanceMovies(res.data.advanceSales || []);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setAdvanceLoading(false));
+      setAdvanceVisible(true);
       return;
     }
 
-    let cancelled = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (!entry?.isIntersecting) return;
-        advanceVisibleRef.current = true;
-        observer.disconnect();
-
-        const cityParam = selectedCity ? `city=${encodeURIComponent(selectedCity)}&` : "";
-        setAdvanceLoading(true);
-        fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
-          .then((r) => r.json())
-          .then((res) => {
-            if (!cancelled && res.success && res.data) {
-              setAdvanceMovies(res.data.advanceSales || []);
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            if (!cancelled) setAdvanceLoading(false);
-          });
+        if (entries[0]?.isIntersecting) {
+          setAdvanceVisible(true);
+          observer.disconnect();
+        }
       },
       { rootMargin: "250px 0px" }
     );
 
     observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!advanceVisible) return;
+    let cancelled = false;
+
+    const loadAdvanceSales = () => {
+      fetch("/api/movies?section=advance", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((res) => {
+          if (!cancelled && res.success && res.data) {
+            setAdvanceMovies(res.data.advanceSales || []);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setAdvanceLoading(false);
+        });
+    };
+
+    loadAdvanceSales();
+    window.addEventListener("focus", loadAdvanceSales);
     return () => {
       cancelled = true;
-      observer.disconnect();
+      window.removeEventListener("focus", loadAdvanceSales);
     };
-  }, [selectedCity]);
+  }, [advanceVisible]);
 
   // Infinite loop array (3x copies when > 1 movie)
   const carouselMovies = useMemo(() => {
@@ -1034,14 +1007,14 @@ export default function CinepolosPortal() {
             </Link>
           </div>
 
-          {/* Advance ticket sales horizontal carousel */}
-          <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Advance ticket sales responsive grid (shows all upcoming titles) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 pb-3">
             {advanceLoading ? (
               Array.from({ length: 6 }).map((_, skIdx) => (
                 <div
                   key={`adv-skeleton-${skIdx}`}
                   aria-hidden="true"
-                  className="flex flex-col shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start animate-pulse"
+                  className="flex flex-col animate-pulse"
                 >
                   <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-200 border border-slate-200/80">
                     <div className="absolute top-0 left-0 h-5 w-24 rounded-br-xl bg-slate-300" />
@@ -1057,14 +1030,14 @@ export default function CinepolosPortal() {
                 </div>
               ))
             ) : advanceMovies.length === 0 ? (
-              <div className="w-full rounded-2xl border border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
-                Belum ada jadwal film yang akan tayang.
+              <div className="col-span-full rounded-2xl border border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
+                Belum ada film yang akan tayang.
               </div>
             ) : (
               advanceMovies.map((adv) => (
               <div
                 key={adv.id}
-                className="group flex flex-col cursor-pointer transition-all duration-300 shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start"
+                className="group flex flex-col cursor-pointer transition-all duration-300"
               >
                 {/* 2:3 Vertical Movie Poster Card with Gold Ribbon & Hover Buttons */}
                 <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/90 shadow-xs group-hover:shadow-xl transition-all duration-300">

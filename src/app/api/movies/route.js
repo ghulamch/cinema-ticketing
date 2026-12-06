@@ -110,8 +110,9 @@ export async function GET(request) {
     const advanceSales = [];
 
     for (const m of moviesRes.rows) {
+      const isAdvance = m.status === "ADVANCE" || m.status === "ADVANCE_TICKET" || m.status === "UPCOMING";
       const movieShowtimes = showtimesByMovie[m.id] || [];
-      if (cityFilter && movieShowtimes.length === 0) {
+      if (!isAdvance && cityFilter && movieShowtimes.length === 0) {
         continue;
       }
 
@@ -119,7 +120,6 @@ export async function GET(request) {
       const mins = m.duration_minutes % 60;
       const durationFormatted = `${hours}h ${mins}m`;
 
-      const isAdvance = m.status === "ADVANCE" || m.status === "ADVANCE_TICKET" || m.status === "UPCOMING";
       const formatted = {
         id: String(m.id),
         slug: slugifyTitle(m.title),
