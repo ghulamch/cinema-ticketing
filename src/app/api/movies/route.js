@@ -4,6 +4,7 @@ import { initDatabase } from "@/lib/init-db";
 import { slugifyTitle } from "@/lib/slug";
 import { computeEffectiveTicketPrice, getPricingSettings } from "@/lib/pricing-db";
 import { extractYoutubeId } from "@/lib/youtube";
+import { BRAND } from "@/lib/brand";
 
 export async function GET(request) {
   try {
@@ -22,7 +23,7 @@ export async function GET(request) {
     const schedulesRes = await query(
       `SELECT s.id, s.movie_id, s.show_date, s.start_time, s.base_price,
               COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
-              COALESCE(st.name, 'Studio Polos') AS studio_name, st.studio_type,
+              COALESCE(st.name, 'Studio Regular') AS studio_name, st.studio_type,
               COALESCE(st.weekday_price, 35000) AS weekday_price,
               COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
               COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
@@ -97,9 +98,9 @@ export async function GET(request) {
         ratingColor: m.age_rating === "D17+" ? "bg-[#DC2626] text-white" : m.age_rating === "13+" ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-emerald-100 text-emerald-800",
         date: m.release_date ? `Tayang ${new Date(m.release_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : "Tayang Segera",
         synopsis: m.synopsis || "",
-        director: m.director || "Cinépolos",
+        director: m.director || BRAND.brandName,
         trailerId: extractYoutubeId(m.trailer_id) || "xRj_aW03kKk",
-        badgeFormat: m.badge_format || "Cinépolos",
+        badgeFormat: m.badge_format || BRAND.brandName,
         showtimes: showtimesByMovie[m.id] || [],
       };
 

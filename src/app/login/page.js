@@ -3,13 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  backgroundColor: "#FFFFFF",
-  backgroundImage: `radial-gradient(circle at 100% 100%, ${ACCENT}14 0%, ${ACCENT}08 26%, transparent 52%)`,
-};
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -81,7 +75,11 @@ export default function LoginPage() {
           <div className="mb-4 text-left">
             <div className="flex items-center gap-1">
               <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                c<span className="text-amber-600" style={{ color: "#D97706" }}>·</span>polos
+                {BRAND_SHORT_PARTS.prefix}
+                {BRAND_SHORT_PARTS.dot && (
+                  <span style={{ color: ACCENT }}>{BRAND_SHORT_PARTS.dot}</span>
+                )}
+                {BRAND_SHORT_PARTS.suffix}
               </span>
             </div>
             <h1 className="mt-1.5 text-base sm:text-lg font-bold text-slate-800">
@@ -186,7 +184,7 @@ export default function LoginPage() {
 
       {/* Subtle Footer */}
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 Cinépolos • c.polos Online Cinema Ticketing
+        © 2026 {BRAND.brandName} • {BRAND.brandShort} Online Cinema Ticketing
       </footer>
     </div>
   );

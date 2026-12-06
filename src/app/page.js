@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
-import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { BRAND, BRAND_HOTLINE, BRAND_EMAIL_DOMAIN, AMBIENT_BG } from "@/lib/brand";
 import { slugifyTitle } from "@/lib/slug";
 import { computePromoDiscount } from "@/lib/promo-utils";
 import { extractYoutubeId } from "@/lib/youtube";
@@ -33,12 +33,12 @@ const NOW_PLAYING = [
     synopsis:
       "Perjalanan masa muda Coriolanus Snow sebelum menjadi Presiden tiran Panem. Bertindak sebagai mentor bagi Lucy Gray Baird dari Distrik 12 dalam ajang Hunger Games ke-10 yang penuh intrik berdarah.",
     trailerId: "RzTia1A5c0o",
-    badgeFormat: "Macro POLOS Laser",
+    badgeFormat: `${BRAND.brandName} Laser`,
     showtimes: [
-      { id: "st-1", time: "12:15", studio: "Studio Polos", price: 45000 },
-      { id: "st-2", time: "15:20", studio: "Macro POLOS", price: 85000 },
-      { id: "st-3", time: "18:25", studio: "Cinépolos VIPolos", price: 125000 },
-      { id: "st-4", time: "21:30", studio: "Studio Polos", price: 45000 },
+      { id: "st-1", time: "12:15", studio: "Studio Regular", price: 45000 },
+      { id: "st-2", time: "15:20", studio: "Macro Cinema", price: 85000 },
+      { id: "st-3", time: "18:25", studio: `${BRAND.brandName} VIP`, price: 125000 },
+      { id: "st-4", time: "21:30", studio: "Studio Regular", price: 45000 },
     ],
   },
   {
@@ -57,12 +57,12 @@ const NOW_PLAYING = [
     synopsis:
       "Kisah keteguhan moral dan perjuangan diplomasi Buya Hamka pasca proklamasi kemerdekaan Republik Indonesia, menyatukan umat dan bangsa di tengah agresi militer penjajah.",
     trailerId: "Jb2d2L9c_9I",
-    badgeFormat: "Cinépolos VIPolos",
+    badgeFormat: `${BRAND.brandName} VIP`,
     showtimes: [
-      { id: "st-5", time: "11:45", studio: "Studio Polos", price: 40000 },
-      { id: "st-6", time: "14:05", studio: "Studio Polos", price: 40000 },
-      { id: "st-7", time: "16:25", studio: "Cinépolos VIPolos", price: 100000 },
-      { id: "st-8", time: "18:45", studio: "Studio Polos", price: 40000 },
+      { id: "st-5", time: "11:45", studio: "Studio Regular", price: 40000 },
+      { id: "st-6", time: "14:05", studio: "Studio Regular", price: 40000 },
+      { id: "st-7", time: "16:25", studio: `${BRAND.brandName} VIP`, price: 100000 },
+      { id: "st-8", time: "18:45", studio: "Studio Regular", price: 40000 },
     ],
   },
   {
@@ -81,12 +81,12 @@ const NOW_PLAYING = [
     synopsis:
       "Restorasi mahakarya animasi klasik kualitas 4K. Petualangan suci Pangeran Rama bersama Laksmana dan pasukan kera Hanuman menyeberangi samudra untuk menyelamatkan Dewi Sita.",
     trailerId: "xRj_aW03kKk",
-    badgeFormat: "Macro POLOS Atmos",
+    badgeFormat: "Macro Atmos",
     showtimes: [
-      { id: "st-9", time: "12:00", studio: "Studio Polos", price: 40000 },
-      { id: "st-10", time: "14:45", studio: "Studio Polos", price: 40000 },
-      { id: "st-11", time: "17:30", studio: "Studio Polos", price: 40000 },
-      { id: "st-12", time: "20:15", studio: "Studio Polos", price: 40000 },
+      { id: "st-9", time: "12:00", studio: "Studio Regular", price: 40000 },
+      { id: "st-10", time: "14:45", studio: "Studio Regular", price: 40000 },
+      { id: "st-11", time: "17:30", studio: "Studio Regular", price: 40000 },
+      { id: "st-12", time: "20:15", studio: "Studio Regular", price: 40000 },
     ],
   },
   {
@@ -105,12 +105,12 @@ const NOW_PLAYING = [
     synopsis:
       "Perjalanan seorang wanita yang selalu mengorbankan kenyamanan dirinya demi membahagiakan orang lain, sampai sebuah insiden kencan buta mengubah seluruh jalan hidupnya.",
     trailerId: "Z5h4a89wL1g",
-    badgeFormat: "Cinépolos",
+    badgeFormat: BRAND.brandName,
     showtimes: [
-      { id: "st-13", time: "13:00", studio: "Studio Polos", price: 40000 },
-      { id: "st-14", time: "15:15", studio: "Studio Polos", price: 40000 },
-      { id: "st-15", time: "17:30", studio: "Studio Polos", price: 40000 },
-      { id: "st-16", time: "19:45", studio: "Studio Polos", price: 40000 },
+      { id: "st-13", time: "13:00", studio: "Studio Regular", price: 40000 },
+      { id: "st-14", time: "15:15", studio: "Studio Regular", price: 40000 },
+      { id: "st-15", time: "17:30", studio: "Studio Regular", price: 40000 },
+      { id: "st-16", time: "19:45", studio: "Studio Regular", price: 40000 },
     ],
   },
 ];
@@ -203,12 +203,12 @@ const CITIES = [
   "MAKASSAR",
 ];
 
-// c.snack Cinépolos Concessions
+// Concessions
 const MFOOD_ITEMS = [
-  { id: "mf-1", name: "Popcorn Caramel Polos (Medium)", price: 38000, category: "Popcorn" },
-  { id: "mf-2", name: "Popcorn Seaweed Polos (Large)", price: 55000, category: "Popcorn" },
-  { id: "mf-3", name: "Cinépolos Iced Coffee", price: 28000, category: "Minuman Dingin" },
-  { id: "mf-4", name: "Sosis Jumbo Polos (2 pcs)", price: 42000, category: "Camilan Hangat" },
+  { id: "mf-1", name: "Popcorn Caramel (Medium)", price: 38000, category: "Popcorn" },
+  { id: "mf-2", name: "Popcorn Seaweed (Large)", price: 55000, category: "Popcorn" },
+  { id: "mf-3", name: `${BRAND.brandName} Iced Coffee`, price: 28000, category: "Minuman Dingin" },
+  { id: "mf-4", name: "Sosis Jumbo (2 pcs)", price: 42000, category: "Camilan Hangat" },
 ];
 
 const SEAT_ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -572,9 +572,9 @@ export default function CinepolosPortal() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: currentUser?.id || null,
-          movieTitle: activeMovie?.title || "Film Cinépolos",
+          movieTitle: activeMovie?.title || `Film ${BRAND.brandName}`,
           movieId: activeMovie?.id || "",
-          studio: activeShowtime?.studio || "Studio Polos",
+          studio: activeShowtime?.studio || "Studio Regular",
           showtime: activeShowtime?.time || "12:00",
           seats: selectedSeats,
           totalPrice: finalPayableTotal,
@@ -901,10 +901,11 @@ export default function CinepolosPortal() {
                       {movie.uppercaseTitle || movie.title}
                     </h4>
 
-                    {/* Cinépolos Logo */}
+                    {/* Brand Logo */}
                     <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px]">
                       <span className="font-bold text-slate-800">
-                        Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+                        {BRAND.brandPrefix}
+                        <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
                       </span>
                     </div>
                   </div>
@@ -1020,8 +1021,8 @@ export default function CinepolosPortal() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-            <span>Halo {BRAND.brandName}: 1500-POLOS</span>
-            <span>cs@{BRAND.brandName.toLowerCase().replace(/[^a-z0-9]/g, "")}.id</span>
+            <span>Halo {BRAND.brandName}: {BRAND_HOTLINE}</span>
+            <span>cs@{BRAND_EMAIL_DOMAIN}</span>
             <span className="text-slate-400">© 2026 {BRAND.brandName}</span>
           </div>
         </div>
@@ -1032,7 +1033,7 @@ export default function CinepolosPortal() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Pemesanan Tiket Cinépolos"
+          aria-label={`Pemesanan Tiket ${BRAND.brandName}`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs overflow-y-auto"
         >
           <div className="relative w-full max-w-xl rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
@@ -1042,7 +1043,7 @@ export default function CinepolosPortal() {
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                   <div>
                     <span className="text-[10px] font-bold text-amber-700 uppercase">
-                      Pemesanan Tiket Cinépolos
+                      Pemesanan Tiket {BRAND.brandName}
                     </span>
                     <h3 className="text-base font-bold text-slate-900">
                       {activeMovie.title}
@@ -1101,7 +1102,7 @@ export default function CinepolosPortal() {
                       </div>
                       <h4 className="text-sm font-bold text-slate-900">Login untuk Memilih Kursi</h4>
                       <p className="text-xs text-slate-600 mt-1 max-w-xs">
-                        Silakan masuk ke akun pelanggan Cinépolos terlebih dahulu sebelum memilih kursi dan memesan tiket.
+                        Silakan masuk ke akun pelanggan {BRAND.brandName} terlebih dahulu sebelum memilih kursi dan memesan tiket.
                       </p>
                       <div className="mt-4 flex items-center gap-2.5">
                         <Link
@@ -1335,7 +1336,7 @@ export default function CinepolosPortal() {
                 </div>
                 <h3 className="text-base font-bold text-slate-900">Tiket Berhasil Diterbitkan!</h3>
                 <p className="text-xs text-slate-500">
-                  E-Ticket resmi telah disimpan ke sistem database c.polos Cinépolos.
+                  E-Ticket resmi telah disimpan ke sistem database {BRAND.brandShort} {BRAND.brandName}.
                 </p>
 
                 {/* Physical-style ticket */}
@@ -1343,7 +1344,8 @@ export default function CinepolosPortal() {
                   <div className="flex justify-between items-center border-b border-dashed border-slate-300 pb-2">
                     <div>
                       <span className="font-bold text-slate-900 text-sm">
-                        Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+                        {BRAND.brandPrefix}
+                        <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
                       </span>
                       <span className="block text-[9px] text-slate-400">
                         {selectedCity} • KODE: {bookingCode}
@@ -1419,7 +1421,7 @@ export default function CinepolosPortal() {
         >
           <div className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-base font-bold text-slate-900">Promo Spesial Cinépolos</h3>
+              <h3 className="text-base font-bold text-slate-900">Promo Spesial {BRAND.brandName}</h3>
               <button
                 type="button"
                 onClick={() => setPromoModalOpen(false)}
@@ -1432,13 +1434,13 @@ export default function CinepolosPortal() {
               <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
                 <span className="font-bold text-amber-900">Diskon 50% Tiket Kedua Bank BCA</span>
                 <p className="text-[11px] text-amber-800 mt-0.5">
-                  Berlaku setiap hari Jumat untuk Studio Polos dan Macro POLOS dengan Kartu Kredit BCA.
+                  Berlaku setiap hari Jumat untuk Studio Regular dan Macro Cinema dengan Kartu Kredit BCA.
                 </p>
               </div>
               <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
                 <span className="font-bold text-amber-900">Cashback 30% QRIS Mandiri Livin</span>
                 <p className="text-[11px] text-amber-800 mt-0.5">
-                  Beli tiket dan c.snack di Cinépolos minimal Rp 50.000 mendapatkan cashback langsung.
+                  Beli tiket dan {BRAND.snackBrand} di {BRAND.brandName} minimal Rp 50.000 mendapatkan cashback langsung.
                 </p>
               </div>
             </div>
@@ -1466,9 +1468,10 @@ export default function CinepolosPortal() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-baseline gap-1">
                 <span className="font-bold text-slate-900 text-sm">
-                  Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+                  {BRAND.brandPrefix}
+                  <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
                 </span>
-                <span className="text-xs font-semibold text-slate-500 ml-1">c.polos</span>
+                <span className="text-xs font-semibold text-slate-500 ml-1">{BRAND.brandShort}</span>
               </div>
               <button
                 type="button"
@@ -1482,7 +1485,7 @@ export default function CinepolosPortal() {
             <div className="mt-4 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Nomor Handphone / c.polos ID
+                  Nomor Handphone / {BRAND.brandShort} ID
                 </label>
                 <input
                   type="tel"
@@ -1493,7 +1496,7 @@ export default function CinepolosPortal() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  PIN c.polos (6 digit)
+                  PIN {BRAND.brandShort} (6 digit)
                 </label>
                 <input
                   type="password"
@@ -1507,12 +1510,12 @@ export default function CinepolosPortal() {
                 <button
                   type="button"
                   onClick={() => {
-                    alert("Berhasil masuk ke akun c.polos Cinépolos!");
+                    alert(`Berhasil masuk ke akun ${BRAND.brandShort} ${BRAND.brandName}!`);
                     setLoginModalOpen(false);
                   }}
                   className="w-full rounded-full bg-[#D97706] hover:bg-[#B45309] py-2.5 text-xs font-bold text-white transition"
                 >
-                  Masuk ke c.polos
+                  Masuk ke {BRAND.brandShort}
                 </button>
               </div>
 
@@ -1560,7 +1563,7 @@ export default function CinepolosPortal() {
                 myOrders.map((o) => (
                   <div key={o.id} className="rounded-xl border border-slate-200 bg-[#FAF9F5] p-3.5 text-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{o.movie_title || "Tiket Cinépolos"}</span>
+                      <span className="font-bold text-slate-900">{o.movie_title || `Tiket ${BRAND.brandName}`}</span>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
                         {o.status}
                       </span>
@@ -1618,7 +1621,7 @@ export default function CinepolosPortal() {
                 </div>
                 <div>
                   <div className="font-bold text-slate-900 text-sm">{currentUser.fullName}</div>
-                  <div className="text-[11px] text-slate-500">Pelanggan Cinépolos</div>
+                  <div className="text-[11px] text-slate-500">Pelanggan {BRAND.brandName}</div>
                 </div>
               </div>
 
@@ -1714,7 +1717,7 @@ export default function CinepolosPortal() {
                     )}
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">
-                    {stripHtmlTags(trailerMovie.synopsis) || "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos."}
+                    {stripHtmlTags(trailerMovie.synopsis) || `Saksikan penayangan resmi film ini di jaringan bioskop ${BRAND.brandName}.`}
                   </p>
                   <div className="pt-1">
                     <a
@@ -1779,10 +1782,11 @@ export default function CinepolosPortal() {
             <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-slate-800 text-xs tracking-tight">
-                  Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+                  {BRAND.brandPrefix}
+                  <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
                 </span>
                 <span className="text-slate-300">•</span>
-                <span className="text-[11px] font-mono text-slate-500 font-medium">c.polos</span>
+                <span className="text-[11px] font-mono text-slate-500 font-medium">{BRAND.brandShort}</span>
               </div>
               <button
                 type="button"

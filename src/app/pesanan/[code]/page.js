@@ -214,7 +214,7 @@ function TicketDetailContent() {
                       : isId ? "Tiket Aktif • Siap Dipindai" : "Active • Ready to Scan"}
                   </span>
                   <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                    {booking.movie_title || "Film Cinépolos"}
+                    {booking.movie_title || `Film ${BRAND.brandName}`}
                   </h2>
                   <p className="text-xs font-semibold text-slate-700">
                     {booking.cinema_name || BRAND.brandName} • {booking.studio_name || "Studio 1"}

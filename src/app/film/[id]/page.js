@@ -800,7 +800,7 @@ function MovieDetailContent() {
                 <div className="mx-auto max-w-md text-center my-5">
                   <div className="h-2.5 rounded-b-xl bg-gradient-to-r from-slate-200 via-slate-300 to-slate-200" />
                   <span className="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase block mt-1">
-                    {isId ? "Area Layar Cinépolos" : "Cinépolos Screen Area"}
+                    {isId ? `Area Layar ${BRAND.brandName}` : `${BRAND.brandName} Screen Area`}
                   </span>
                 </div>
 
@@ -1106,7 +1106,7 @@ function MovieDetailContent() {
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    {isId ? "Pilih Promo Cinépolos" : "Choose Cinépolos Promo"}
+                    {isId ? `Pilih Promo ${BRAND.brandName}` : `Choose ${BRAND.brandName} Promo`}
                   </h3>
                   <p className="text-[11px] text-slate-500">
                     {isId
@@ -1325,8 +1325,8 @@ function MovieDetailContent() {
             ) : (
               <p className="leading-relaxed">
                 {isId
-                  ? "Saksikan penayangan resmi film ini di jaringan bioskop Cinépolos terdekat."
-                  : "Watch this official release at your nearest Cinépolos cinema."}
+                  ? `Saksikan penayangan resmi film ini di jaringan bioskop ${BRAND.brandName} terdekat.`
+                  : `Watch this official release at your nearest ${BRAND.brandName} cinema.`}
               </p>
             )}
           </div>
@@ -1337,8 +1337,8 @@ function MovieDetailContent() {
             </span>
             <p className="text-xs text-slate-600">
               {isId
-                ? "Film ini akan segera tayang di bioskop Cinépolos. Pemesanan tiket belum dibuka."
-                : "This movie is coming soon to Cinépolos. Ticket sales are not open yet."}
+                ? `Film ini akan segera tayang di bioskop ${BRAND.brandName}. Pemesanan tiket belum dibuka.`
+                : `This movie is coming soon to ${BRAND.brandName}. Ticket sales are not open yet.`}
             </p>
           </div>
         ) : (
@@ -1389,7 +1389,7 @@ function MovieDetailContent() {
             {/* Search Branch */}
             <div className="flex items-center justify-between gap-3">
               <span className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold">
-                Cinépolos
+                {BRAND.brandName}
               </span>
               <input
                 type="text"
@@ -1404,7 +1404,7 @@ function MovieDetailContent() {
             <div className="space-y-3">
               {filteredCinemas.length === 0 ? (
                 <div className="rounded-2xl bg-white border border-slate-200/80 p-6 text-center text-xs text-slate-500">
-                  {isId ? "Belum ada cabang bioskop Cinépolos di kota" : "No Cinépolos branches available in"}{" "}
+                  {isId ? `Belum ada cabang bioskop ${BRAND.brandName} di kota` : `No ${BRAND.brandName} branches available in`}{" "}
                   <strong>{selectedCity}</strong>.
                 </div>
               ) : (
@@ -1513,7 +1513,8 @@ function MovieDetailContent() {
 
             <div className="flex items-start gap-3">
               <div className="text-xs font-black text-slate-900 shrink-0 pt-0.5">
-                Ciné<span style={{ color: "#D97706" }}>polos</span>
+                {BRAND.brandPrefix}
+                <span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 uppercase">{movie.title}</h4>

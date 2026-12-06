@@ -7,7 +7,7 @@ import { slugifyTitle } from "@/lib/slug";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -241,7 +241,7 @@ export default function MyOrdersPage() {
                     <div className="min-w-0 space-y-1.5 py-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                          {b.movie_title || "Film Cinépolos"}
+                          {b.movie_title || `Film ${BRAND.brandName}`}
                         </h3>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
@@ -265,7 +265,7 @@ export default function MyOrdersPage() {
                       </div>
 
                       <p className="text-xs text-slate-600 truncate">
-                        {b.cinema_name || "Cinépolos"} • {b.studio_name || "Studio 1"}
+                        {b.cinema_name || BRAND.brandName} • {b.studio_name || "Studio 1"}
                       </p>
 
                       <p className="text-xs text-slate-500 tabular-nums">

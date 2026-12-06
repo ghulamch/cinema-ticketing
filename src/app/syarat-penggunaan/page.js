@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 export default function TermsPage() {
   const { lang, localePath } = useLang();
@@ -13,7 +13,7 @@ export default function TermsPage() {
     ? [
         {
           title: "1. Ketentuan Umum",
-          body: "Dengan mengakses dan menggunakan layanan Cinépolos, Anda menyetujui untuk terikat oleh syarat dan ketentuan penggunaan ini. Layanan ini ditujukan untuk pemesanan tiket bioskop, informasi jadwal tayang, dan pengelolaan akun pelanggan.",
+          body: `Dengan mengakses dan menggunakan layanan ${BRAND.brandName}, Anda menyetujui untuk terikat oleh syarat dan ketentuan penggunaan ini. Layanan ini ditujukan untuk pemesanan tiket bioskop, informasi jadwal tayang, dan pengelolaan akun pelanggan.`,
         },
         {
           title: "2. Pemesanan & Pembayaran Tiket",
@@ -21,7 +21,7 @@ export default function TermsPage() {
         },
         {
           title: "3. Akun & Keamanan",
-          body: "Anda bertanggung jawab menjaga kerahasiaan PIN dan kode OTP akun Anda. Cinépolos tidak bertanggung jawab atas penyalahgunaan akun akibat kelalaian pengguna dalam menjaga informasi kredensial.",
+          body: `Anda bertanggung jawab menjaga kerahasiaan PIN dan kode OTP akun Anda. ${BRAND.brandName} tidak bertanggung jawab atas penyalahgunaan akun akibat kelalaian pengguna dalam menjaga informasi kredensial.`,
         },
         {
           title: "4. Tata Tertib Bioskop",
@@ -31,7 +31,7 @@ export default function TermsPage() {
     : [
         {
           title: "1. General Terms",
-          body: "By accessing and using Cinépolos services, you agree to be bound by these terms of use. This service is intended for cinema ticket booking, showtime information, and customer account management.",
+          body: `By accessing and using ${BRAND.brandName} services, you agree to be bound by these terms of use. This service is intended for cinema ticket booking, showtime information, and customer account management.`,
         },
         {
           title: "2. Ticket Booking & Payment",
@@ -39,7 +39,7 @@ export default function TermsPage() {
         },
         {
           title: "3. Account & Security",
-          body: "You are responsible for maintaining the confidentiality of your account PIN and OTP codes. Cinépolos is not liable for account misuse resulting from user negligence in safeguarding credentials.",
+          body: `You are responsible for maintaining the confidentiality of your account PIN and OTP codes. ${BRAND.brandName} is not liable for account misuse resulting from user negligence in safeguarding credentials.`,
         },
         {
           title: "4. Cinema Etiquette",

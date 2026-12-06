@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 export default function PrivacyPolicyPage() {
   const { lang, localePath } = useLang();
@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
     ? [
         {
           title: "1. Data yang Kami Kumpulkan",
-          body: "Kami mengumpulkan informasi yang Anda berikan saat mendaftar dan menggunakan layanan Cinépolos, seperti nama lengkap, alamat email, nomor telepon, tanggal lahir, serta domisili (provinsi dan kota).",
+          body: `Kami mengumpulkan informasi yang Anda berikan saat mendaftar dan menggunakan layanan ${BRAND.brandName}, seperti nama lengkap, alamat email, nomor telepon, tanggal lahir, serta domisili (provinsi dan kota).`,
         },
         {
           title: "2. Penggunaan Informasi",
@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
         },
         {
           title: "3. Perlindungan Data",
-          body: "Cinépolos menjaga keamanan data pribadi Anda dan tidak akan menjual atau membagikan informasi pribadi kepada pihak ketiga tanpa persetujuan Anda, kecuali diwajibkan oleh hukum.",
+          body: `${BRAND.brandName} menjaga keamanan data pribadi Anda dan tidak akan menjual atau membagikan informasi pribadi kepada pihak ketiga tanpa persetujuan Anda, kecuali diwajibkan oleh hukum.`,
         },
         {
           title: "4. Hak Pengguna",
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
     : [
         {
           title: "1. Data We Collect",
-          body: "We collect information you provide when registering and using Cinépolos services, such as your full name, email address, phone number, date of birth, and domicile (province and city).",
+          body: `We collect information you provide when registering and using ${BRAND.brandName} services, such as your full name, email address, phone number, date of birth, and domicile (province and city).`,
         },
         {
           title: "2. How We Use Information",
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
         },
         {
           title: "3. Data Protection",
-          body: "Cinépolos protects your personal data and will never sell or share your personal information with third parties without your consent, except as required by law.",
+          body: `${BRAND.brandName} protects your personal data and will never sell or share your personal information with third parties without your consent, except as required by law.`,
         },
         {
           title: "4. User Rights",

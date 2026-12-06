@@ -5,6 +5,7 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { verifySecret } from "@/lib/password";
 import { getSessionUser } from "@/lib/session";
+import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR } from "@/lib/brand";
 
 function escapeHtml(str) {
   return String(str || "")
@@ -37,16 +38,16 @@ async function ensureOtpTable() {
 async function sendOtpEmail(toEmail, code, userName) {
   const safeName = escapeHtml(userName || "Pelanggan");
   const plainName = String(userName || "Pelanggan").replace(/[\r\n]+/g, " ").trim();
-  const subject = "Kode Verifikasi Akun Cinepolos";
+  const subject = `Kode Verifikasi Akun ${BRAND.brandName}`;
   const text = [
     `Halo ${plainName},`,
     "",
-    `Kode verifikasi (OTP) akun Cinepolos Anda adalah: ${code}`,
+    `Kode verifikasi (OTP) akun ${BRAND.brandName} Anda adalah: ${code}`,
     "",
     "Kode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.",
     "",
     "Jika Anda tidak merasa melakukan permintaan ini, abaikan email ini.",
-    "- Tim Cinepolos",
+    `- Tim ${BRAND.brandName}`,
   ].join("\n");
 
   const html = `<!DOCTYPE html>
@@ -54,7 +55,7 @@ async function sendOtpEmail(toEmail, code, userName) {
 <head><meta charset="utf-8" /><title>${subject}</title></head>
 <body style="margin:0;padding:16px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:440px;margin:0 auto;padding:24px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;">
-    <h2 style="margin:0 0 8px;color:#0f172a;font-size:18px;">Verifikasi Akun Ciné<span style="color:#d97706;">polos</span></h2>
+    <h2 style="margin:0 0 8px;color:#0f172a;font-size:18px;">Verifikasi Akun ${escapeHtml(BRAND.brandPrefix)}<span style="color:${ACCENT_COLOR};">${escapeHtml(BRAND.brandAccent)}</span></h2>
     <p style="margin:0 0 16px;color:#475569;font-size:14px;line-height:1.5;">Halo ${safeName}, gunakan kode OTP berikut untuk memverifikasi akun Anda:</p>
     <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:16px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;">
       ${code}
@@ -80,8 +81,8 @@ async function sendOtpEmail(toEmail, code, userName) {
     const smtpUser = String(process.env.SMTP_USER || "").trim();
     const isGmailSmtp = String(process.env.SMTP_HOST || "").toLowerCase().includes("gmail");
     const configuredFrom = process.env.SMTP_FROM || process.env.OTP_FROM_EMAIL;
-    const fromAddress = isGmailSmtp || !configuredFrom ? `"Cinepolos" <${smtpUser}>` : configuredFrom;
-    const senderDomain = smtpUser.includes("@") ? smtpUser.split("@")[1] : "cinepolos.id";
+    const fromAddress = isGmailSmtp || !configuredFrom ? `"${BRAND.brandName}" <${smtpUser}>` : configuredFrom;
+    const senderDomain = smtpUser.includes("@") ? smtpUser.split("@")[1] : BRAND_EMAIL_DOMAIN;
 
     await transporter.sendMail({
       from: fromAddress,
@@ -106,7 +107,7 @@ async function sendOtpEmail(toEmail, code, userName) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.OTP_FROM_EMAIL || "Cinepolos <no-reply@cinepolos.id>",
+          from: process.env.OTP_FROM_EMAIL || `${BRAND.brandName} <no-reply@${BRAND_EMAIL_DOMAIN}>`,
           to: [toEmail],
           subject,
           text,
@@ -119,7 +120,7 @@ async function sendOtpEmail(toEmail, code, userName) {
     }
   }
 
-  console.log(`[Cinépolos OTP] Kode verifikasi untuk ${toEmail}: ${code}`);
+  console.log(`[${BRAND.brandName} OTP] Kode verifikasi untuk ${toEmail}: ${code}`);
   return { deliveredVia: "dev" };
 }
 

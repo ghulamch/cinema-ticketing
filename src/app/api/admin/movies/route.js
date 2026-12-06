@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { requireStaff } from "@/lib/session";
+import { BRAND } from "@/lib/brand";
 import { sanitizeSynopsisHtml } from "@/lib/sanitize-html";
 
 const MAX_POSTER_BYTES = 3 * 1024 * 1024;
@@ -80,7 +81,7 @@ export async function POST(request) {
       ageRating = "13+",
       releaseDate,
       status = "NOW_SHOWING",
-      badgeFormat = "Cinépolos Regular",
+      badgeFormat = `${BRAND.brandName} Regular`,
       posterSrc = "/poster-hunger-games.jpg",
       posterDataUrl = "",
       synopsis = "",
@@ -150,7 +151,7 @@ export async function PUT(request) {
       ageRating = "13+",
       releaseDate,
       status = "NOW_SHOWING",
-      badgeFormat = "Cinépolos Regular",
+      badgeFormat = `${BRAND.brandName} Regular`,
       posterSrc = "",
       posterDataUrl = "",
       synopsis = "",
@@ -208,7 +209,7 @@ export async function PUT(request) {
         releaseDate,
         status,
         finalPosterSrc,
-        badgeFormat || oldMovie.badge_format || "Cinépolos Regular",
+        badgeFormat || oldMovie.badge_format || `${BRAND.brandName} Regular`,
         sanitizeSynopsisHtml(synopsis),
         Number(body.basePrice ?? oldMovie.base_price ?? 35000),
         parsedTrailerId,

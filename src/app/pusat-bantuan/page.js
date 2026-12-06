@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 export default function HelpCenterPage() {
   const { lang, localePath } = useLang();
@@ -14,7 +14,7 @@ export default function HelpCenterPage() {
   const faqs = isId
     ? [
         {
-          q: "Bagaimana cara memesan tiket di Cinépolos?",
+          q: `Bagaimana cara memesan tiket di ${BRAND.brandName}?`,
           a: "Pilih film yang sedang tayang, tentukan lokasi bioskop dan jam tayang, pilih kursi yang tersedia, lalu selesaikan pembayaran. E-tiket akan langsung muncul di menu Pesanan Saya.",
         },
         {
@@ -32,7 +32,7 @@ export default function HelpCenterPage() {
       ]
     : [
         {
-          q: "How do I book tickets on Cinépolos?",
+          q: `How do I book tickets on ${BRAND.brandName}?`,
           a: "Select a now-playing movie, choose your cinema location and showtime, pick available seats, and complete payment. Your e-ticket will appear immediately under My Orders.",
         },
         {
@@ -71,8 +71,8 @@ export default function HelpCenterPage() {
           </h1>
           <p className="text-xs text-slate-500">
             {isId
-              ? "Pertanyaan yang sering diajukan seputar pemesanan tiket dan akun Cinépolos."
-              : "Frequently asked questions about ticket booking and your Cinépolos account."}
+              ? `Pertanyaan yang sering diajukan seputar pemesanan tiket dan akun ${BRAND.brandName}.`
+              : `Frequently asked questions about ticket booking and your ${BRAND.brandName} account.`}
           </p>
         </div>
 

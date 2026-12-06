@@ -1,14 +1,14 @@
 {
-  "brandName": "Cinépolis",
+  "brandName": "Cinémora",
   "brandPrefix": "Ciné",
-  "brandAccent": "polis",
-  "brandShort": "c.polis",
+  "brandAccent": "mora",
+  "brandShort": "c.mora",
   "snackBrand": "c.snack",
-  "myAccountLabel": "My c.polos",
-  "taglineId": "Nonton Polos, Sensasi Seru",
+  "myAccountLabel": "My c.mora",
+  "taglineId": "Nonton Seru di Cinémora",
   "taglineEn": "Pure Cinema, Real Thrills",
-  "footerTaglineId": "Nonton Polos Tanpa Modus",
+  "footerTaglineId": "Pengalaman Nonton Terbaik",
   "footerTaglineEn": "Pure Cinema, No Gimmicks",
-  "accentColor": "#D97706",
+  "accentColor": "#60A5FA",
   "primaryTeal": "#0E8A78"
 }

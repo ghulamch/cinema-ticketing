@@ -21,6 +21,9 @@ import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
+import { BRAND, BRAND_SLUG } from "@/lib/brand";
+
+const BRAND_EXPORT_NAME = BRAND_SLUG.charAt(0).toUpperCase() + BRAND_SLUG.slice(1);
 
 function parseTimeToMinutes(t) {
   if (!t) return 0;
@@ -427,7 +430,7 @@ export default function AdminDashboardPage() {
     ageRating: "13+",
     releaseDate: "",
     status: "NOW_SHOWING",
-    badgeFormat: "Cinépolos Regular",
+    badgeFormat: `${BRAND.brandName} Regular`,
     basePrice: 35000,
     posterSrc: "",
     posterDataUrl: "",
@@ -676,7 +679,7 @@ export default function AdminDashboardPage() {
           ? cinemaObj.name
           : "Semua Bioskop";
 
-      const filename = `Laporan_Transaksi_Cinepolos_${txStartDate}_sd_${txEndDate}.xls`;
+      const filename = `Laporan_Transaksi_${BRAND_EXPORT_NAME}_${txStartDate}_sd_${txEndDate}.xls`;
       const success = exportTransactionsToExcel(transactions, {
         filename,
         cinemaName: cinemaLabel,
@@ -695,8 +698,8 @@ export default function AdminDashboardPage() {
   const handleExportSchedules = () => {
     try {
       const cinemaObj = dashboardData?.cinemas?.find((c) => String(c.id) === String(selectedCinemaId));
-      const cinemaLabel = selectedCinemaId === "ALL" ? "Semua Bioskop" : cinemaObj ? cinemaObj.name : "Cinépolos";
-      const filename = `Jadwal_Tayang_Cinepolos_${selectedDate || "Semua"}.xlsx`;
+      const cinemaLabel = selectedCinemaId === "ALL" ? "Semua Bioskop" : cinemaObj ? cinemaObj.name : BRAND.brandName;
+      const filename = `Jadwal_Tayang_${BRAND_EXPORT_NAME}_${selectedDate || "Semua"}.xlsx`;
       const success = exportSchedulesToExcel(daySchedules, {
         filename,
         cinemaName: cinemaLabel,
@@ -715,7 +718,7 @@ export default function AdminDashboardPage() {
   const handleExportMovies = () => {
     try {
       const movies = dashboardData?.movies || [];
-      const filename = `Katalog_Film_Cinepolos.xls`;
+      const filename = `Katalog_Film_${BRAND_EXPORT_NAME}.xls`;
       const success = exportMoviesToExcel(movies, { filename });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${movies.length} judul film berhasil diunduh ke Excel.`);
@@ -728,7 +731,7 @@ export default function AdminDashboardPage() {
   const handleExportCinemas = () => {
     try {
       const cinemas = dashboardData?.cinemas || [];
-      const filename = `Direktori_Bioskop_Studio_Cinepolos.xls`;
+      const filename = `Direktori_Bioskop_Studio_${BRAND_EXPORT_NAME}.xls`;
       const success = exportCinemasToExcel(cinemas, { filename });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${cinemas.length} cabang bioskop berhasil diunduh ke Excel.`);
@@ -741,7 +744,7 @@ export default function AdminDashboardPage() {
   const handleExportUsers = () => {
     try {
       const users = dashboardData?.users || [];
-      const filename = `Data_Pengguna_Cinepolos.xls`;
+      const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xls`;
       const success = exportUsersToExcel(users, { filename });
       if (success) {
         showToast("success", "Ekspor Berhasil", `${users.length} data pengguna berhasil diunduh ke Excel.`);
@@ -759,7 +762,7 @@ export default function AdminDashboardPage() {
               scanned_at: new Date().toLocaleString("id-ID"),
               booking_code: verifiedTicket.booking.booking_code,
               movie_title: verifiedTicket.booking.movie_title,
-              cinema_name: verifiedTicket.booking.cinema_name || "Cinépolos",
+              cinema_name: verifiedTicket.booking.cinema_name || BRAND.brandName,
               studio_name: verifiedTicket.booking.studio_name,
               seats: (verifiedTicket.seats || []).map((s) => `${s.row_label}${s.seat_number}`).join(", "),
               customer_name: verifiedTicket.booking.customer_name,
@@ -782,7 +785,7 @@ export default function AdminDashboardPage() {
           status: "SUDAH CHECK-IN / LUNAS",
           scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner"
         }));
-        exportScanLogsToExcel(verified, { filename: "Log_Validasi_Tiket_Cinepolos.xlsx" });
+        exportScanLogsToExcel(verified, { filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx` });
         showToast("success", "Ekspor Berhasil", `${verified.length} log verifikasi tiket berhasil diunduh ke Excel.`);
         return;
       }
@@ -790,7 +793,7 @@ export default function AdminDashboardPage() {
         showToast("info", "Data Kosong", "Belum ada log validasi tiket untuk diekspor.");
         return;
       }
-      exportScanLogsToExcel(logs, { filename: "Log_Validasi_Tiket_Cinepolos.xlsx" });
+      exportScanLogsToExcel(logs, { filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx` });
       showToast("success", "Ekspor Berhasil", "Log validasi tiket berhasil diunduh.");
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -1399,7 +1402,7 @@ export default function AdminDashboardPage() {
     ageRating: "13+",
     releaseDate: "",
     status: "NOW_SHOWING",
-    badgeFormat: "Cinépolos Regular",
+    badgeFormat: `${BRAND.brandName} Regular`,
     basePrice: 35000,
     posterSrc: "",
     posterDataUrl: "",
@@ -1425,7 +1428,7 @@ export default function AdminDashboardPage() {
       ageRating: movie.age_rating || "13+",
       releaseDate: formattedDate,
       status: movie.status || "NOW_SHOWING",
-      badgeFormat: movie.badge_format || "Cinépolos Regular",
+      badgeFormat: movie.badge_format || `${BRAND.brandName} Regular`,
       basePrice: Number(movie.base_price) || 35000,
       posterSrc: movie.poster_src || "",
       posterDataUrl: "",
@@ -2038,12 +2041,12 @@ export default function AdminDashboardPage() {
 <body>
   <div class="ticket">
     <div class="head">
-      <div class="brand">Ciné<span>polos</span></div>
+      <div class="brand">${escapeHtml(BRAND.brandPrefix)}<span>${escapeHtml(BRAND.brandAccent)}</span></div>
       <div class="badge">ADMIT ONE</div>
     </div>
     <div class="body">
-      <div class="movie">${escapeHtml(b.movie_title || "Film Cinépolos")}</div>
-      <div class="cinema">${escapeHtml(b.cinema_name || "Cinépolos")} • ${escapeHtml(b.studio_name || "Studio")}</div>
+      <div class="movie">${escapeHtml(b.movie_title || `Film ${BRAND.brandName}`)}</div>
+      <div class="cinema">${escapeHtml(b.cinema_name || BRAND.brandName)} • ${escapeHtml(b.studio_name || "Studio")}</div>
       <div class="grid">
         <div><div class="lbl">Tanggal</div><div class="val">${escapeHtml(showDateStr)}</div></div>
         <div><div class="lbl">Jam Tayang</div><div class="val">${escapeHtml(showTimeStr)}</div></div>
@@ -2057,7 +2060,7 @@ export default function AdminDashboardPage() {
     </div>
     <div class="stub">
       <div class="code">${escapeHtml(b.booking_code)}</div>
-      <div class="note">Selamat menyaksikan film Anda di Cinépolos</div>
+      <div class="note">Selamat menyaksikan film Anda di ${escapeHtml(BRAND.brandName)}</div>
     </div>
   </div>
   <script>window.onload = () => { window.print(); };</script>
@@ -2381,7 +2384,8 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <span className="text-base font-black tracking-tight text-white block leading-tight">
-                    Ciné<span className="text-amber-300">polos</span>
+                    {BRAND.brandPrefix}
+                    <span className="text-amber-300">{BRAND.brandAccent}</span>
                   </span>
                   <span className="text-[10px] tabular-nums tracking-wider uppercase text-emerald-200/75 font-semibold block mt-0.5">
                     {isAdmin ? "Superadmin" : isCinemaOfficer ? "Gate Hub" : "POS Outlet"}
@@ -2934,12 +2938,12 @@ export default function AdminDashboardPage() {
                     ) : isCinemaOfficer ? (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/80 rounded-xl text-amber-900 font-medium text-xs shadow-2xs">
                         <IconBuilding className="w-3.5 h-3.5 text-amber-700" />
-                        <span>Cabang: {dashboardData?.cinemas?.[0]?.name || "Cinépolos Grand Mall"} (Pengatur Jadwal)</span>
+                        <span>Cabang: {dashboardData?.cinemas?.[0]?.name || `${BRAND.brandName} Grand Mall`} (Pengatur Jadwal)</span>
                       </div>
                     ) : isOutletStaff ? (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200/80 rounded-xl text-blue-900 font-medium text-xs shadow-2xs">
                         <IconBuilding className="w-3.5 h-3.5 text-blue-700" />
-                        <span>Pos Layanan: {dashboardData?.cinemas?.[0]?.name || "Cinépolos Grand Mall"}</span>
+                        <span>Pos Layanan: {dashboardData?.cinemas?.[0]?.name || `${BRAND.brandName} Grand Mall`}</span>
                       </div>
                     ) : null}
                   </div>
@@ -5680,7 +5684,7 @@ export default function AdminDashboardPage() {
                       <label className="block text-[11px] font-semibold text-slate-700 mb-1">Nama Studio</label>
                       <input
                         type="text"
-                        placeholder="Contoh: Studio 4 Polos"
+                        placeholder="Contoh: Studio 4 Regular"
                         value={studioForm.name}
                         onChange={(e) => setStudioForm({ ...studioForm, name: e.target.value })}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
@@ -5696,8 +5700,8 @@ export default function AdminDashboardPage() {
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
                       >
                         <option value="REGULAR">REGULAR (2D)</option>
-                        <option value="MACRO_POLOS">MACRO POLOS</option>
-                        <option value="VIPOLOS">VIPOLOS</option>
+                        <option value="MACRO_POLOS">MACRO CINEMA</option>
+                        <option value="VIPOLOS">VIP LOUNGE</option>
                       </select>
                     </div>
 
@@ -5756,7 +5760,7 @@ export default function AdminDashboardPage() {
                   <div className="flex justify-between items-center pb-2 border-b border-zinc-100">
                     <div>
                       <h3 className="font-bold text-zinc-900 text-sm">
-                        Tambah Cabang Bioskop Cinépolos
+                        Tambah Cabang Bioskop {BRAND.brandName}
                       </h3>
                       <p className="text-[11px] text-zinc-500">
                         Jaringan cabang baru akan otomatis dibuatkan studio dan denah kursi standar.
@@ -5779,7 +5783,7 @@ export default function AdminDashboardPage() {
                       <input
                         type="text"
                         required
-                        placeholder="Contoh: Cinépolos Mall Kelapa Gading"
+                        placeholder={`Contoh: ${BRAND.brandName} Mall Kelapa Gading`}
                         value={cinemaForm.name}
                         onChange={(e) => setCinemaForm((prev) => ({ ...prev, name: e.target.value }))}
                         className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-zinc-50/50"
@@ -5820,7 +5824,7 @@ export default function AdminDashboardPage() {
                     </div>
 
                     <div className="p-3 bg-zinc-50 border border-zinc-200/80 rounded-xl text-[11px] text-zinc-600 leading-relaxed">
-                      <span className="font-semibold text-zinc-800">Inisialisasi Otomatis:</span> Cabang baru akan langsung memiliki 3 studio (Studio 1 Polos, Macro POLOS Studio, Cinépolos VIPolos Studio) dan 160 kursi fisik di database.
+                      <span className="font-semibold text-zinc-800">Inisialisasi Otomatis:</span> Cabang baru akan langsung memiliki 3 studio (Studio 1 Regular, Macro Studio, VIP Studio) dan 160 kursi fisik di database.
                     </div>
 
                     <div className="pt-2 flex justify-end gap-2">
@@ -5885,7 +5889,7 @@ export default function AdminDashboardPage() {
                         <label className="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
                         <input
                           type="email"
-                          placeholder="staff@cinepolos.id"
+                          placeholder={`staff@${BRAND_SLUG}.id`}
                           value={userForm.email}
                           onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
                           className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"

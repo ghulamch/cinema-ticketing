@@ -1,5 +1,8 @@
 import { query } from "./db.js";
 import { hashSecret } from "./password.js";
+import brandConfig from "../config/brand.json" with { type: "json" };
+
+const BRAND_NAME = brandConfig.brandName || "Cinémora";
 
 export async function initDatabase({ force = false } = {}) {
   if (!force && globalThis.__cinepolosDbInitialized) {
@@ -248,26 +251,27 @@ export async function initDatabase({ force = false } = {}) {
     // Seed Cinema
     const cinemaRes = await query(
       `INSERT INTO cinemas (name, city, address)
-       VALUES ('Cinépolos Grand Mall Jakarta', 'JABODETABEK', 'Jl. M.H. Thamrin No. 1, Jakarta Pusat')
-       RETURNING id`
+       VALUES ($1, 'JABODETABEK', 'Jl. M.H. Thamrin No. 1, Jakarta Pusat')
+       RETURNING id`,
+      [`${BRAND_NAME} Grand Mall Jakarta`]
     );
     const cinemaId = cinemaRes.rows[0].id;
 
-    // Seed Studios (Plesetan Khas Format Cinépolis)
+    // Seed Studios
     const std1 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Studio 1 Polos', 'REGULAR', 64) RETURNING id`,
+       VALUES ($1, 'Studio 1 Regular', 'REGULAR', 64) RETURNING id`,
       [cinemaId]
     );
     const std2 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Macro POLOS Studio', 'MACRO_POLOS', 64) RETURNING id`,
+       VALUES ($1, 'Macro Cinema Studio', 'MACRO_POLOS', 64) RETURNING id`,
       [cinemaId]
     );
     const std3 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Cinépolos VIPolos Studio', 'VIPOLOS', 32) RETURNING id`,
-      [cinemaId]
+       VALUES ($1, $2, 'VIPOLOS', 32) RETURNING id`,
+      [cinemaId, `${BRAND_NAME} VIP Studio`]
     );
 
     const studioIds = [std1.rows[0].id, std2.rows[0].id, std3.rows[0].id];
@@ -301,7 +305,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "NOW_SHOWING",
         posterSrc: "/poster-hunger-games.jpg",
         trailerId: "RzTia1A5c0o",
-        badgeFormat: "Macro POLOS 2D",
+        badgeFormat: "Macro 2D",
         synopsis: "Perjalanan masa muda Coriolanus Snow sebelum menjadi Presiden tiran Panem.",
       },
       {
@@ -313,7 +317,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "NOW_SHOWING",
         posterSrc: "/poster-hamka.jpg",
         trailerId: "Jb2d2L9c_9I",
-        badgeFormat: "Cinépolos & VIPolos",
+        badgeFormat: `${BRAND_NAME} VIP`,
         synopsis: "Kisah keteguhan moral dan perjuangan diplomasi Buya Hamka.",
       },
       {
@@ -325,7 +329,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "NOW_SHOWING",
         posterSrc: "/poster-ramayana.jpg",
         trailerId: "xRj_aW03kKk",
-        badgeFormat: "Macro POLOS Atmos",
+        badgeFormat: "Macro Atmos",
         synopsis: "Restorasi mahakarya animasi klasik kualitas 4K.",
       },
       {
@@ -337,7 +341,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "NOW_SHOWING",
         posterSrc: "/poster-people-pleaser.jpg",
         trailerId: "Z5h4a89wL1g",
-        badgeFormat: "Cinépolos",
+        badgeFormat: BRAND_NAME,
         synopsis: "Perjalanan seorang wanita yang selalu mengorbankan kenyamanan dirinya demi orang lain.",
       },
       {
@@ -349,7 +353,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-sumpah-darah.jpg",
         trailerId: "xRj_aW03kKk",
-        badgeFormat: "Cinépolos Regular",
+        badgeFormat: `${BRAND_NAME} Regular`,
         synopsis: "Kisah kutukan darah kuno yang menuntut balas pada sebuah keluarga di desa terpencil.",
       },
       {
@@ -361,7 +365,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-13-bom.jpg",
         trailerId: "Z1oQhCqU5R0",
-        badgeFormat: "Macro POLOS",
+        badgeFormat: "Macro Cinema",
         synopsis: "Serangan teror terkoordinasi di jantung kota Jakarta mengancam keselamatan jutaan warga.",
       },
       {
@@ -373,7 +377,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-desember-terakhir.jpg",
         trailerId: "RzTia1A5c0o",
-        badgeFormat: "Cinépolos Regular",
+        badgeFormat: `${BRAND_NAME} Regular`,
         synopsis: "Pertemuan hangat di tengah hujan bulan Desember mengubah takdir dua insan selamanya.",
       },
       {
@@ -385,7 +389,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-siksa-kubur.jpg",
         trailerId: "Jb2d2L9c_9I",
-        badgeFormat: "Cinépolos Regular",
+        badgeFormat: `${BRAND_NAME} Regular`,
         synopsis: "Pencarian pembuktian terhadap siksa kubur yang berujung pada teror nyata tak terelakkan.",
       },
       {
@@ -397,7 +401,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-pulang-kampung.jpg",
         trailerId: "Z5h4a89wL1g",
-        badgeFormat: "Cinépolos Regular",
+        badgeFormat: `${BRAND_NAME} Regular`,
         synopsis: "Perjalanan pulang ke kampung halaman yang menyatukan kembali ikatan keluarga yang sempat renggang.",
       },
       {
@@ -409,7 +413,7 @@ export async function initDatabase({ force = false } = {}) {
         status: "ADVANCE_TICKET",
         posterSrc: "/poster-orang-sebelah.jpg",
         trailerId: "xRj_aW03kKk",
-        badgeFormat: "Cinépolos Regular",
+        badgeFormat: `${BRAND_NAME} Regular`,
         synopsis: "Suara mencurigakan dari unit apartemen sebelah membuka misteri kelam yang mengancam nyawa.",
       },
     ];
@@ -466,7 +470,7 @@ export async function initDatabase({ force = false } = {}) {
   if (process.env.NODE_ENV !== "production") {
     const defaultAccounts = [
       {
-        name: "Administrator Utama Cinépolos",
+        name: `Administrator Utama ${BRAND_NAME}`,
         email: "admin@cinepolos.id",
         phone: "08111222333",
         pin: "admin123",
@@ -487,7 +491,7 @@ export async function initDatabase({ force = false } = {}) {
         role: "PETUGAS_OUTLET",
       },
       {
-        name: "Member Club Cinépolos",
+        name: `Member Club ${BRAND_NAME}`,
         email: "user@cinepolos.id",
         phone: "081234567890",
         pin: "123456",

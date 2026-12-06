@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG } from "@/lib/brand";
 
 function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
   const [open, setOpen] = useState(false);
@@ -287,7 +287,7 @@ export default function ProfileHubPage() {
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                    {fullName || "Pelanggan Cinépolos"}
+                    {fullName || `Pelanggan ${BRAND.brandName}`}
                   </h2>
                   <p className="text-xs text-slate-500 tabular-nums">{phoneNumber || "-"}</p>
                 </div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AMBIENT_BG } from "@/lib/brand";
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR, AMBIENT_BG } from "@/lib/brand";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fullName || !phoneNumber || !email || !/^\d{6}$/.test(pin)) {
-      alert("Harap lengkapi semua data pendaftaran c.polos termasuk PIN 6 digit angka.");
+      alert(`Harap lengkapi semua data pendaftaran ${BRAND.brandShort} termasuk PIN 6 digit angka.`);
       return;
     }
     setIsLoading(true);
@@ -52,7 +52,7 @@ export default function RegisterPage() {
         router.push("/verify-otp");
       }
     } catch {
-      alert("Akun c.polos berhasil dibuat! Silakan masuk dengan nomor telepon kamu.");
+      alert(`Akun ${BRAND.brandShort} berhasil dibuat! Silakan masuk dengan nomor telepon kamu.`);
       router.push("/login");
     } finally {
       setIsLoading(false);
@@ -61,12 +61,13 @@ export default function RegisterPage() {
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col justify-between">
-      {/* Top Navbar: Minimalist Cinépolos Logo */}
+      {/* Top Navbar: Minimalist Brand Logo */}
       <header className="w-full px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
         <div className="mx-auto max-w-6xl">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Ciné<span className="text-amber-600" style={{ color: "#D97706" }}>polos</span>
+              {BRAND.brandPrefix}
+              <span style={{ color: ACCENT_COLOR }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
         </div>
@@ -87,7 +88,7 @@ export default function RegisterPage() {
               </svg>
             </Link>
             <h1 className="text-base sm:text-lg font-bold text-slate-800">
-              Buat akun c·polos kamu
+              Buat akun {BRAND_SHORT_PARTS.prefix}{BRAND_SHORT_PARTS.dot}{BRAND_SHORT_PARTS.suffix} kamu
             </h1>
           </div>
 
@@ -235,7 +236,7 @@ export default function RegisterPage() {
 
       {/* Subtle Footer */}
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 Cinépolos • c.polos Online Cinema Ticketing
+        © 2026 {BRAND.brandName} • {BRAND.brandShort} Online Cinema Ticketing
       </footer>
     </div>
   );

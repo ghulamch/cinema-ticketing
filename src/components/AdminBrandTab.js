@@ -49,15 +49,15 @@ export function AdminBrandTab({ showToast }) {
   }
 
   const fields = [
-    { key: "brandName", label: "Nama Brand Lengkap", placeholder: "Cinépolos" },
+    { key: "brandName", label: "Nama Brand Lengkap", placeholder: "Cinémora" },
     { key: "brandPrefix", label: "Awalan Logo", placeholder: "Ciné" },
-    { key: "brandAccent", label: "Akhiran Logo (Berwarna)", placeholder: "polos" },
-    { key: "brandShort", label: "Nama Singkat", placeholder: "c.polos" },
+    { key: "brandAccent", label: "Akhiran Logo (Berwarna)", placeholder: "mora" },
+    { key: "brandShort", label: "Nama Singkat", placeholder: "c.mora" },
     { key: "snackBrand", label: "Nama Brand F&B", placeholder: "c.snack" },
-    { key: "myAccountLabel", label: "Label Halaman Akun", placeholder: "My c.polos" },
-    { key: "taglineId", label: "Tagline Hero (ID)", placeholder: "Nonton Polos, Sensasi Seru" },
+    { key: "myAccountLabel", label: "Label Halaman Akun", placeholder: "My c.mora" },
+    { key: "taglineId", label: "Tagline Hero (ID)", placeholder: "Nonton Seru di Cinémora" },
     { key: "taglineEn", label: "Tagline Hero (EN)", placeholder: "Pure Cinema, Real Thrills" },
-    { key: "footerTaglineId", label: "Tagline Footer (ID)", placeholder: "Nonton Polos Tanpa Modus" },
+    { key: "footerTaglineId", label: "Tagline Footer (ID)", placeholder: "Pengalaman Nonton Terbaik" },
     { key: "footerTaglineEn", label: "Tagline Footer (EN)", placeholder: "Pure Cinema, No Gimmicks" },
     { key: "accentColor", label: "Warna Aksen (Hex)", placeholder: "#D97706" },
     { key: "primaryTeal", label: "Warna Utama (Hex)", placeholder: "#0E8A78" },

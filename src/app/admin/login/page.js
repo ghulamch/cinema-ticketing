@@ -3,13 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  backgroundColor: "#FFFFFF",
-  backgroundImage: `radial-gradient(circle at 100% 100%, ${ACCENT}14 0%, ${ACCENT}08 26%, transparent 52%)`,
-};
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -79,7 +73,11 @@ export default function AdminLoginPage() {
           <div className="mb-4 text-left">
             <div className="flex items-center gap-1.5">
               <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                c<span className="text-[#D97706]">·</span>polos
+                {BRAND_SHORT_PARTS.prefix}
+                {BRAND_SHORT_PARTS.dot && (
+                  <span style={{ color: ACCENT }}>{BRAND_SHORT_PARTS.dot}</span>
+                )}
+                {BRAND_SHORT_PARTS.suffix}
               </span>
               <span className="rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-bold px-1.5 py-0.5 uppercase tracking-wider">
                 Admin
@@ -170,7 +168,7 @@ export default function AdminLoginPage() {
                   href="/login"
                   className="text-xs sm:text-[13px] font-semibold text-[#D97706] hover:underline"
                 >
-                  Masuk sebagai penonton c·polos?
+                  Masuk sebagai penonton {BRAND_SHORT_PARTS.prefix}{BRAND_SHORT_PARTS.dot}{BRAND_SHORT_PARTS.suffix}?
                 </Link>
               </div>
             </form>
@@ -198,7 +196,7 @@ export default function AdminLoginPage() {
               href="/"
               className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-slate-800 transition"
             >
-              ← Kembali ke Beranda Cinépolos
+              ← Kembali ke Beranda {BRAND.brandName}
             </Link>
           </div>
         </div>
@@ -206,7 +204,7 @@ export default function AdminLoginPage() {
 
       {/* Subtle Footer */}
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 Cinépolos • Portal Manajemen Internal
+        © 2026 {BRAND.brandName} • Portal Manajemen Internal
       </footer>
     </div>
   );

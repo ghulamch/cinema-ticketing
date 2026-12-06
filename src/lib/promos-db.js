@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { BRAND } from "@/lib/brand";
 
 export function slugifyPromo(text) {
   return (text || "")
@@ -54,7 +55,7 @@ export async function ensurePromosTable() {
         "nonton-hemat-akhir-pekan",
         "Nonton Hemat Akhir Pekan",
         "Potongan langsung Rp 15.000 untuk semua film 2D",
-        "Nikmati pengalaman nonton lebih hemat setiap hari Jumat, Sabtu, dan Minggu di seluruh cabang Cinépolos.",
+        `Nikmati pengalaman nonton lebih hemat setiap hari Jumat, Sabtu, dan Minggu di seluruh cabang ${BRAND.brandName}.`,
         "POLOSWEEKEND",
         "Diskon Rp 15.000",
         "Tiket",
@@ -94,9 +95,9 @@ export async function ensurePromosTable() {
         20,
 
         "buy-1-get-1-tiket-cinepolos",
-        "Buy 1 Get 1 Tiket Cinépolos",
+        `Buy 1 Get 1 Tiket ${BRAND.brandName}`,
         "Beli 1 dapat 2 tiket untuk penayangan pilihan",
-        "Ajak teman atau pasangan nonton bareng lebih hemat dengan promo Buy 1 Get 1 khusus member Cinépolos.",
+        `Ajak teman atau pasangan nonton bareng lebih hemat dengan promo Buy 1 Get 1 khusus member ${BRAND.brandName}.`,
         "B1G1POLOS",
         "Buy 1 Get 1",
         "Member",

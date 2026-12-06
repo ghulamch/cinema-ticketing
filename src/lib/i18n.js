@@ -59,7 +59,7 @@ export const DICT = {
     login: "Login",
     register: "Sign up",
     home: "Home",
-    myAccount: "My c.polos",
+    myAccount: BRAND.myAccountLabel,
     nowPlaying: "Now Playing",
     seeAll: "See All",
     comingSoon: "Coming Soon",

@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { hashSecret, verifySecret } from "@/lib/password";
 import { attachSessionCookie } from "@/lib/session";
 import { initDatabase } from "@/lib/init-db";
+import { BRAND } from "@/lib/brand";
 
 async function ensureLoginAttemptsTable() {
   if (globalThis.__loginAttemptsTableReady) return;
@@ -75,7 +76,7 @@ export async function POST(request) {
     const staffRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
     if (portal === "admin" && !staffRoles.includes(user.role)) {
       return NextResponse.json(
-        { success: false, error: "Akses ditolak: Akun ini tidak memiliki hak akses manajemen Cinépolos." },
+        { success: false, error: `Akses ditolak: Akun ini tidak memiliki hak akses manajemen ${BRAND.brandName}.` },
         { status: 403 }
       );
     }
@@ -137,8 +138,8 @@ export async function POST(request) {
     const resObj = NextResponse.json({
       success: true,
       message: user.role === "ADMIN"
-        ? "Berhasil masuk ke Portal Administrator Cinépolos!"
-        : "Berhasil masuk ke Cinépolos!",
+        ? `Berhasil masuk ke Portal Administrator ${BRAND.brandName}!`
+        : `Berhasil masuk ke ${BRAND.brandName}!`,
       user: {
         id: user.id,
         fullName: user.name,

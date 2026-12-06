@@ -1,4 +1,7 @@
 import * as XLSX from "xlsx";
+import { BRAND_SLUG } from "@/lib/brand";
+
+const BRAND_TITLE = BRAND_SLUG.charAt(0).toUpperCase() + BRAND_SLUG.slice(1);
 
 function normalizeFilename(filename, defaultBase) {
   const base = (filename || defaultBase).replace(/\.(xls|xlsx)$/i, "");
@@ -31,7 +34,7 @@ function saveWorkbook(rows, sheetName, filename, colWidths = []) {
 
 export function exportTransactionsToExcel(
   transactions = [],
-  { filename = "Laporan_Transaksi_Cinepolos.xlsx", cinemaName = "Semua Bioskop", dateRange = "" } = {}
+  { filename = `Laporan_Transaksi_${BRAND_TITLE}.xlsx`, cinemaName = "Semua Bioskop", dateRange = "" } = {}
 ) {
   if (!transactions || transactions.length === 0) return false;
   const rows = transactions.map((t, idx) => ({
@@ -54,14 +57,14 @@ export function exportTransactionsToExcel(
   return saveWorkbook(
     rows,
     "Transaksi",
-    normalizeFilename(filename, "Laporan_Transaksi_Cinepolos"),
+    normalizeFilename(filename, `Laporan_Transaksi_${BRAND_TITLE}`),
     [6, 16, 22, 22, 26, 22, 16, 14, 12, 16, 14, 14, 22]
   );
 }
 
 export function exportSchedulesToExcel(
   schedules = [],
-  { filename = "Jadwal_Tayang_Cinepolos.xlsx", cinemaName = "Semua Bioskop" } = {}
+  { filename = `Jadwal_Tayang_${BRAND_TITLE}.xlsx`, cinemaName = "Semua Bioskop" } = {}
 ) {
   if (!schedules || schedules.length === 0) return false;
   const rows = schedules.map((s, idx) => ({
@@ -79,14 +82,14 @@ export function exportSchedulesToExcel(
   return saveWorkbook(
     rows,
     "Jadwal Tayang",
-    normalizeFilename(filename, "Jadwal_Tayang_Cinepolos"),
+    normalizeFilename(filename, `Jadwal_Tayang_${BRAND_TITLE}`),
     [6, 26, 22, 16, 14, 12, 12, 16, 12]
   );
 }
 
 export function exportMoviesToExcel(
   movies = [],
-  { filename = "Katalog_Film_Cinepolos.xlsx" } = {}
+  { filename = `Katalog_Film_${BRAND_TITLE}.xlsx` } = {}
 ) {
   if (!movies || movies.length === 0) return false;
   const rows = movies.map((m, idx) => ({
@@ -102,14 +105,14 @@ export function exportMoviesToExcel(
   return saveWorkbook(
     rows,
     "Katalog Film",
-    normalizeFilename(filename, "Katalog_Film_Cinepolos"),
+    normalizeFilename(filename, `Katalog_Film_${BRAND_TITLE}`),
     [6, 30, 22, 14, 14, 14, 16]
   );
 }
 
 export function exportCinemasToExcel(
   cinemas = [],
-  { filename = "Master_Bioskop_Studio_Cinepolos.xlsx" } = {}
+  { filename = `Master_Bioskop_Studio_${BRAND_TITLE}.xlsx` } = {}
 ) {
   if (!cinemas || cinemas.length === 0) return false;
   const rows = cinemas.map((c, idx) => ({
@@ -123,14 +126,14 @@ export function exportCinemasToExcel(
   return saveWorkbook(
     rows,
     "Bioskop & Studio",
-    normalizeFilename(filename, "Master_Bioskop_Studio_Cinepolos"),
+    normalizeFilename(filename, `Master_Bioskop_Studio_${BRAND_TITLE}`),
     [6, 26, 18, 36, 14]
   );
 }
 
 export function exportUsersToExcel(
   users = [],
-  { filename = "Data_Pengguna_Cinepolos.xlsx" } = {}
+  { filename = `Data_Pengguna_${BRAND_TITLE}.xlsx` } = {}
 ) {
   if (!users || users.length === 0) return false;
   const rows = users.map((u, idx) => ({
@@ -145,14 +148,14 @@ export function exportUsersToExcel(
   return saveWorkbook(
     rows,
     "Pengguna",
-    normalizeFilename(filename, "Data_Pengguna_Cinepolos"),
+    normalizeFilename(filename, `Data_Pengguna_${BRAND_TITLE}`),
     [6, 24, 28, 18, 16, 20]
   );
 }
 
 export function exportScanLogsToExcel(
   logs = [],
-  { filename = "Log_Validasi_Tiket_Cinepolos.xlsx" } = {}
+  { filename = `Log_Validasi_Tiket_${BRAND_TITLE}.xlsx` } = {}
 ) {
   if (!logs || logs.length === 0) return false;
   const rows = logs.map((l, idx) => ({
@@ -169,7 +172,7 @@ export function exportScanLogsToExcel(
   return saveWorkbook(
     rows,
     "Log Validasi",
-    normalizeFilename(filename, "Log_Validasi_Tiket_Cinepolos"),
+    normalizeFilename(filename, `Log_Validasi_Tiket_${BRAND_TITLE}`),
     [6, 16, 22, 26, 16, 16, 22, 22]
   );
 }

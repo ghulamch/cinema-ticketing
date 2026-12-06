@@ -437,7 +437,7 @@ function PaymentPageContent() {
                     {booking.booking_code}
                   </span>
                   <h2 className="text-sm font-extrabold text-slate-900 leading-snug">
-                    {booking.movie_title || "Film Cinépolos"}
+                    {booking.movie_title || `Film ${BRAND.brandName}`}
                   </h2>
                   <p className="text-[11px] font-semibold text-slate-600">
                     {booking.cinema_name || BRAND.brandName} • {booking.studio_name || "Studio 1"}

@@ -320,15 +320,15 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                     className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs uppercase"
-                    placeholder="POLOSWEEKEND"
+                    placeholder="MORAWEEKEND"
                   />
                   <button
                     type="button"
                     onClick={() => {
-                      const prefix = (form.title || "POLOS")
+                      const prefix = (form.title || "MORA")
                         .replace(/[^a-zA-Z0-9]/g, "")
                         .slice(0, 5)
-                        .toUpperCase() || "POLOS";
+                        .toUpperCase() || "MORA";
                       const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
                       setForm({ ...form, code: `${prefix}${rand}` });
                     }}

@@ -7,6 +7,7 @@ import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
 import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
+import { BRAND } from "@/lib/brand";
 
 const MAX_SEATS_PER_BOOKING = 8;
 
@@ -121,7 +122,7 @@ export async function POST(request) {
     const auth = await requireAuth(request);
     if (auth.error) return auth.error;
     const userId = auth.user.id;
-    const customerDisplayName = auth.user.name || "Penonton Cinépolos";
+    const customerDisplayName = auth.user.name || `Penonton ${BRAND.brandName}`;
 
     const body = await request.json();
     const {

@@ -85,17 +85,17 @@ export async function POST(request) {
     // Auto-create standard studios for the new branch
     const std1 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Studio 1 Polos', 'REGULAR', 64) RETURNING id`,
+       VALUES ($1, 'Studio 1 Regular', 'REGULAR', 64) RETURNING id`,
       [newCinema.id]
     );
     const std2 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Macro POLOS Studio', 'MACRO_POLOS', 64) RETURNING id`,
+       VALUES ($1, 'Macro Studio', 'MACRO_POLOS', 64) RETURNING id`,
       [newCinema.id]
     );
     const std3 = await query(
       `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Cinépolos VIPolos Studio', 'VIPOLOS', 32) RETURNING id`,
+       VALUES ($1, 'VIP Studio', 'VIPOLOS', 32) RETURNING id`,
       [newCinema.id]
     );
 

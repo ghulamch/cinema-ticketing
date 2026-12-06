@@ -3,13 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BRAND from "@/config/brand.json";
-
-const ACCENT = BRAND.accentColor || "#D97706";
-const AMBIENT_BG = {
-  backgroundColor: "#FFFFFF",
-  backgroundImage: `radial-gradient(circle at 100% 100%, ${ACCENT}14 0%, ${ACCENT}08 26%, transparent 52%)`,
-};
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
 
 export default function LupaPinPage() {
   const router = useRouter();
@@ -124,7 +118,7 @@ export default function LupaPinPage() {
       if (typeof window !== "undefined" && verifiedUser) {
         localStorage.setItem("cinepolos_user", JSON.stringify(verifiedUser));
       }
-      alert("PIN baru berhasil disimpan! Kamu sudah masuk ke akun Cinépolos.");
+      alert(`PIN baru berhasil disimpan! Kamu sudah masuk ke akun ${BRAND.brandName}.`);
       router.push("/");
     } catch {
       setErrorMsg("Terjadi kesalahan koneksi ke server.");
@@ -156,7 +150,11 @@ export default function LupaPinPage() {
         <div className="w-full max-w-[400px]">
           <div className="mb-4 flex items-center gap-2.5">
             <span className="text-lg font-extrabold tracking-tight text-slate-900">
-              c<span style={{ color: ACCENT }}>•</span>polos
+              {BRAND_SHORT_PARTS.prefix}
+              {BRAND_SHORT_PARTS.dot && (
+                <span style={{ color: ACCENT }}>•</span>
+              )}
+              {BRAND_SHORT_PARTS.suffix}
             </span>
             <h1 className="text-sm sm:text-[15px] font-bold text-slate-800">
               Lupa PIN Akun
@@ -178,7 +176,7 @@ export default function LupaPinPage() {
             {step === 1 ? (
               <form onSubmit={handleSendOtp} className="space-y-4">
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Masukkan nomor telepon atau email akun <strong className="text-slate-700">c.polos</strong> kamu. Kami akan mengirimkan kode OTP 6 digit ke email terdaftar untuk membuat PIN baru.
+                  Masukkan nomor telepon atau email akun <strong className="text-slate-700">{BRAND.brandShort}</strong> kamu. Kami akan mengirimkan kode OTP 6 digit ke email terdaftar untuk membuat PIN baru.
                 </p>
                 <div>
                   <label htmlFor="forgot-identifier" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
@@ -312,7 +310,7 @@ export default function LupaPinPage() {
       </main>
 
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 Cinépolos • c.polos Online Cinema Ticketing
+        © 2026 {BRAND.brandName} • {BRAND.brandShort} Online Cinema Ticketing
       </footer>
     </div>
   );
