@@ -4053,58 +4053,61 @@ export default function AdminDashboardPage() {
                   {/* Total Revenue */}
                   <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
-                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
-                        Omzet Lunas
+                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-500">
+                        Total Pemasukan
                       </span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981]" />
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        Lunas
+                      </span>
                     </div>
                     <div className="text-lg sm:text-2xl font-black text-slate-900 font-sans tabular-nums tracking-tight">
                       Rp {Number(transactionsMeta.totalRevenue).toLocaleString("id-ID")}
                     </div>
                     <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
-                      Rata-rata Rp {transactionsMeta.paidCount > 0 ? Math.round(transactionsMeta.totalRevenue / transactionsMeta.paidCount).toLocaleString("id-ID") : 0}
+                      Rata-rata Rp {transactionsMeta.paidCount > 0 ? Math.round(transactionsMeta.totalRevenue / transactionsMeta.paidCount).toLocaleString("id-ID") : 0} / transaksi lunas
                     </p>
                   </div>
 
                   {/* Total Bookings */}
                   <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
-                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
-                        Volume Pesanan
+                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-500">
+                        Jumlah Transaksi
                       </span>
-                      <span className="text-[10px] tabular-nums text-slate-400">Total</span>
+                      <span className="text-[10px] tabular-nums text-slate-400">Semua</span>
                     </div>
                     <div className="text-lg sm:text-2xl font-black text-slate-900 font-sans tabular-nums tracking-tight">
-                      {transactionsMeta.totalCount} <span className="text-xs font-normal text-slate-500">Order</span>
+                      {transactionsMeta.totalCount} <span className="text-xs font-normal text-slate-500">Transaksi</span>
                     </div>
                     <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
-                      {transactionsMeta.paidCount} Lunas • {transactionsMeta.pendingCount} Pending
+                      {transactionsMeta.paidCount} Lunas • {transactionsMeta.pendingCount} Menunggu Bayar
+                      {Number(transactionsMeta.cancelledCount || 0) > 0 ? ` • ${transactionsMeta.cancelledCount} Batal/Gagal` : ""}
                     </p>
                   </div>
 
                   {/* Total Tickets Sold */}
                   <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
-                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
-                        Tiket Terjual
+                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-500">
+                        Total Tiket
                       </span>
-                      <span className="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_6px_#F59E0B]" />
+                      <span className="w-2 h-2 rounded-full bg-[var(--brand-accent)]" />
                     </div>
                     <div className="text-lg sm:text-2xl font-black text-[var(--brand-accent)] font-sans tabular-nums tracking-tight">
-                      {transactionsMeta.totalTickets} <span className="text-xs font-normal text-slate-500">Lembar</span>
+                      {transactionsMeta.totalTickets} <span className="text-xs font-normal text-slate-500">Tiket</span>
                     </div>
                     <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
-                      {transactionsMeta.totalCount > 0 ? (transactionsMeta.totalTickets / transactionsMeta.totalCount).toFixed(1) : 0} tiket / order
+                      Rata-rata {transactionsMeta.totalCount > 0 ? (transactionsMeta.totalTickets / transactionsMeta.totalCount).toFixed(1) : 0} tiket / transaksi
                     </p>
                   </div>
 
-                  {/* Conversion Rate */}
+                  {/* Payment Success Rate */}
                   <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
-                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
-                        Konversi Bayar
+                      <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-500">
+                        Persentase Lunas
                       </span>
-                      <span className="text-[10px] tabular-nums text-emerald-700 font-bold">Settled</span>
+                      <span className="text-[10px] tabular-nums text-emerald-700 font-bold">Sukses</span>
                     </div>
                     <div className="text-lg sm:text-2xl font-black text-emerald-700 font-sans tabular-nums tracking-tight">
                       {transactionsMeta.totalCount > 0
@@ -4119,6 +4122,9 @@ export default function AdminDashboardPage() {
                         }}
                       />
                     </div>
+                    <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
+                      {transactionsMeta.paidCount} dari {transactionsMeta.totalCount} transaksi berhasil dibayar
+                    </p>
                   </div>
                 </div>
 
