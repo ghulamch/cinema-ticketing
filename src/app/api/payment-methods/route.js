@@ -6,7 +6,10 @@ export async function GET() {
   try {
     await ensurePaymentMethodsTable();
     const res = await query(
-      "SELECT id, name, category, description, is_active FROM payment_methods WHERE is_active = TRUE ORDER BY id ASC"
+      `SELECT id, code, name, category, description, COALESCE(fee, 0)::int AS fee, gateway, COALESCE(synced_from_gateway, FALSE) AS synced_from_gateway, is_active
+       FROM payment_methods
+       WHERE is_active = TRUE
+       ORDER BY id ASC`
     );
     return NextResponse.json({ success: true, paymentMethods: res.rows });
   } catch (error) {
@@ -17,4 +20,3 @@ export async function GET() {
     );
   }
 }
-

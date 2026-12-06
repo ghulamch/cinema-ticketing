@@ -80,7 +80,7 @@ export async function GET(request, context) {
          FROM booking_seats bs
          JOIN bookings b ON bs.booking_id = b.id
          WHERE bs.schedule_id = $1
-           AND b.status NOT IN ('CANCELLED', 'EXPIRED')`,
+           AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')`,
         [scheduleId]
       ),
       query(

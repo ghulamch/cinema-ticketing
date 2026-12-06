@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 
 const EMPTY_FORM = {
   id: null,
+  code: "",
   name: "",
   category: "E-Wallet",
   description: "",
+  fee: 0,
   is_active: true,
 };
 
@@ -17,12 +19,32 @@ export function AdminPaymentsTab({ showToast }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
+  // PayBridge Gateway Config & Sync State
+  const [gwBaseUrl, setGwBaseUrl] = useState("http://127.0.0.1:8000/api/v1");
+  const [gwApiKey, setGwApiKey] = useState("");
+  const [gwSecretKey, setGwSecretKey] = useState("");
+  const [gwInfo, setGwInfo] = useState({
+    activeGateway: "",
+    lastSyncedAt: null,
+    hasApiKey: false,
+    hasSecretKey: false,
+    apiKeyPreview: "",
+  });
+  const [liveSync, setLiveSync] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
   async function loadMethods() {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/payment-methods");
+      const res = await fetch("/api/admin/payment-methods", { cache: "no-store" });
       const data = await res.json();
-      if (data.success) setMethods(data.paymentMethods || []);
+      if (data.success) {
+        setMethods(data.paymentMethods || []);
+        if (data.gatewayConfig) {
+          setGwBaseUrl(data.gatewayConfig.baseUrl || "http://127.0.0.1:8000/api/v1");
+          setGwInfo(data.gatewayConfig);
+        }
+      }
     } catch {
       showToast?.("error", "Gagal Memuat", "Tidak dapat memuat metode pembayaran.");
     } finally {
@@ -33,6 +55,42 @@ export function AdminPaymentsTab({ showToast }) {
   useEffect(() => {
     loadMethods();
   }, []);
+
+  async function handleSyncFromPayBridge(e) {
+    if (e) e.preventDefault();
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/admin/payment-methods/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          baseUrl: gwBaseUrl,
+          apiKey: gwApiKey || undefined,
+          secretKey: gwSecretKey || undefined,
+          live: liveSync,
+          amount: 50000,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMethods(data.paymentMethods || []);
+        setGwApiKey("");
+        setGwSecretKey("");
+        showToast?.(
+          "success",
+          "Sinkronisasi PayBridge Berhasil",
+          `${data.syncedCount} metode pembayaran (${String(data.gateway || "gateway").toUpperCase()}) berhasil disinkronkan.`
+        );
+        loadMethods();
+      } else {
+        showToast?.("error", "Gagal Sinkronisasi", data.error || "Tidak dapat terhubung ke PayBridge.");
+      }
+    } catch {
+      showToast?.("error", "Error", "Gagal menghubungi server sinkronisasi PayBridge.");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function handleSave(e) {
     e.preventDefault();
@@ -87,22 +145,133 @@ export function AdminPaymentsTab({ showToast }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-zinc-900">Metode Pembayaran</h2>
+          <h2 className="text-xl font-extrabold text-zinc-900">Metode Pembayaran & Gateway</h2>
           <p className="text-xs text-zinc-500">
-            Atur daftar metode pembayaran yang muncul saat pelanggan checkout tiket.
+            Sinkronkan metode pembayaran aktif langsung dari PayBridge Payment Gateway atau kelola secara manual.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setForm(EMPTY_FORM);
-            setModalOpen(true);
-          }}
-          className="rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-zinc-800 transition self-start sm:self-auto"
-        >
-          + Tambah Metode
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSyncFromPayBridge}
+            className="rounded-xl bg-[#165A48] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#11493A] disabled:opacity-50 transition"
+          >
+            {syncing ? "Menyinkronkan..." : "↻ Sinkronisasi dari PayBridge"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setForm(EMPTY_FORM);
+              setModalOpen(true);
+            }}
+            className="rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-zinc-800 transition"
+          >
+            + Tambah Manual
+          </button>
+        </div>
       </div>
+
+      {/* PayBridge Configuration & Live Sync Card */}
+      <form
+        onSubmit={handleSyncFromPayBridge}
+        className="rounded-2xl bg-white border border-[#E2EBE6] p-5 space-y-4 shadow-2xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-zinc-900">Konfigurasi PayBridge Payment Gateway</h3>
+            <p className="text-[11px] text-zinc-500">
+              Endpoint: <code className="font-mono text-zinc-700">GET /payment-methods</code> &bull;{" "}
+              {gwInfo.activeGateway ? (
+                <span className="text-emerald-700 font-semibold">
+                  Gateway Aktif: {gwInfo.activeGateway.toUpperCase()}
+                </span>
+              ) : (
+                <span>Belum tersinkron</span>
+              )}
+              {gwInfo.lastSyncedAt && (
+                <span>
+                  {" "}
+                  &bull; Terakhir sinkron:{" "}
+                  {new Date(gwInfo.lastSyncedAt).toLocaleString("id-ID")}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-bold">
+            <span
+              className={`px-2.5 py-1 rounded-full ${
+                gwInfo.hasApiKey ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"
+              }`}
+            >
+              {gwInfo.hasApiKey ? `API Key: ${gwInfo.apiKeyPreview}` : "API Key Belum Diset"}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-full ${
+                gwInfo.hasSecretKey ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-zinc-100 text-zinc-600"
+              }`}
+            >
+              {gwInfo.hasSecretKey ? "Webhook Secret Aktif" : "Secret Key Opsional"}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Base URL API PayBridge</label>
+            <input
+              type="url"
+              value={gwBaseUrl}
+              onChange={(e) => setGwBaseUrl(e.target.value)}
+              placeholder="http://127.0.0.1:8000/api/v1"
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              X-API-KEY {gwInfo.hasApiKey ? "(kosongkan jika tetap)" : ""}
+            </label>
+            <input
+              type="password"
+              value={gwApiKey}
+              onChange={(e) => setGwApiKey(e.target.value)}
+              placeholder={gwInfo.hasApiKey ? "••••••••••••••••" : "PTR-API-KEY-123"}
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              Secret Key Webhook {gwInfo.hasSecretKey ? "(kosongkan jika tetap)" : ""}
+            </label>
+            <input
+              type="password"
+              value={gwSecretKey}
+              onChange={(e) => setGwSecretKey(e.target.value)}
+              placeholder={gwInfo.hasSecretKey ? "••••••••••••••••" : "Secret key client PayBridge"}
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label className="inline-flex items-center gap-2 text-xs text-zinc-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={liveSync}
+              onChange={(e) => setLiveSync(e.target.checked)}
+              className="rounded border-zinc-300 text-[#165A48]"
+            />
+            <span>Ambil Live dari Upstream Provider (<code>?live=1&amp;amount=50000</code>)</span>
+          </label>
+          <button
+            type="submit"
+            disabled={syncing}
+            className="rounded-xl bg-[#165A48] hover:bg-[#11493A] px-4 py-2 text-xs font-bold text-white disabled:opacity-50 transition"
+          >
+            {syncing ? "Menghubungi PayBridge..." : "Simpan & Sinkronkan Metode"}
+          </button>
+        </div>
+      </form>
 
       {loading ? (
         <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-xs text-zinc-500">
@@ -117,20 +286,37 @@ export function AdminPaymentsTab({ showToast }) {
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold text-zinc-700">
-                    {m.category}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold text-zinc-700">
+                      {m.category}
+                    </span>
+                    {m.code && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-700">
+                        {m.code}
+                      </span>
+                    )}
+                    {m.synced_from_gateway && (
+                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        {m.gateway ? m.gateway.toUpperCase() : "PayBridge"}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => toggleActive(m)}
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${
                       m.is_active ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"
                     }`}
                   >
                     {m.is_active ? "Aktif" : "Nonaktif"}
                   </button>
                 </div>
-                <h3 className="text-sm font-bold text-zinc-900">{m.name}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-zinc-900">{m.name}</h3>
+                  <span className="text-[11px] font-bold text-amber-700 shrink-0 tabular-nums">
+                    {Number(m.fee || 0) > 0 ? `+Rp${Number(m.fee).toLocaleString("id-ID")}` : "Gratis Fee"}
+                  </span>
+                </div>
                 {m.description && <p className="text-xs text-zinc-500">{m.description}</p>}
               </div>
 
@@ -140,9 +326,11 @@ export function AdminPaymentsTab({ showToast }) {
                   onClick={() => {
                     setForm({
                       id: m.id,
+                      code: m.code || "",
                       name: m.name,
                       category: m.category || "E-Wallet",
                       description: m.description || "",
+                      fee: Number(m.fee || 0),
                       is_active: m.is_active !== false,
                     });
                     setModalOpen(true);
@@ -184,30 +372,56 @@ export function AdminPaymentsTab({ showToast }) {
             </div>
 
             <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Nama Metode *</label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
-                  placeholder="Contoh: Dana / ShopeePay / BRI VA"
-                />
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Kode Channel</label>
+                  <input
+                    type="text"
+                    value={form.code}
+                    onChange={(e) => setForm({ ...form, code: e.target.value })}
+                    className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-mono"
+                    placeholder="SP / BC / QRIS"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Nama Metode *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                    placeholder="Contoh: QRIS (ShopeePay) / BCA VA"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Kategori</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white"
-                >
-                  <option value="QRIS">QRIS</option>
-                  <option value="E-Wallet">E-Wallet</option>
-                  <option value="Virtual Account">Virtual Account</option>
-                  <option value="Kartu Kredit/Debit">Kartu Kredit/Debit</option>
-                </select>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Kategori</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white"
+                  >
+                    <option value="QRIS">QRIS</option>
+                    <option value="E-Wallet">E-Wallet</option>
+                    <option value="Virtual Account">Virtual Account</option>
+                    <option value="Retail">Retail</option>
+                    <option value="Kartu Kredit/Debit">Kartu Kredit/Debit</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 mb-1">Biaya Channel (Rp)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={form.fee}
+                    onChange={(e) => setForm({ ...form, fee: Number(e.target.value || 0) })}
+                    className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs tabular-nums"
+                  />
+                </div>
               </div>
 
               <div>
@@ -244,4 +458,3 @@ export function AdminPaymentsTab({ showToast }) {
     </div>
   );
 }
-

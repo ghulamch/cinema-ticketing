@@ -31,51 +31,92 @@ function TicketDetailContent() {
   const [serviceFeePerTicket, setServiceFeePerTicket] = useState(0);
   const [loading, setLoading] = useState(true);
   const [qrDataUrl, setQrDataUrl] = useState("");
+  const [payQrDataUrl, setPayQrDataUrl] = useState("");
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
-    if (!raw) {
-      router.replace(localePath("/login"));
-      return;
-    }
+  const loadBooking = async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     try {
+      const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
+      if (!raw) {
+        router.replace(localePath("/login"));
+        return;
+      }
       const parsed = JSON.parse(raw);
       const q = new URLSearchParams();
       if (parsed.id) q.set("userId", String(parsed.id));
       if (parsed.phoneNumber) q.set("phoneNumber", String(parsed.phoneNumber));
 
-      fetch(`/api/bookings?${q.toString()}`, { cache: "no-store" })
-        .then((r) => r.json())
-        .then(async (res) => {
-          if (res?.success) {
-            if (typeof res.serviceFeePerTicket === "number") {
-              setServiceFeePerTicket(res.serviceFeePerTicket);
-            }
-            const found = (res.bookings || []).find(
-              (b) => String(b.booking_code).toUpperCase() === code.toUpperCase()
-            );
-            setBooking(found || null);
-            if (found && !isShowExpired(found)) {
-              try {
-                const url = await QRCode.toDataURL(found.booking_code, {
-                  width: 260,
-                  margin: 1,
-                  color: { dark: "#0F172A", light: "#FFFFFF" },
-                });
-                setQrDataUrl(url);
-              } catch {}
-            }
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoading(false));
+      const res = await fetch(`/api/bookings?${q.toString()}`, { cache: "no-store" }).then((r) => r.json());
+      if (res?.success) {
+        if (typeof res.serviceFeePerTicket === "number") {
+          setServiceFeePerTicket(res.serviceFeePerTicket);
+        }
+        const found = (res.bookings || []).find(
+          (b) => String(b.booking_code).toUpperCase() === code.toUpperCase()
+        );
+        setBooking(found || null);
+        if (found && (found.status === "PAID" || found.status === "CONFIRMED") && !isShowExpired(found)) {
+          try {
+            const url = await QRCode.toDataURL(found.booking_code, {
+              width: 260,
+              margin: 1,
+              color: { dark: "#0F172A", light: "#FFFFFF" },
+            });
+            setQrDataUrl(url);
+          } catch {}
+        } else if (found?.qr_string && !found?.qr_data_uri) {
+          try {
+            const payUrl = await QRCode.toDataURL(found.qr_string, {
+              width: 260,
+              margin: 1,
+              color: { dark: "#0F172A", light: "#FFFFFF" },
+            });
+            setPayQrDataUrl(payUrl);
+          } catch {}
+        }
+      }
     } catch {
-      router.replace("/login");
+      router.replace(localePath("/login"));
+    } finally {
+      if (showSpinner) setLoading(false);
     }
-  }, [code, router]);
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    loadBooking(true);
+  }, [code]);
+
+  const handleCheckPaymentStatus = async (silent = false) => {
+    if (!booking?.booking_code || checkingStatus) return;
+    if (!silent) setCheckingStatus(true);
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(booking.booking_code)}/status`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (data.success && data.status && data.status !== booking.status) {
+        await loadBooking(false);
+      }
+    } catch {
+      // ignore transient poll error
+    } finally {
+      if (!silent) setCheckingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!booking || booking.status !== "PENDING") return;
+    const timer = setInterval(() => {
+      handleCheckPaymentStatus(true);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [booking?.booking_code, booking?.status]);
 
   const expired = booking ? isShowExpired(booking) : false;
+  const isPendingPayment = booking?.status === "PENDING";
+  const isFailedOrExpired = ["FAILED", "EXPIRED", "CANCELLED"].includes(String(booking?.status || "").toUpperCase());
   const seatsArr = booking?.seats_list
     ? String(booking.seats_list)
         .split(",")
@@ -89,7 +130,8 @@ function TicketDetailContent() {
   const subtotal = dbTicketSubtotal > 0 ? dbTicketSubtotal : unitPrice * seatCount;
   const totalPaid = Number(booking?.total_amount ?? subtotal);
   const serviceFeeTotal = seatCount * serviceFeePerTicket;
-  const discountAmount = Math.max(0, subtotal + serviceFeeTotal - totalPaid);
+  const channelFeeTotal = Number(booking?.channel_fee || 0);
+  const discountAmount = Math.max(0, subtotal + serviceFeeTotal + channelFeeTotal - totalPaid);
   const uniqueSeatPrices = new Set(seatsDetail.map((s) => Number(s.price || 0)).filter((p) => p > 0));
   const uniformSeatPrice = uniqueSeatPrices.size === 1 ? [...uniqueSeatPrices][0] : uniqueSeatPrices.size === 0 ? unitPrice : null;
 
@@ -154,12 +196,20 @@ function TicketDetailContent() {
                 <div className="min-w-0 space-y-2">
                   <span
                     className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                      expired
+                      isFailedOrExpired
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : isPendingPayment
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : expired
                         ? "bg-slate-100 text-slate-600 border-slate-200"
                         : "bg-emerald-50 text-emerald-700 border-emerald-200"
                     }`}
                   >
-                    {expired
+                    {isFailedOrExpired
+                      ? isId ? `Pembayaran ${booking.status}` : `Payment ${booking.status}`
+                      : isPendingPayment
+                      ? isId ? "Menunggu Pembayaran" : "Awaiting Payment"
+                      : expired
                       ? isId ? "Sudah Tayang • Tidak Dapat Diredeem" : "Ended • Cannot Redeem"
                       : isId ? "Tiket Aktif • Siap Dipindai" : "Active • Ready to Scan"}
                   </span>
@@ -245,6 +295,16 @@ function TicketDetailContent() {
                       {formatRupiah(serviceFeeTotal)}
                     </span>
                   </div>
+                  {channelFeeTotal > 0 && (
+                    <div className="flex justify-between">
+                      <span>
+                        {isId ? "Biaya Pembayaran" : "Payment Fee"} ({booking.payment_method || "Gateway"})
+                      </span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        {formatRupiah(channelFeeTotal)}
+                      </span>
+                    </div>
+                  )}
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-[#0E8A78]">
                       <span>{isId ? "Potongan Promo" : "Promo Discount"}</span>
@@ -253,7 +313,9 @@ function TicketDetailContent() {
                   )}
                   <div className="pt-2.5 border-t border-dashed border-slate-200 flex justify-between items-center text-sm">
                     <span className="font-bold text-slate-900">
-                      {isId ? "Total Dibayar" : "Total Paid"}
+                      {isPendingPayment
+                        ? isId ? "Total Tagihan" : "Total Due"
+                        : isId ? "Total Dibayar" : "Total Paid"}
                     </span>
                     <span className="font-extrabold text-slate-900 tabular-nums">
                       {formatRupiah(totalPaid)}
@@ -263,9 +325,79 @@ function TicketDetailContent() {
               </div>
             </div>
 
-            {/* Right Column: QR Code Redeem Stub (ONLY if not expired) */}
+            {/* Right Column: Payment Gateway Checkout OR E-Ticket QR Stub */}
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 text-center space-y-4 shadow-xs">
-              {expired ? (
+              {isFailedOrExpired ? (
+                <div className="py-6 space-y-3">
+                  <div className="mx-auto w-12 h-12 rounded-full bg-rose-100 flex items-center justify-center text-rose-600 font-bold text-lg">
+                    ✕
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {isId ? "Pembayaran Tidak Berhasil" : "Payment Unsuccessful"}
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {isId
+                      ? `Status transaksi ini adalah ${booking.status}. Silakan buat pesanan baru.`
+                      : `This transaction is ${booking.status}. Please place a new booking.`}
+                  </p>
+                </div>
+              ) : isPendingPayment ? (
+                <>
+                  <div className="space-y-1">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      {booking.payment_method || "PayBridge"}
+                    </span>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {isId ? "Selesaikan Pembayaran" : "Complete Payment"}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {isId
+                        ? "Pindai QR atau buka halaman PayBridge untuk menyelesaikan transaksi."
+                        : "Scan the QR code or open PayBridge checkout to pay."}
+                    </p>
+                  </div>
+
+                  {(booking.qr_data_uri || booking.qr_code_url || payQrDataUrl) && (
+                    <div className="mx-auto w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-center">
+                      <img
+                        src={booking.qr_data_uri || booking.qr_code_url || payQrDataUrl}
+                        alt={`PayBridge QR ${booking.gateway_reference || booking.booking_code}`}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
+
+                  {booking.gateway_reference && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-3">
+                      <span className="block text-[10px] text-slate-400 uppercase">PayBridge Reference</span>
+                      <strong className="font-mono text-xs text-slate-900">{booking.gateway_reference}</strong>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 pt-1">
+                    {booking.checkout_url && (
+                      <a
+                        href={booking.checkout_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white transition"
+                      >
+                        {isId ? "Bayar via PayBridge ↗" : "Pay on PayBridge ↗"}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      disabled={checkingStatus}
+                      onClick={() => handleCheckPaymentStatus(false)}
+                      className="w-full rounded-full border border-slate-300 bg-white hover:bg-slate-50 py-2 text-xs font-bold text-slate-800 disabled:opacity-50 transition"
+                    >
+                      {checkingStatus
+                        ? isId ? "Memeriksa Status..." : "Checking Status..."
+                        : isId ? "↻ Cek Status Pembayaran" : "↻ Refresh Payment Status"}
+                    </button>
+                  </div>
+                </>
+              ) : expired ? (
                 <div className="py-6 space-y-3">
                   <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                     <i className="fi fi-rr-clock text-xl leading-none" aria-hidden="true" />

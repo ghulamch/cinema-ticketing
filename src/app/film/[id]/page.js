@@ -581,7 +581,11 @@ function MovieDetailContent() {
   }, [appliedPromo, selectedSeats, totalSeatPrice, activeSeatSchedule]);
 
   const serviceFeeTotal = selectedSeats.length * serviceFeePerTicket;
-  const finalPayableTotal = Math.max(0, totalSeatPrice - promoDiscount + serviceFeeTotal);
+  const selectedPaymentFee = Number(selectedPayment?.fee || 0);
+  const finalPayableTotal = Math.max(
+    0,
+    totalSeatPrice - promoDiscount + serviceFeeTotal + selectedPaymentFee
+  );
 
   const handleConfirmBooking = async () => {
     if (!activeSeatSchedule || isBookingSubmitting) return;
@@ -603,6 +607,8 @@ function MovieDetailContent() {
           sessionId: sessionIdRef.current,
           seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
           totalPrice: finalPayableTotal,
+          paymentMethodId: selectedPayment?.id || null,
+          paymentMethodCode: selectedPayment?.code || null,
           paymentMethod: selectedPayment?.name || "QRIS",
           promoId: appliedPromo?.id || null,
           promoTitle: appliedPromo?.title || null,
@@ -612,6 +618,8 @@ function MovieDetailContent() {
       if (!res.ok || !data.success) {
         setSeatLockError(data.error || (isId ? "Gagal memproses pemesanan." : "Failed to process booking."));
         fetchSeatStatus(activeSeatSchedule.id);
+      } else if (data.booking?.status === "PENDING" && data.booking?.booking_code) {
+        router.push(localePath(`/pesanan/${encodeURIComponent(data.booking.booking_code)}`));
       } else {
         router.push(localePath("/pesanan"));
       }
@@ -997,6 +1005,9 @@ function MovieDetailContent() {
                             }`}
                           >
                             {pm.name}
+                            {Number(pm.fee || 0) > 0
+                              ? ` (+Rp${Number(pm.fee).toLocaleString("id-ID")})`
+                              : ""}
                           </button>
                         );
                       })}
@@ -1005,6 +1016,13 @@ function MovieDetailContent() {
                     <p className="text-[11px] text-slate-500">QRIS (Default)</p>
                   )}
                 </div>
+
+                {selectedPaymentFee > 0 && (
+                  <div className="flex justify-between text-xs text-slate-600">
+                    <span>{isId ? "Biaya Pembayaran" : "Payment Fee"}</span>
+                    <span>{formatRupiah(selectedPaymentFee)}</span>
+                  </div>
+                )}
 
                 <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-100">
                   <span>{isId ? "Total Bayar" : "Total Payment"}</span>

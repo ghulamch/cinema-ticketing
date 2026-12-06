@@ -245,9 +245,41 @@ export default function AdminPosTab({
     });
   }, [appliedPromo, selectedSeats, subtotal, getSeatUnitPrice]);
 
-  const totalPayable = Math.max(0, subtotal - promoDiscount + serviceFeeTotal);
+  const selectedPmObj =
+    selectedPayment === "Tunai"
+      ? null
+      : paymentMethods.find((m) => m.name === selectedPayment) || null;
+  const channelFee = selectedPayment === "Tunai" ? 0 : Number(selectedPmObj?.fee || 0);
+  const totalPayable = Math.max(0, subtotal - promoDiscount + serviceFeeTotal + channelFee);
   const cashNum = Number(String(cashReceived).replace(/\D/g, "")) || 0;
   const changeAmount = selectedPayment === "Tunai" ? Math.max(0, cashNum - totalPayable) : 0;
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+
+  const handleRefreshReceiptStatus = async () => {
+    if (!receipt?.bookingCode || isCheckingStatus) return;
+    setIsCheckingStatus(true);
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(receipt.bookingCode)}/status`);
+      const data = await res.json();
+      if (res.ok && data.success && data.booking) {
+        setReceipt((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: data.booking.status || prev.status,
+              }
+            : prev
+        );
+        if (activeScheduleId) {
+          loadScheduleSeats(activeScheduleId);
+        }
+      }
+    } catch (err) {
+      console.error("Failed checking POS status:", err);
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  };
 
   const handleCheckout = async () => {
     if (!activeSchedule || selectedSeats.length === 0 || isSubmitting) return;
@@ -267,6 +299,8 @@ export default function AdminPosTab({
           scheduleId: activeSchedule.id,
           seatIds: selectedSeats.map((s) => Number(s.id)),
           seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
+          paymentMethodId: selectedPmObj?.id || null,
+          paymentMethodCode: selectedPmObj?.code || null,
           paymentMethod: selectedPayment,
           promoId: appliedPromo?.id || null,
           promoTitle: appliedPromo?.title || null,
@@ -279,6 +313,11 @@ export default function AdminPosTab({
       } else {
         setReceipt({
           bookingCode: data.booking?.booking_code,
+          status: data.booking?.status || "PAID",
+          checkoutUrl: data.booking?.checkout_url || null,
+          qrDataUri: data.booking?.qr_data_uri || null,
+          qrCodeUrl: data.booking?.qr_code_url || null,
+          reference: data.booking?.gateway_reference || null,
           movieTitle: activeSchedule.movie_title,
           cinemaName: activeSchedule.cinema_name,
           studioName: activeSchedule.studio_name,
@@ -400,13 +439,33 @@ export default function AdminPosTab({
         )}
       </div>
 
-      {/* Receipt Banner if completed */}
+      {/* Receipt Banner if completed or pending PayBridge */}
       {receipt && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-5 space-y-3">
+        <div
+          className={`rounded-2xl border p-5 space-y-3 ${
+            receipt.status === "PENDING"
+              ? "bg-amber-50 border-amber-300"
+              : receipt.status === "FAILED" || receipt.status === "EXPIRED" || receipt.status === "CANCELLED"
+              ? "bg-rose-50 border-rose-300"
+              : "bg-emerald-50 border-emerald-300"
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase">
-                Transaksi Berhasil
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold uppercase ${
+                  receipt.status === "PENDING"
+                    ? "bg-amber-600"
+                    : receipt.status === "FAILED" || receipt.status === "EXPIRED" || receipt.status === "CANCELLED"
+                    ? "bg-rose-600"
+                    : "bg-emerald-600"
+                }`}
+              >
+                {receipt.status === "PENDING"
+                  ? "Menunggu Pembayaran PayBridge"
+                  : receipt.status === "FAILED" || receipt.status === "EXPIRED" || receipt.status === "CANCELLED"
+                  ? `Pembayaran ${receipt.status}`
+                  : "Transaksi Berhasil"}
               </span>
               <h3 className="text-base font-extrabold text-slate-900 mt-1">
                 Kode Booking: {receipt.bookingCode}
@@ -417,20 +476,47 @@ export default function AdminPosTab({
               <p className="text-xs font-semibold text-slate-800 mt-0.5">
                 Kursi: {receipt.seats.join(", ")} ({receipt.seats.length} tiket) • Metode: {receipt.paymentMethod} • Total: {formatRupiah(receipt.totalAmount)}
               </p>
+              {receipt.reference && (
+                <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                  Ref PayBridge: {receipt.reference}
+                </p>
+              )}
               {receipt.cashReceived !== null && (
                 <p className="text-xs text-emerald-800 font-semibold">
                   Tunai Diterima: {formatRupiah(receipt.cashReceived)} • Kembalian: {formatRupiah(receipt.changeAmount)}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition"
-              >
-                Cetak Struk
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {receipt.status === "PENDING" && receipt.checkoutUrl && (
+                <a
+                  href={receipt.checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition"
+                >
+                  Bayar / QR PayBridge ↗
+                </a>
+              )}
+              {receipt.status === "PENDING" && (
+                <button
+                  type="button"
+                  onClick={handleRefreshReceiptStatus}
+                  disabled={isCheckingStatus}
+                  className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition disabled:opacity-50"
+                >
+                  {isCheckingStatus ? "Mengecek..." : "Cek Status"}
+                </button>
+              )}
+              {receipt.status === "PAID" && (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition"
+                >
+                  Cetak Struk
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setReceipt(null)}
@@ -440,6 +526,20 @@ export default function AdminPosTab({
               </button>
             </div>
           </div>
+          {receipt.status === "PENDING" && (receipt.qrDataUri || receipt.qrCodeUrl) && (
+            <div className="pt-3 border-t border-amber-200 flex items-center gap-4">
+              <div className="p-2 rounded-xl bg-white border border-amber-200 shrink-0">
+                <img
+                  src={receipt.qrDataUri || receipt.qrCodeUrl}
+                  alt="QR Pembayaran PayBridge"
+                  className="w-24 h-24 object-contain"
+                />
+              </div>
+              <p className="text-xs text-amber-900">
+                Minta pelanggan memindai kode QR di samping atau buka link PayBridge, lalu klik <strong>Cek Status</strong> untuk memperbarui status tiket.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -598,6 +698,12 @@ export default function AdminPosTab({
                   <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(serviceFeeTotal)}</span>
                 </div>
               )}
+              {channelFee > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Biaya Metode</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(channelFee)}</span>
+                </div>
+              )}
               {promoDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Diskon Promo</span>
@@ -633,17 +739,20 @@ export default function AdminPosTab({
             <div className="pt-2 border-t border-slate-100 space-y-1.5">
               <label className="block text-[11px] font-bold text-slate-700">Metode Pembayaran</label>
               <div className="grid grid-cols-2 gap-1.5">
-                {["Tunai", ...paymentMethods.map((m) => m.name)].map((pmName) => (
+                {[{ name: "Tunai", fee: 0 }, ...paymentMethods].map((pm) => (
                   <button
-                    key={pmName}
+                    key={pm.id || pm.name}
                     type="button"
-                    onClick={() => setSelectedPayment(pmName)}
-                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${selectedPayment === pmName
+                    onClick={() => setSelectedPayment(pm.name)}
+                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${selectedPayment === pm.name
                       ? "border-[#165A48] bg-emerald-50 text-[#165A48]"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                   >
-                    {pmName}
+                    {pm.name}
+                    {Number(pm.fee || 0) > 0
+                      ? ` (+Rp${Number(pm.fee).toLocaleString("id-ID")})`
+                      : ""}
                   </button>
                 ))}
               </div>

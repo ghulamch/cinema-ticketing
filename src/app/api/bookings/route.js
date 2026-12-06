@@ -4,6 +4,8 @@ import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { computeEffectiveTicketPrice, computeSeatTierPrice, getPricingSettings } from "@/lib/pricing-db";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
+import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
+import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
 
 const MAX_SEATS_PER_BOOKING = 8;
@@ -13,6 +15,8 @@ export async function GET(request) {
     const auth = await requireAuth(request);
     if (auth.error) return auth.error;
 
+    await ensurePaymentMethodsTable();
+
     const [res, pricingSettings] = await Promise.all([
       query(
         `SELECT
@@ -20,6 +24,7 @@ export async function GET(request) {
            b.booking_code,
            b.total_amount,
            b.status,
+           b.expires_at,
            b.created_at,
            m.title AS movie_title,
            m.poster_src,
@@ -32,6 +37,15 @@ export async function GET(request) {
            COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
            COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
            COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+           p.payment_method,
+           p.payment_status,
+           p.gateway_reference,
+           p.merchant_order_id,
+           p.checkout_url,
+           p.qr_string,
+           p.qr_code_url,
+           p.qr_data_uri,
+           COALESCE(p.channel_fee, 0)::int AS channel_fee,
            COUNT(bs.id)::int AS seat_count,
            COALESCE(SUM(bs.final_price), 0)::int AS ticket_subtotal,
            COALESCE(
@@ -51,10 +65,11 @@ export async function GET(request) {
          LEFT JOIN movies m ON s.movie_id = m.id
          LEFT JOIN studios st ON s.studio_id = st.id
          LEFT JOIN cinemas c ON st.cinema_id = c.id
+         LEFT JOIN payments p ON p.booking_id = b.id
          LEFT JOIN booking_seats bs ON bs.booking_id = b.id
          LEFT JOIN seats se ON bs.seat_id = se.id
          WHERE b.user_id = $1
-         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge
+         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]
@@ -113,6 +128,8 @@ export async function POST(request) {
       sessionId,
       seats = [],
       paymentMethod,
+      paymentMethodId,
+      paymentMethodCode,
       promoId,
       promoTitle,
     } = body;
@@ -144,6 +161,7 @@ export async function POST(request) {
     } catch {
       // Continue
     }
+    await ensurePaymentMethodsTable();
 
     client = await pool.connect();
     await client.query("BEGIN");
@@ -271,7 +289,7 @@ export async function POST(request) {
        JOIN bookings b ON bs.booking_id = b.id
        WHERE bs.schedule_id = $1
          AND bs.seat_id = ANY($2::int[])
-         AND b.status NOT IN ('CANCELLED', 'EXPIRED')`,
+         AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')`,
       [scheduleId, resolvedSeatIds]
     );
     if (bookedCheck.rows.length > 0) {
@@ -325,18 +343,36 @@ export async function POST(request) {
 
     // Validate payment method against active payment_methods (staff POS may also use Tunai/Cash)
     let verifiedPaymentMethod = "QRIS";
-    if (paymentMethod && String(paymentMethod).trim()) {
-      const trimmedPm = String(paymentMethod).trim();
-      if (isStaffUser && ["tunai", "cash"].includes(trimmedPm.toLowerCase())) {
-        verifiedPaymentMethod = "Tunai";
-      } else {
-        const pmRes = await client.query(
-          "SELECT name FROM payment_methods WHERE LOWER(name) = LOWER($1) AND is_active = true LIMIT 1",
-          [trimmedPm]
-        );
-        if (pmRes.rows.length > 0) {
-          verifiedPaymentMethod = pmRes.rows[0].name;
-        }
+    let paymentChannelCode = "QRIS";
+    let channelFee = 0;
+    const isCashPayment =
+      isStaffUser && paymentMethod && ["tunai", "cash"].includes(String(paymentMethod).trim().toLowerCase());
+
+    if (isCashPayment) {
+      verifiedPaymentMethod = "Tunai";
+      paymentChannelCode = "CASH";
+    } else if (paymentMethodId || paymentMethodCode || (paymentMethod && String(paymentMethod).trim())) {
+      const cleanPmId = Number(paymentMethodId);
+      const pmLookup = Number.isInteger(cleanPmId) && cleanPmId > 0
+        ? await client.query(
+            "SELECT id, code, name, COALESCE(fee, 0)::int AS fee FROM payment_methods WHERE id = $1 AND is_active = true LIMIT 1",
+            [cleanPmId]
+          )
+        : await client.query(
+            `SELECT id, code, name, COALESCE(fee, 0)::int AS fee
+             FROM payment_methods
+             WHERE is_active = true
+               AND (LOWER(COALESCE(code, '')) = LOWER($1) OR LOWER(name) = LOWER($2))
+             LIMIT 1`,
+            [String(paymentMethodCode || paymentMethod || "").trim(), String(paymentMethod || "").trim()]
+          );
+
+      if (pmLookup.rows.length > 0) {
+        verifiedPaymentMethod = pmLookup.rows[0].name;
+        paymentChannelCode = pmLookup.rows[0].code || pmLookup.rows[0].name;
+        channelFee = Math.max(0, Number(pmLookup.rows[0].fee || 0));
+      } else if (paymentMethod && String(paymentMethod).trim()) {
+        paymentChannelCode = String(paymentMethodCode || paymentMethod).trim();
       }
     }
 
@@ -398,17 +434,55 @@ export async function POST(request) {
     }
 
     const serviceFeeTotal = seatPrices.length * (Number(pricingSettings.serviceFeePerTicket) || 0);
-    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal);
+    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal + channelFee);
 
-    // 5. Generate cryptographically random booking code & insert booking
+    // 5. Generate cryptographically random booking code & optionally initiate PayBridge transaction
     const randomCode = "CP-" + randomInt(100000, 1000000);
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    let initialBookingStatus = "PAID";
+    let gatewayData = null;
+
+    const gwConfig = await getPaybridgeConfig();
+    if (!isCashPayment && gwConfig.isConfigured) {
+      let callbackUrl = process.env.PAYBRIDGE_CALLBACK_URL || "";
+      if (!callbackUrl) {
+        const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+        if (origin && /^https?:\/\//i.test(origin)) {
+          callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
+        }
+      }
+      const seatSummary = seatPrices.map((s) => `${s.row_label}${s.seat_number}`).join(", ");
+      const gwRes = await createPaybridgeTransaction({
+        orderId: randomCode,
+        amount: Math.max(1000, serverTotalAmount),
+        paymentMethod: paymentChannelCode,
+        callbackUrl,
+        customerName: customerDisplayName,
+        customerEmail: auth.user.email || undefined,
+        description: `Tiket ${movieTitle} (${seatSummary})`,
+        config: gwConfig,
+      });
+
+      gatewayData = gwRes?.data || null;
+      if (!gatewayData?.reference) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { success: false, error: "Gagal membuat transaksi di Payment Gateway PayBridge." },
+          { status: 502 }
+        );
+      }
+      initialBookingStatus = String(gatewayData.status || "PENDING").toUpperCase();
+      if (gatewayData.expired_at) {
+        const parsedExp = new Date(gatewayData.expired_at);
+        if (!Number.isNaN(parsedExp.getTime())) expiresAt = parsedExp;
+      }
+    }
 
     const bookingRes = await client.query(
       `INSERT INTO bookings (booking_code, user_id, schedule_id, total_amount, status, expires_at)
-       VALUES ($1, $2, $3, $4, 'PAID', $5)
-       RETURNING id, booking_code, user_id, schedule_id, total_amount, status, created_at`,
-      [randomCode, userId, scheduleId, serverTotalAmount, expiresAt]
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, booking_code, user_id, schedule_id, total_amount, status, expires_at, created_at`,
+      [randomCode, userId, scheduleId, serverTotalAmount, initialBookingStatus, expiresAt]
     );
 
     const bookingId = bookingRes.rows[0].id;
@@ -433,11 +507,31 @@ export async function POST(request) {
       ]);
     }
 
-    // 7. Insert into payments using verified method & server-computed amount
+    // 7. Insert into payments using verified method, gateway data & server-computed amount
     await client.query(
-      `INSERT INTO payments (booking_id, payer_name, payment_method, amount_paid, payment_status, paid_at)
-       VALUES ($1, $2, $3, $4, 'PAID', CURRENT_TIMESTAMP)`,
-      [bookingId, customerDisplayName, verifiedPaymentMethod, serverTotalAmount]
+      `INSERT INTO payments (
+         booking_id, payer_name, payment_method, amount_paid, payment_status, paid_at,
+         gateway_reference, merchant_order_id, checkout_url, qr_string, qr_code_url, qr_data_uri, expired_at, channel_fee
+       )
+       VALUES (
+         $1, $2, $3, $4, $5, CASE WHEN $5 = 'PAID' THEN CURRENT_TIMESTAMP ELSE NULL END,
+         $6, $7, $8, $9, $10, $11, $12, $13
+       )`,
+      [
+        bookingId,
+        customerDisplayName,
+        verifiedPaymentMethod,
+        serverTotalAmount,
+        initialBookingStatus,
+        gatewayData?.reference || null,
+        gatewayData?.merchant_order_id || null,
+        gatewayData?.checkout_url || null,
+        gatewayData?.qr_string || null,
+        gatewayData?.qr_code_url || null,
+        gatewayData?.qr_data_uri || null,
+        expiresAt,
+        channelFee,
+      ]
     );
 
     // 8. Insert into audit_logs
@@ -450,6 +544,8 @@ export async function POST(request) {
           booking_code: randomCode,
           seats: seatPrices.map((s) => `${s.row_label}${s.seat_number}`),
           total: serverTotalAmount,
+          status: initialBookingStatus,
+          gateway_reference: gatewayData?.reference || null,
           customerName: customerDisplayName,
         }),
         customerDisplayName,
@@ -460,8 +556,23 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      message: "Tiket dan transaksi pembayaran berhasil disimpan di database!",
+      message:
+        initialBookingStatus === "PAID"
+          ? "Tiket dan transaksi pembayaran berhasil disimpan di database!"
+          : "Pesanan dibuat! Silakan selesaikan pembayaran melalui PayBridge.",
       booking: bookingRes.rows[0],
+      payment: gatewayData
+        ? {
+            reference: gatewayData.reference,
+            merchant_order_id: gatewayData.merchant_order_id,
+            checkout_url: gatewayData.checkout_url,
+            qr_string: gatewayData.qr_string,
+            qr_code_url: gatewayData.qr_code_url,
+            qr_data_uri: gatewayData.qr_data_uri,
+            expired_at: expiresAt.toISOString(),
+            status: initialBookingStatus,
+          }
+        : null,
     });
   } catch (error) {
     if (client) {

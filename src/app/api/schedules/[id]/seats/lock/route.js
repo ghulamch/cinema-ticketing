@@ -94,7 +94,7 @@ export async function POST(request, context) {
        JOIN bookings b ON bs.booking_id = b.id
        WHERE bs.schedule_id = $1
          AND bs.seat_id = ANY($2::int[])
-         AND b.status NOT IN ('CANCELLED', 'EXPIRED')`,
+         AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')`,
       [scheduleId, numericSeatIds]
     );
 

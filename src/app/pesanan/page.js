@@ -85,7 +85,9 @@ export default function MyOrdersPage() {
   }, [router, localePath]);
 
   const activeBookings = useMemo(() => {
-    return bookings.filter((b) => (b.status === "PAID" || b.status === "CONFIRMED") && !isShowExpired(b));
+    return bookings.filter(
+      (b) => (b.status === "PAID" || b.status === "CONFIRMED" || b.status === "PENDING") && !isShowExpired(b)
+    );
   }, [bookings]);
 
   const historyBookings = useMemo(() => {
@@ -213,6 +215,8 @@ export default function MyOrdersPage() {
           <div className="space-y-3.5">
             {listToRender.map((b) => {
               const expired = isShowExpired(b);
+              const isPending = b.status === "PENDING";
+              const isFailed = ["FAILED", "EXPIRED", "CANCELLED"].includes(String(b.status || "").toUpperCase());
               const detailHref = localePath(`/pesanan/${encodeURIComponent(b.booking_code)}`);
               return (
                 <Link
@@ -236,12 +240,20 @@ export default function MyOrdersPage() {
                         </h3>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                            expired
+                            isFailed
+                              ? "bg-rose-50 text-rose-700 border-rose-200"
+                              : isPending
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : expired
                               ? "bg-slate-100 text-slate-600 border-slate-200"
                               : "bg-emerald-50 text-emerald-700 border-emerald-200"
                           }`}
                         >
-                          {expired
+                          {isFailed
+                            ? b.status
+                            : isPending
+                            ? isId ? "Menunggu Pembayaran" : "Awaiting Payment"
+                            : expired
                             ? isId ? "Sudah Tayang" : "Ended"
                             : isId ? "Tiket Aktif" : "Active"}
                         </span>
@@ -282,7 +294,9 @@ export default function MyOrdersPage() {
                       }`}
                     >
                       <span>
-                        {expired
+                        {isPending
+                          ? isId ? "Bayar Sekarang" : "Pay Now"
+                          : expired
                           ? isId ? "Lihat Detail" : "View Details"
                           : isId ? "Redeem & Detail" : "Redeem & Details"}
                       </span>
