@@ -21,8 +21,34 @@ export const BRAND_SHORT_PARTS = (() => {
   };
 })();
 
-export const BRAND_HOTLINE = `1500-${String(brandConfig.brandAccent || "MORA").toUpperCase()}`;
+export const BRAND_HOTLINE =
+  brandConfig.footerHotline || `1500-${String(brandConfig.brandAccent || "MORA").toUpperCase()}`;
 export const BRAND_EMAIL_DOMAIN = `${BRAND_SLUG}.id`;
+
+export function getFooterBrandDisplay(brandObj = brandConfig) {
+  const b = brandObj || brandConfig;
+  const brandName = b.brandName || brandConfig.brandName || "Cinémora";
+  const accentPart = String(b.brandAccent || brandConfig.brandAccent || "MORA").toUpperCase();
+  const slug =
+    String(brandName)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "") || "cinemora";
+
+  return {
+    brandName,
+    brandPrefix: b.brandPrefix ?? brandConfig.brandPrefix ?? "Ciné",
+    brandAccent: b.brandAccent ?? brandConfig.brandAccent ?? "mora",
+    brandShort: b.brandShort || brandConfig.brandShort || "c.mora",
+    taglineId: b.footerTaglineId || brandConfig.footerTaglineId || "Pengalaman Nonton Terbaik",
+    taglineEn: b.footerTaglineEn || brandConfig.footerTaglineEn || "Pure Cinema, No Gimmicks",
+    hotlineLabel: b.footerHotlineLabel || `Halo ${brandName}`,
+    hotline: b.footerHotline || `1500-${accentPart}`,
+    email: b.footerEmail || `cs@${slug}.id`,
+    copyright: b.footerCopyright || `© 2026 ${brandName}`,
+  };
+}
 
 function parseHex(hex, fallback) {
   const clean = String(hex || "").trim();

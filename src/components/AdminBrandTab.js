@@ -62,6 +62,10 @@ export function AdminBrandTab({ showToast }) {
     { key: "taglineEn", label: "Tagline Hero (EN)", placeholder: "Pure Cinema, Real Thrills" },
     { key: "footerTaglineId", label: "Tagline Footer (ID)", placeholder: "Pengalaman Nonton Terbaik" },
     { key: "footerTaglineEn", label: "Tagline Footer (EN)", placeholder: "Pure Cinema, No Gimmicks" },
+    { key: "footerHotlineLabel", label: "Label Hotline Footer", placeholder: "Halo Cinémora" },
+    { key: "footerHotline", label: "Nomor Hotline Footer", placeholder: "1500-MORA" },
+    { key: "footerEmail", label: "Email Layanan Footer", placeholder: "cs@cinemora.id" },
+    { key: "footerCopyright", label: "Teks Copyright Footer", placeholder: "© 2026 Cinémora" },
     { key: "accentColor", label: "Warna Aksen (Hex)", placeholder: "#D97706" },
     { key: "primaryTeal", label: "Warna Utama (Hex)", placeholder: "#0E8A78" },
   ];
@@ -95,9 +99,13 @@ export function AdminBrandTab({ showToast }) {
             <span style={{ color: form.accentColor }}>{form.brandAccent}</span>
           </span>
         </div>
-        <div className="text-right text-xs text-zinc-500">
+        <div className="text-right text-xs text-zinc-500 space-y-1">
           <p className="font-semibold text-zinc-800">{form.taglineId}</p>
           <p>{form.footerTaglineId}</p>
+          <p className="text-[11px] text-zinc-400">
+            {form.footerHotlineLabel || `Halo ${form.brandName}`}: {form.footerHotline || "1500-MORA"} •{" "}
+            {form.footerEmail || "cs@cinemora.id"} • {form.footerCopyright || `© 2026 ${form.brandName}`}
+          </p>
         </div>
       </div>
 

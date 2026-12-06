@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG } from "@/lib/brand";
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG, getFooterBrandDisplay } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const liveBrand = useLiveBrand();
+  const footerBrand = getFooterBrandDisplay(liveBrand);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -189,7 +192,7 @@ export default function AdminLoginPage() {
 
       {/* Subtle Footer */}
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 {BRAND.brandName} • Portal Manajemen Internal
+        {footerBrand.copyright} • Portal Manajemen Internal
       </footer>
     </div>
   );

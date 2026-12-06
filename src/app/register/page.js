@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR, AMBIENT_BG } from "@/lib/brand";
+import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR, AMBIENT_BG, getFooterBrandDisplay } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const liveBrand = useLiveBrand();
+  const footerBrand = getFooterBrandDisplay(liveBrand);
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -236,7 +239,7 @@ export default function RegisterPage() {
 
       {/* Subtle Footer */}
       <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        © 2026 {BRAND.brandName} • {BRAND.brandShort} Online Cinema Ticketing
+        {footerBrand.copyright} • {footerBrand.brandShort} Online Cinema Ticketing
       </footer>
     </div>
   );

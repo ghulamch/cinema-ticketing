@@ -9,7 +9,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
-import { BRAND, BRAND_HOTLINE, BRAND_EMAIL_DOMAIN, AMBIENT_BG } from "@/lib/brand";
+import { BRAND, AMBIENT_BG, getFooterBrandDisplay } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 import { slugifyTitle } from "@/lib/slug";
 import { computePromoDiscount } from "@/lib/promo-utils";
 import { extractYoutubeId } from "@/lib/youtube";
@@ -219,6 +220,8 @@ const OCCUPIED_SEATS = new Set(["C4", "C5", "D5", "D6", "E4", "E5", "E6", "E7", 
 export default function CinepolosPortal() {
   const router = useRouter();
   const { lang, t, localePath } = useLang();
+  const liveBrand = useLiveBrand();
+  const footerBrand = getFooterBrandDisplay(liveBrand);
   const carouselRef = useRef(null);
   const carouselScrollTimerRef = useRef(null);
   const cityDropdownRef = useRef(null);
@@ -1110,22 +1113,29 @@ export default function CinepolosPortal() {
         </section>
       </main>
 
-      {/* 7. Footer Cinépolos (Ringkas) */}
+      {/* 7. Footer (Dinamis dari Pengaturan Branding) */}
       <footer className="border-t border-slate-200 bg-white pt-6 pb-24 sm:pb-6 text-slate-600 text-xs">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold tracking-tight">
-              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
-              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
+              <span style={{ color: "var(--brand-primary)" }}>{footerBrand.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{footerBrand.brandAccent}</span>
             </span>
             <span className="text-slate-300">•</span>
-            <span className="text-[11px] text-slate-500">{t.footerTagline}</span>
+            <span className="text-[11px] text-slate-500">
+              {lang === "en" ? footerBrand.taglineEn : footerBrand.taglineId}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-            <span>Halo {BRAND.brandName}: {BRAND_HOTLINE}</span>
-            <span>cs@{BRAND_EMAIL_DOMAIN}</span>
-            <span className="text-slate-400">© 2026 {BRAND.brandName}</span>
+            {(footerBrand.hotlineLabel || footerBrand.hotline) && (
+              <span>
+                {footerBrand.hotlineLabel}
+                {footerBrand.hotline ? `: ${footerBrand.hotline}` : ""}
+              </span>
+            )}
+            {footerBrand.email && <span>{footerBrand.email}</span>}
+            {footerBrand.copyright && <span className="text-slate-400">{footerBrand.copyright}</span>}
           </div>
         </div>
       </footer>

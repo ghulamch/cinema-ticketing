@@ -15,6 +15,10 @@ const ALLOWED_KEYS = [
   "taglineEn",
   "footerTaglineId",
   "footerTaglineEn",
+  "footerHotlineLabel",
+  "footerHotline",
+  "footerEmail",
+  "footerCopyright",
   "accentColor",
   "primaryTeal",
 ];
