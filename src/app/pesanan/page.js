@@ -82,7 +82,8 @@ export default function MyOrdersPage() {
     } catch {
       router.replace(localePath("/login"));
     }
-  }, [router, localePath]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeBookings = useMemo(() => {
     return bookings.filter(

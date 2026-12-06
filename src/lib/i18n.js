@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BRAND } from "@/lib/brand";
 
 export const DICT = {
@@ -131,7 +131,7 @@ export function useLang() {
     };
   }, []);
 
-  const setLang = (next) => {
+  const setLang = useCallback((next) => {
     const val = next === "en" ? "en" : "id";
     setLangState(val);
     if (typeof window !== "undefined") {
@@ -143,12 +143,12 @@ export function useLang() {
       const target = `/${val}${curPath === "/" ? "" : curPath}${search}`;
       window.history.replaceState(null, "", target);
     }
-  };
+  }, []);
 
-  const localePath = (path) => {
+  const localePath = useCallback((path) => {
     const clean = path === "/" ? "" : path;
     return `/${lang}${clean}`;
-  };
+  }, [lang]);
 
   return { lang, setLang, localePath, t: DICT[lang] || DICT.id };
 }
