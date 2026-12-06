@@ -1010,14 +1010,14 @@ export default function CinepolosPortal() {
             </Link>
           </div>
 
-          {/* Advance ticket sales responsive grid (shows all upcoming titles) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 pb-3">
+          {/* Advance ticket sales horizontal carousel (all upcoming titles) */}
+          <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {advanceLoading ? (
               Array.from({ length: 6 }).map((_, skIdx) => (
                 <div
                   key={`adv-skeleton-${skIdx}`}
                   aria-hidden="true"
-                  className="flex flex-col animate-pulse"
+                  className="flex flex-col shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start animate-pulse"
                 >
                   <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-200 border border-slate-200/80">
                     <div className="absolute top-0 left-0 h-5 w-24 rounded-br-xl bg-slate-300" />
@@ -1033,14 +1033,14 @@ export default function CinepolosPortal() {
                 </div>
               ))
             ) : advanceMovies.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
+              <div className="w-full rounded-2xl border border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
                 Belum ada film yang akan tayang.
               </div>
             ) : (
               advanceMovies.map((adv) => (
               <div
                 key={adv.id}
-                className="group flex flex-col cursor-pointer transition-all duration-300"
+                className="group flex flex-col cursor-pointer transition-all duration-300 shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start"
               >
                 {/* 2:3 Vertical Movie Poster Card with Gold Ribbon & Hover Buttons */}
                 <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/90 shadow-xs group-hover:shadow-xl transition-all duration-300">
