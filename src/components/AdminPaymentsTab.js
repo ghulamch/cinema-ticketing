@@ -195,7 +195,7 @@ export function AdminPaymentsTab({ showToast }) {
             type="button"
             disabled={syncing}
             onClick={handleSyncFromPayBridge}
-            className="rounded-xl bg-[#165A48] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#11493A] disabled:opacity-50 transition"
+            className="rounded-xl bg-[var(--brand-primary-dark)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-primary-darker)] disabled:opacity-50 transition"
           >
             {syncing ? "Menyinkronkan..." : "↻ Sinkronisasi dari PayBridge"}
           </button>
@@ -215,7 +215,7 @@ export function AdminPaymentsTab({ showToast }) {
       {/* PayBridge Configuration & Live Sync Card */}
       <form
         onSubmit={handleSyncFromPayBridge}
-        className="rounded-2xl bg-white border border-[#E2EBE6] p-5 space-y-4 shadow-2xs"
+        className="rounded-2xl bg-white border border-[var(--brand-primary-border)] p-5 space-y-4 shadow-2xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -258,7 +258,7 @@ export function AdminPaymentsTab({ showToast }) {
             >
               <span
                 className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                  gwInfo.isEnabled ? "bg-[#165A48]" : "bg-zinc-400"
+                  gwInfo.isEnabled ? "bg-[var(--brand-primary-dark)]" : "bg-zinc-400"
                 }`}
               >
                 <span
@@ -329,14 +329,14 @@ export function AdminPaymentsTab({ showToast }) {
               type="checkbox"
               checked={liveSync}
               onChange={(e) => setLiveSync(e.target.checked)}
-              className="rounded border-zinc-300 text-[#165A48]"
+              className="rounded border-zinc-300 text-[var(--brand-primary-dark)]"
             />
             <span>Ambil Live dari Upstream Provider (<code>?live=1&amp;amount=50000</code>)</span>
           </label>
           <button
             type="submit"
             disabled={syncing}
-            className="rounded-xl bg-[#165A48] hover:bg-[#11493A] px-4 py-2 text-xs font-bold text-white disabled:opacity-50 transition"
+            className="rounded-xl bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] px-4 py-2 text-xs font-bold text-white disabled:opacity-50 transition"
           >
             {syncing ? "Menghubungi PayBridge..." : "Simpan & Sinkronkan Metode"}
           </button>
@@ -388,7 +388,7 @@ export function AdminPaymentsTab({ showToast }) {
                     </span>
                     <span
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        m.is_active ? "bg-[#165A48]" : "bg-zinc-300"
+                        m.is_active ? "bg-[var(--brand-primary-dark)]" : "bg-zinc-300"
                       }`}
                     >
                       <span

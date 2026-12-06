@@ -10,17 +10,37 @@
   --font-plus-jakarta-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-family: var(--font-plus-jakarta-sans);
-  /* Cinépolos Brand Design Tokens - Retro Marigold & Obsidian Palette */
+  /* Dynamic Brand Design Tokens (overridden from src/config/brand.json) */
+  --brand-accent: #D97706;
+  --brand-accent-hover: #B45309;
+  --brand-accent-light: #F59E0B;
+  --brand-accent-soft: #FEF3C7;
+  --brand-accent-border: #FDE68A;
+  --brand-accent-shadow: rgba(217, 119, 6, 0.14);
+  --brand-accent-shadow-hover: rgba(217, 119, 6, 0.28);
+
+  --brand-primary: #0E8A78;
+  --brand-primary-hover: #0B7162;
+  --brand-primary-dark: #165A48;
+  --brand-primary-darker: #11493A;
+  --brand-primary-deep: #0D3B2E;
+  --brand-primary-mid: #5EAA94;
+  --brand-primary-muted: #72B29D;
+  --brand-primary-soft: #EBF3EF;
+  --brand-primary-soft-hover: #D4E7DE;
+  --brand-primary-border: #B2D8C6;
+  --brand-primary-shadow: rgba(14, 138, 120, 0.12);
+
   --background: #FAF8F5;
   --foreground: #18181B;
-  --primary-marigold: #D97706;
-  --primary-marigold-hover: #B45309;
+  --primary-marigold: var(--brand-accent);
+  --primary-marigold-hover: var(--brand-accent-hover);
   --primary-obsidian: #18181B;
   --primary-crimson: #DC2626;
-  --primary-gold: #F59E0B;
-  --primary-gold-hover: #D97706;
-  --primary-amber: #D97706;
-  --primary-amber-hover: #B45309;
+  --primary-gold: var(--brand-accent-light);
+  --primary-gold-hover: var(--brand-accent);
+  --primary-amber: var(--brand-accent);
+  --primary-amber-hover: var(--brand-accent-hover);
   --border: #E4E4E7;
 
   /* Official Gray Palette from css asli/ec18d68309a30661.css */

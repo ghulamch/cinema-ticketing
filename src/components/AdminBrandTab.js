@@ -29,7 +29,10 @@ export function AdminBrandTab({ showToast }) {
       });
       const data = await res.json();
       if (data.success) {
-        showToast?.("success", "Branding Disimpan", "Perubahan disimpan ke src/config/brand.json.");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("cinepolos_brand_updated", { detail: data.brand || form }));
+        }
+        showToast?.("success", "Branding Disimpan", "Perubahan disimpan ke src/config/brand.json dan tema warna langsung diperbarui.");
       } else {
         showToast?.("error", "Gagal", data.error || "Gagal menyimpan branding.");
       }
@@ -99,18 +102,33 @@ export function AdminBrandTab({ showToast }) {
       </div>
 
       <div className="rounded-2xl bg-white border border-zinc-200 p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {fields.map((f) => (
-          <div key={f.key}>
-            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">{f.label}</label>
-            <input
-              type="text"
-              value={form[f.key] || ""}
-              onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-              placeholder={f.placeholder}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
-            />
-          </div>
-        ))}
+        {fields.map((f) => {
+          const isColor = f.key === "accentColor" || f.key === "primaryTeal";
+          const colorVal = /^#[0-9a-fA-F]{6}$/.test(form[f.key] || "") ? form[f.key] : f.placeholder;
+          return (
+            <div key={f.key}>
+              <label className="block text-[11px] font-semibold text-zinc-600 mb-1">{f.label}</label>
+              <div className="flex items-center gap-2">
+                {isColor && (
+                  <input
+                    type="color"
+                    value={colorVal}
+                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                    className="h-9 w-11 shrink-0 rounded-lg border border-zinc-300 bg-white p-0.5 cursor-pointer"
+                    aria-label={f.label}
+                  />
+                )}
+                <input
+                  type="text"
+                  value={form[f.key] || ""}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  placeholder={f.placeholder}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </form>
   );

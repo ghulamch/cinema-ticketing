@@ -83,7 +83,7 @@ export function SiteHeader({
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
           <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label={`${BRAND.brandName} Beranda`}>
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+              {BRAND.brandPrefix}<span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
 
@@ -121,7 +121,7 @@ export function SiteHeader({
                       }}
                       className={`w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold ${
                         selectedCity === c
-                          ? "bg-amber-50 text-amber-900 font-bold"
+                          ? "bg-[var(--brand-accent-soft)] text-[var(--brand-accent-hover)] font-bold"
                           : "text-slate-700 hover:bg-slate-100"
                       }`}
                     >
@@ -218,7 +218,7 @@ export function SiteHeader({
               </Link>
               <Link
                 href={localePath("/register")}
-                className="rounded-full bg-[#D97706] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#B45309] transition active:scale-95"
+                className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[var(--brand-accent-hover)] transition active:scale-95"
               >
                 {t.register}
               </Link>

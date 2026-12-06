@@ -89,7 +89,7 @@ export default function AdminLoginPage() {
           </div>
 
           {/* Login Card */}
-          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_rgba(217,119,6,0.08)] border border-slate-100">
+          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_var(--brand-accent-shadow)] border border-slate-100">
             {errorMsg && (
               <div className="mb-4 rounded-xl bg-red-50 border border-red-200/80 p-3 text-xs text-red-700 flex items-start gap-2">
                 <span className="font-bold text-red-800 text-sm leading-none">✕</span>
@@ -110,7 +110,7 @@ export default function AdminLoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email administrator"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                     required
                   />
                 </div>
@@ -128,7 +128,7 @@ export default function AdminLoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan kata sandi kamu"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                     required
                   />
                   <button
@@ -166,7 +166,7 @@ export default function AdminLoginPage() {
               <div className="text-center pt-1">
                 <Link
                   href="/login"
-                  className="text-xs sm:text-[13px] font-semibold text-[#D97706] hover:underline"
+                  className="text-xs sm:text-[13px] font-semibold text-[var(--brand-accent)] hover:underline"
                 >
                   Masuk sebagai penonton {BRAND_SHORT_PARTS.prefix}{BRAND_SHORT_PARTS.dot}{BRAND_SHORT_PARTS.suffix}?
                 </Link>

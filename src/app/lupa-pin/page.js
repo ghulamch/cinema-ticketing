@@ -188,7 +188,7 @@ export default function LupaPinPage() {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="Nomor telepon atau Email"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                     required
                   />
                 </div>
@@ -222,7 +222,7 @@ export default function LupaPinPage() {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="Masukkan 6 digit OTP"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition tracking-widest"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition tracking-widest"
                     required
                   />
                 </div>
@@ -242,7 +242,7 @@ export default function LupaPinPage() {
                       setErrorMsg("");
                       setSuccessMsg("");
                     }}
-                    className="text-xs font-semibold text-[#D97706] hover:underline"
+                    className="text-xs font-semibold text-[var(--brand-accent)] hover:underline"
                   >
                     Kirim Ulang / Ganti Akun
                   </button>
@@ -267,7 +267,7 @@ export default function LupaPinPage() {
                       value={newPin}
                       onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="PIN baru (6 digit)"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition tracking-wide"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition tracking-wide"
                       required
                     />
                     <button
@@ -292,7 +292,7 @@ export default function LupaPinPage() {
                     value={confirmPin}
                     onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="Ulangi PIN baru (6 digit)"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition tracking-wide"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition tracking-wide"
                     required
                   />
                 </div>

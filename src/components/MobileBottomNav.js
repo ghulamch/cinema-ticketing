@@ -23,7 +23,7 @@ export function MobileBottomNav({ active = "home" }) {
 
   const itemClass = (key) =>
     `flex flex-col items-center justify-center gap-1 py-1 transition ${
-      active === key ? "text-[#0E8A78]" : "text-slate-600 hover:text-slate-900"
+      active === key ? "text-[var(--brand-primary)]" : "text-slate-600 hover:text-slate-900"
     }`;
 
   return (

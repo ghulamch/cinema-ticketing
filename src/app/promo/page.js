@@ -85,7 +85,7 @@ export default function PromoPage() {
                         className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-[#0E8A78] to-slate-900 p-5 flex flex-col justify-end text-white">
+                      <div className="h-full w-full bg-gradient-to-br from-[var(--brand-primary)] to-slate-900 p-5 flex flex-col justify-end text-white">
                         <span className="text-xs font-bold uppercase text-amber-300">{promo.discount_label}</span>
                         <span className="text-base font-extrabold">{promo.title}</span>
                       </div>

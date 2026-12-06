@@ -1,5 +1,6 @@
 import "./globals.css";
-import { BRAND } from "@/lib/brand";
+import { BRAND, BRAND_CSS_VARS } from "@/lib/brand";
+import { BrandStyleSync } from "@/components/BrandStyleSync";
 
 export const metadata = {
   title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Pesan Tiket Bioskop & ${BRAND.snackBrand}`,
@@ -8,7 +9,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className="h-full scroll-smooth antialiased">
+    <html lang="id" style={BRAND_CSS_VARS} className="h-full scroll-smooth antialiased">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] font-['Plus_Jakarta_Sans',sans-serif]">
+        <BrandStyleSync />
         {children}
       </body>
     </html>

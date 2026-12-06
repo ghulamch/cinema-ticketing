@@ -183,7 +183,7 @@ export default function FilmListPage() {
               >
                 <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-slate-200 shadow-xs group-hover:shadow-md transition">
                   {activeTab !== "NOW" && (
-                    <span className="absolute top-0 left-0 z-10 rounded-br-xl bg-[#0E8A78] px-2.5 py-1 text-[10px] font-bold text-white">
+                    <span className="absolute top-0 left-0 z-10 rounded-br-xl bg-[var(--brand-primary)] px-2.5 py-1 text-[10px] font-bold text-white">
                       Advance ticket sales
                     </span>
                   )}

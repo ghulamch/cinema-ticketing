@@ -248,7 +248,7 @@ function PaymentPageContent() {
                   </div>
                   <Link
                     href={localePath(`/pesanan/${encodeURIComponent(booking.booking_code)}`)}
-                    className="inline-block rounded-full bg-[#165A48] hover:bg-[#11493A] px-6 py-2.5 text-xs font-bold text-white transition"
+                    className="inline-block rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] px-6 py-2.5 text-xs font-bold text-white transition"
                   >
                     {isId ? "Lihat E-Tiket Sekarang →" : "View E-Ticket Now →"}
                   </Link>
@@ -325,7 +325,7 @@ function PaymentPageContent() {
                   ) : booking.va_number ? (
                     <div className="space-y-4 text-left">
                       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-3 text-center">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-white border border-emerald-200 px-3 py-1 text-[11px] font-extrabold text-[#165A48]">
+                        <div className="inline-flex items-center gap-2 rounded-full bg-white border border-emerald-200 px-3 py-1 text-[11px] font-extrabold text-[var(--brand-primary-dark)]">
                           <span>{booking.bank_code || booking.payment_method || "VIRTUAL ACCOUNT"}</span>
                         </div>
                         <div>
@@ -395,7 +395,7 @@ function PaymentPageContent() {
                           href={booking.checkout_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-block rounded-full bg-[#165A48] hover:bg-[#11493A] px-5 py-2.5 text-xs font-bold text-white transition"
+                          className="inline-block rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] px-5 py-2.5 text-xs font-bold text-white transition"
                         >
                           {isId ? "Lanjutkan Pembayaran ↗" : "Continue Payment ↗"}
                         </a>
@@ -408,7 +408,7 @@ function PaymentPageContent() {
                       type="button"
                       disabled={checkingStatus}
                       onClick={() => handleCheckStatus(false)}
-                      className="w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-3 text-xs sm:text-sm font-bold text-white disabled:opacity-50 transition shadow-xs"
+                      className="w-full rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] py-3 text-xs sm:text-sm font-bold text-white disabled:opacity-50 transition shadow-xs"
                     >
                       {checkingStatus
                         ? isId ? "Memeriksa Status..." : "Checking Status..."
@@ -433,7 +433,7 @@ function PaymentPageContent() {
                   className="w-16 aspect-[2/3] rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200/70"
                 />
                 <div className="min-w-0 space-y-1">
-                  <span className="text-[10px] font-mono font-bold text-[#0E8A78]">
+                  <span className="text-[10px] font-mono font-bold text-[var(--brand-primary)]">
                     {booking.booking_code}
                   </span>
                   <h2 className="text-sm font-extrabold text-slate-900 leading-snug">
@@ -479,7 +479,7 @@ function PaymentPageContent() {
                   </div>
                 )}
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-[#0E8A78]">
+                  <div className="flex justify-between text-[var(--brand-primary)]">
                     <span>{isId ? "Potongan Promo" : "Promo Discount"}</span>
                     <span className="font-semibold tabular-nums">-{formatRupiah(discountAmount)}</span>
                   </div>

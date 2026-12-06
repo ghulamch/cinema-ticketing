@@ -102,7 +102,7 @@ function PromoDetailContent() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="h-full w-full bg-gradient-to-br from-[#0E8A78] to-slate-900 p-8 flex flex-col justify-end text-white">
+                  <div className="h-full w-full bg-gradient-to-br from-[var(--brand-primary)] to-slate-900 p-8 flex flex-col justify-end text-white">
                     <span className="text-sm font-bold text-amber-300">{promo.discount_label}</span>
                     <h2 className="text-2xl font-extrabold">{promo.title}</h2>
                   </div>

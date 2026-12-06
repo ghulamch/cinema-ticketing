@@ -93,7 +93,7 @@ export default function RegisterPage() {
           </div>
 
           {/* Register Card */}
-          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_rgba(217,119,6,0.08)] border border-slate-100">
+          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_var(--brand-accent-shadow)] border border-slate-100">
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Nama Panjang Input */}
               <div>
@@ -106,7 +106,7 @@ export default function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                   required
                 />
               </div>
@@ -122,7 +122,7 @@ export default function RegisterPage() {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Contoh: 081234567890"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                   required
                 />
               </div>
@@ -138,7 +138,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Contoh: budi@email.com"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                   required
                 />
               </div>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
                       value="Pria"
                       checked={gender === "Pria"}
                       onChange={(e) => setGender(e.target.value)}
-                      className="h-3.5 w-3.5 accent-[#D97706] cursor-pointer"
+                      className="h-3.5 w-3.5 accent-[var(--brand-accent)] cursor-pointer"
                     />
                     <span>Pria</span>
                   </label>
@@ -167,7 +167,7 @@ export default function RegisterPage() {
                       value="Wanita"
                       checked={gender === "Wanita"}
                       onChange={(e) => setGender(e.target.value)}
-                      className="h-3.5 w-3.5 accent-[#D97706] cursor-pointer"
+                      className="h-3.5 w-3.5 accent-[var(--brand-accent)] cursor-pointer"
                     />
                     <span>Wanita</span>
                   </label>
@@ -185,7 +185,7 @@ export default function RegisterPage() {
                     type="date"
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -204,7 +204,7 @@ export default function RegisterPage() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="Buat PIN (6 digit angka)"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                 />
               </div>
 
@@ -226,7 +226,7 @@ export default function RegisterPage() {
             <span>Sudah punya akun? </span>
             <Link
               href="/login"
-              className="font-bold text-[#D97706] hover:underline"
+              className="font-bold text-[var(--brand-accent)] hover:underline"
             >
               Masuk di sini
             </Link>

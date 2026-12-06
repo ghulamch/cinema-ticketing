@@ -56,7 +56,7 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
               onChange={(e) => setQuery(e.target.value)}
               placeholder={placeholder}
               autoFocus
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0E8A78]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
           <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
@@ -73,12 +73,12 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
                     }}
                     className={`w-full rounded-xl px-3 py-2 text-left text-xs flex items-center justify-between transition ${
                       active
-                        ? "bg-emerald-50 text-[#165A48] font-bold"
+                        ? "bg-emerald-50 text-[var(--brand-primary-dark)] font-bold"
                         : "text-slate-700 hover:bg-slate-100 font-medium"
                     }`}
                   >
                     <span className="truncate">{opt.name}</span>
-                    {active && <span className="text-[#165A48] text-xs">✓</span>}
+                    {active && <span className="text-[var(--brand-primary-dark)] text-xs">✓</span>}
                   </button>
                 );
               })
@@ -338,7 +338,7 @@ export default function ProfileHubPage() {
                   </span>
                   <span>{t.language}</span>
                 </span>
-                <span className="text-[11px] font-bold text-[#0E8A78] uppercase">
+                <span className="text-[11px] font-bold text-[var(--brand-primary)] uppercase">
                   {lang === "id" ? "Indonesia" : "English"}
                 </span>
               </button>
@@ -453,7 +453,7 @@ export default function ProfileHubPage() {
                           value={otpCode}
                           onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                           placeholder="000000"
-                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-base font-bold tracking-[0.4em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-base font-bold tracking-[0.4em] text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                         />
                       </div>
                       <button
@@ -480,7 +480,7 @@ export default function ProfileHubPage() {
                             setOtpVerifying(false);
                           }
                         }}
-                        className="w-full rounded-full bg-[#0E8A78] text-white py-2.5 text-xs font-bold hover:bg-[#0c7666] disabled:opacity-50 transition"
+                        className="w-full rounded-full bg-[var(--brand-primary)] text-white py-2.5 text-xs font-bold hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 transition"
                       >
                         {otpVerifying
                           ? lang === "id" ? "Memverifikasi..." : "Verifying..."
@@ -495,7 +495,7 @@ export default function ProfileHubPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-semibold text-[#0E8A78]">
+                  <p className="text-xs font-semibold text-[var(--brand-primary)]">
                     {lang === "id"
                       ? "OTP terverifikasi! Silakan masukkan PIN baru Anda (6 digit angka)."
                       : "OTP verified! Please enter your new 6-digit PIN."}
@@ -518,7 +518,7 @@ export default function ProfileHubPage() {
                             if (pinError) setPinError("");
                           }}
                           placeholder="••••••"
-                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                         />
                         <button
                           type="button"
@@ -546,7 +546,7 @@ export default function ProfileHubPage() {
                             if (pinError) setPinError("");
                           }}
                           placeholder="••••••"
-                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-11 text-sm font-bold tracking-[0.3em] text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                         />
                         <button
                           type="button"
@@ -561,7 +561,7 @@ export default function ProfileHubPage() {
                   </div>
 
                   {pinError && <p className="text-xs font-semibold text-red-600">{pinError}</p>}
-                  {pinSuccess && <p className="text-xs font-semibold text-[#0E8A78]">{pinSuccess}</p>}
+                  {pinSuccess && <p className="text-xs font-semibold text-[var(--brand-primary)]">{pinSuccess}</p>}
 
                   <button
                     type="button"
@@ -674,7 +674,7 @@ export default function ProfileHubPage() {
                         value={g}
                         checked={gender === g}
                         onChange={(e) => setGender(e.target.value)}
-                        className="accent-[#0E8A78]"
+                        className="accent-[var(--brand-primary)]"
                       />
                       <span>{g}</span>
                     </label>
@@ -718,7 +718,7 @@ export default function ProfileHubPage() {
                         aria-label="Tanggal lahir"
                         value={bDay}
                         onChange={(e) => updateBirthPart("d", e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                       >
                         <option value="">Tgl</option>
                         {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
@@ -731,7 +731,7 @@ export default function ProfileHubPage() {
                         aria-label="Bulan lahir"
                         value={bMonth}
                         onChange={(e) => updateBirthPart("m", e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                       >
                         <option value="">Bulan</option>
                         {months.map((m) => (
@@ -744,7 +744,7 @@ export default function ProfileHubPage() {
                         aria-label="Tahun lahir"
                         value={bYear}
                         onChange={(e) => updateBirthPart("y", e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[#0E8A78] focus:outline-none"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                       >
                         <option value="">Tahun</option>
                         {Array.from({ length: 90 }, (_, i) => String(2026 - i)).map((y) => (
@@ -846,7 +846,7 @@ export default function ProfileHubPage() {
                   }}
                   className={`w-full rounded-xl px-4 py-3 text-left font-semibold border flex items-center justify-between transition ${
                     lang === opt.id
-                      ? "border-[#0E8A78] bg-emerald-50 text-[#165A48]"
+                      ? "border-[var(--brand-primary)] bg-emerald-50 text-[var(--brand-primary-dark)]"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >

@@ -357,7 +357,7 @@ export default function AdminPosTab({
   return (
     <div className="space-y-5">
       {/* Header & Filter Jadwal */}
-      <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
+      <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900">Kasir POS Penjualan Tiket (Walk-In)</h2>
@@ -399,8 +399,8 @@ export default function AdminPosTab({
                   type="button"
                   onClick={() => loadScheduleSeats(sch.id)}
                   className={`group text-left rounded-2xl border p-3 transition flex items-center gap-3 ${isSelected
-                    ? "border-[#165A48] bg-emerald-50/80 ring-2 ring-[#165A48]/25 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-[#165A48]/60 hover:bg-slate-50/80 hover:shadow-xs"
+                    ? "border-[var(--brand-primary-dark)] bg-emerald-50/80 ring-2 ring-[var(--brand-primary-dark)]/25 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-[var(--brand-primary-dark)]/60 hover:bg-slate-50/80 hover:shadow-xs"
                     }`}
                 >
                   <div className="w-12 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0 shadow-2xs">
@@ -415,7 +415,7 @@ export default function AdminPosTab({
                       <p className="text-xs font-extrabold text-slate-900 line-clamp-1">
                         {sch.movie_title}
                       </p>
-                      <span className="px-2 py-0.5 rounded-lg bg-[#165A48] text-white text-[11px] font-bold shrink-0 tabular-nums shadow-2xs">
+                      <span className="px-2 py-0.5 rounded-lg bg-[var(--brand-primary-dark)] text-white text-[11px] font-bold shrink-0 tabular-nums shadow-2xs">
                         {String(sch.start_time || "").slice(0, 5)}
                       </span>
                     </div>
@@ -526,7 +526,7 @@ export default function AdminPosTab({
               <button
                 type="button"
                 onClick={() => setReceipt(null)}
-                className="px-4 py-2 rounded-xl bg-[#165A48] text-white text-xs font-bold hover:bg-[#11493A] transition"
+                className="px-4 py-2 rounded-xl bg-[var(--brand-primary-dark)] text-white text-xs font-bold hover:bg-[var(--brand-primary-darker)] transition"
               >
                 Tutup
               </button>
@@ -568,7 +568,7 @@ export default function AdminPosTab({
       {activeScheduleId && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Left: Seat Map */}
-          <div className="lg:col-span-2 rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-xs space-y-4">
+          <div className="lg:col-span-2 rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
@@ -599,7 +599,7 @@ export default function AdminPosTab({
             ) : (
               <div className="overflow-x-auto pb-2">
                 <div className="min-w-[480px] flex flex-col items-center space-y-2 py-2">
-                  <div className="w-3/4 mx-auto h-1.5 rounded-full bg-gradient-to-r from-slate-200 via-[#165A48] to-slate-200 mb-2" />
+                  <div className="w-3/4 mx-auto h-1.5 rounded-full bg-gradient-to-r from-slate-200 via-[var(--brand-primary-dark)] to-slate-200 mb-2" />
                   <p className="text-center text-[10px] font-bold tracking-[0.25em] text-slate-400 mb-3">
                     LAYAR BIOSKOP
                   </p>
@@ -697,7 +697,7 @@ export default function AdminPosTab({
           </div>
 
           {/* Right: Cashier Checkout Summary */}
-          <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-xs space-y-4 h-fit">
+          <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-xs space-y-4 h-fit">
             <h3 className="text-sm font-bold text-slate-900">Ringkasan Transaksi POS</h3>
 
             <div className="space-y-1.5 text-xs">
@@ -766,7 +766,7 @@ export default function AdminPosTab({
                     type="button"
                     onClick={() => setSelectedPayment(pm.name)}
                     className={`px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition truncate ${selectedPayment === pm.name
-                      ? "border-[#165A48] bg-emerald-50 text-[#165A48]"
+                      ? "border-[var(--brand-primary-dark)] bg-emerald-50 text-[var(--brand-primary-dark)]"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                   >
@@ -825,7 +825,7 @@ export default function AdminPosTab({
                 type="button"
                 disabled={selectedSeats.length === 0 || isSubmitting}
                 onClick={handleCheckout}
-                className="py-2.5 rounded-xl bg-[#165A48] hover:bg-[#11493A] text-white text-xs font-bold disabled:opacity-40 transition"
+                className="py-2.5 rounded-xl bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white text-xs font-bold disabled:opacity-40 transition"
               >
                 {isSubmitting ? "Memproses..." : "Bayar & Terbitkan"}
               </button>

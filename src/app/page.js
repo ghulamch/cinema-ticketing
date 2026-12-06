@@ -695,7 +695,7 @@ export default function CinepolosPortal() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full rounded-full border border-slate-300/80 bg-[#E9ECEF]/90 px-4 py-2.5 pl-10 text-xs sm:text-[13px] text-slate-800 shadow-xs placeholder-slate-500 focus:border-[#D97706] focus:bg-white focus:outline-none transition"
+                  className="w-full rounded-full border border-slate-300/80 bg-[#E9ECEF]/90 px-4 py-2.5 pl-10 text-xs sm:text-[13px] text-slate-800 shadow-xs placeholder-slate-500 focus:border-[var(--brand-accent)] focus:bg-white focus:outline-none transition"
                 />
                 <svg
                   className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500"
@@ -728,24 +728,24 @@ export default function CinepolosPortal() {
                 onClick={() => router.push(localePath("/bioskop"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
-                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-screen text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[var(--brand-accent)] bg-white shadow-[0_2px_8px_var(--brand-accent-shadow)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_var(--brand-accent-shadow-hover)] transition-all">
+                  <i className="fi fi-rr-screen text-2xl sm:text-[28px] text-[var(--brand-accent)] leading-none" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
+                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-[var(--brand-accent-hover)] transition">
                   {t.cinemasLabel}
                 </span>
               </button>
 
-              {/* 2. Film (Squircle with warm amber border & retro obsidian clapperboard) */}
+              {/* 2. Film */}
               <button
                 type="button"
                 onClick={() => router.push(localePath("/film"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
-                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-clapperboard-play text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[var(--brand-accent)] bg-white shadow-[0_2px_8px_var(--brand-accent-shadow)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_var(--brand-accent-shadow-hover)] transition-all">
+                  <i className="fi fi-rr-clapperboard-play text-2xl sm:text-[28px] text-[var(--brand-accent)] leading-none" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
+                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-[var(--brand-accent-hover)] transition">
                   {t.moviesLabel}
                 </span>
               </button>
@@ -756,10 +756,10 @@ export default function CinepolosPortal() {
                 onClick={() => router.push(localePath("/promo"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
-                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-badge-percent text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[var(--brand-accent)] bg-white shadow-[0_2px_8px_var(--brand-accent-shadow)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_var(--brand-accent-shadow-hover)] transition-all">
+                  <i className="fi fi-rr-badge-percent text-2xl sm:text-[28px] text-[var(--brand-accent)] leading-none" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
+                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-[var(--brand-accent-hover)] transition">
                   {lang === "id" ? "Promo" : "Promos"}
                 </span>
               </button>
@@ -770,10 +770,10 @@ export default function CinepolosPortal() {
                 onClick={() => router.push(localePath("/film?tab=advance"))}
                 className="group flex flex-col items-center gap-1.5 focus:outline-none"
               >
-                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[#D97706] bg-white shadow-[0_2px_8px_rgba(217,119,6,0.12)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(217,119,6,0.24)] transition-all">
-                  <i className="fi fi-rr-calendar-clock text-2xl sm:text-[28px] text-[#D97706] leading-none" aria-hidden="true" />
+                <div className="flex h-13 w-13 sm:h-15 sm:w-15 items-center justify-center rounded-[20px] border-[1.8px] border-[var(--brand-accent)] bg-white shadow-[0_2px_8px_var(--brand-accent-shadow)] group-hover:scale-105 group-hover:shadow-[0_4px_14px_var(--brand-accent-shadow-hover)] transition-all">
+                  <i className="fi fi-rr-calendar-clock text-2xl sm:text-[28px] text-[var(--brand-accent)] leading-none" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-amber-800 transition">
+                <span className="text-[11px] sm:text-xs font-semibold text-slate-800 group-hover:text-[var(--brand-accent-hover)] transition">
                   {lang === "id" ? "Akan Tayang" : "Coming Soon"}
                 </span>
               </button>
@@ -788,13 +788,13 @@ export default function CinepolosPortal() {
               {t.nowPlaying}
             </h2>
 
-            {/* Exact Golden "See All" Pill Button with Inner Chevron */}
+            {/* Accent "See All" Pill Button with Inner Chevron */}
             <Link
               href="/film?tab=NOW"
-              className="flex items-center gap-1.5 rounded-full bg-[#EAB308] hover:bg-[#CA8A04] px-4 py-1 text-xs font-bold text-slate-900 shadow-xs transition"
+              className="flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-1 text-xs font-bold text-white shadow-xs transition"
             >
               <span>See All</span>
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-900/15 text-[10px]">›</span>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/20 text-[10px]">›</span>
             </Link>
           </div>
 
@@ -951,7 +951,7 @@ export default function CinepolosPortal() {
                   />
 
                   {/* Top-Left Signature Warm Amber Gold Ribbon Badge: "Bentar lagi tayang" */}
-                  <div className="absolute top-0 left-0 z-20 rounded-br-xl bg-[#D97706] px-2.5 py-1 shadow-md">
+                  <div className="absolute top-0 left-0 z-20 rounded-br-xl bg-[var(--brand-accent)] px-2.5 py-1 shadow-md">
                     <span className="text-[9px] sm:text-[10px] font-bold text-white tracking-tight">
                       {t.comingSoon}
                     </span>
@@ -1081,7 +1081,7 @@ export default function CinepolosPortal() {
                         onClick={() => setActiveShowtime(st)}
                         className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition ${
                           activeShowtime?.id === st.id
-                            ? "border-[#D97706] bg-amber-50 text-amber-900"
+                            ? "border-[var(--brand-accent)] bg-amber-50 text-amber-900"
                             : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                         }`}
                       >
@@ -1213,7 +1213,7 @@ export default function CinepolosPortal() {
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Contoh: Muhammad Ilham"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[#D97706] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                   </div>
 
@@ -1227,7 +1227,7 @@ export default function CinepolosPortal() {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="Contoh: 08123456789"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[#D97706] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                   </div>
 
@@ -1245,7 +1245,7 @@ export default function CinepolosPortal() {
                               key={p.id}
                               className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
                                 isApplied
-                                  ? "border-[#0E8A78] bg-[#E6EFF0]/60"
+                                  ? "border-[var(--brand-primary)] bg-[#E6EFF0]/60"
                                   : "border-slate-200 bg-slate-50"
                               }`}
                             >
@@ -1261,7 +1261,7 @@ export default function CinepolosPortal() {
                                 className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold transition ${
                                   isApplied
                                     ? "bg-slate-900 text-white"
-                                    : "bg-[#0E8A78] text-white hover:bg-[#0c7666]"
+                                    : "bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)]"
                                 }`}
                               >
                                 {isApplied ? "Terpasang ✓" : "Apply"}
@@ -1322,7 +1322,7 @@ export default function CinepolosPortal() {
                     type="button"
                     disabled={!currentUser || selectedSeats.length === 0 || !customerName.trim() || !customerPhone.trim() || isBookingSubmitting}
                     onClick={handleConfirmBooking}
-                    className="rounded-full bg-[#D97706] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#B45309] disabled:opacity-40 transition shadow-sm"
+                    className="rounded-full bg-[var(--brand-accent)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-accent-hover)] disabled:opacity-40 transition shadow-sm"
                   >
                     {!currentUser ? "Login untuk Memesan" : isBookingSubmitting ? "Menerbitkan Tiket..." : "Konfirmasi Pembayaran"}
                   </button>
@@ -1351,7 +1351,7 @@ export default function CinepolosPortal() {
                         {selectedCity} • KODE: {bookingCode}
                       </span>
                     </div>
-                    <span className="rounded bg-[#D97706] text-white font-mono text-[9px] px-2 py-0.5">
+                    <span className="rounded bg-[var(--brand-accent)] text-white font-mono text-[9px] px-2 py-0.5">
                       LUNAS
                     </span>
                   </div>
@@ -1401,7 +1401,7 @@ export default function CinepolosPortal() {
                       setTicketIssued(false);
                       setSelectedSeats([]);
                     }}
-                    className="w-full rounded-full bg-[#D97706] hover:bg-[#B45309] py-2 text-xs font-bold text-white transition"
+                    className="w-full rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] py-2 text-xs font-bold text-white transition"
                   >
                     Selesai
                   </button>
@@ -1490,7 +1490,7 @@ export default function CinepolosPortal() {
                 <input
                   type="tel"
                   placeholder="08xxxxxxxxxx"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#D97706] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
 
@@ -1502,7 +1502,7 @@ export default function CinepolosPortal() {
                   type="password"
                   maxLength={6}
                   placeholder="******"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#D97706] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
 
@@ -1513,7 +1513,7 @@ export default function CinepolosPortal() {
                     alert(`Berhasil masuk ke akun ${BRAND.brandShort} ${BRAND.brandName}!`);
                     setLoginModalOpen(false);
                   }}
-                  className="w-full rounded-full bg-[#D97706] hover:bg-[#B45309] py-2.5 text-xs font-bold text-white transition"
+                  className="w-full rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] py-2.5 text-xs font-bold text-white transition"
                 >
                   Masuk ke {BRAND.brandShort}
                 </button>
@@ -1808,7 +1808,7 @@ export default function CinepolosPortal() {
                     <circle cx="24" cy="10" r="3.5" fill="#FDE047" stroke="#EAB308" strokeWidth="0.8" />
                     <circle cx="15" cy="11.5" r="3" fill="#FEF9C3" />
                     <circle cx="21" cy="11.5" r="3" fill="#FEF9C3" />
-                    <path d="M8 13L10.8 28H25.2L28 13H8Z" fill="#D97706" stroke="#B45309" strokeWidth="1" />
+                    <path d="M8 13L10.8 28H25.2L28 13H8Z" fill="var(--brand-accent)" stroke="var(--brand-accent-hover)" strokeWidth="1" />
                     <path d="M12.5 13L13.8 28H16L15 13H12.5Z" fill="#FEF3C7" />
                     <path d="M20 13L19.2 28H21.4L22.8 13H20Z" fill="#FEF3C7" />
                   </svg>

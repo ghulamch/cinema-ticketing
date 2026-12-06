@@ -106,7 +106,7 @@ export function QuickScheduleModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#165A48]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand-primary-dark)]">
               Quick-Add Jadwal Tayang
             </span>
             <h3 className="text-lg font-extrabold text-zinc-900">{movie.title}</h3>
@@ -132,7 +132,7 @@ export function QuickScheduleModal({
                   onClick={() => setStudioId(st.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition ${
                     active
-                      ? "bg-[#165A48] text-white border-[#165A48]"
+                      ? "bg-[var(--brand-primary-dark)] text-white border-[var(--brand-primary-dark)]"
                       : "bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-300"
                   }`}
                 >
@@ -201,7 +201,7 @@ export function QuickScheduleModal({
                   onClick={() => setDays(d)}
                   className={`flex-1 rounded-xl py-2 text-[11px] font-bold border transition ${
                     days === d
-                      ? "bg-[#165A48] text-white border-[#165A48]"
+                      ? "bg-[var(--brand-primary-dark)] text-white border-[var(--brand-primary-dark)]"
                       : "bg-zinc-50 text-zinc-700 border-zinc-200"
                   }`}
                 >
@@ -223,7 +223,7 @@ export function QuickScheduleModal({
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#165A48] px-5 py-2 text-xs font-bold text-white hover:bg-[#11493A] disabled:opacity-50"
+            className="rounded-xl bg-[var(--brand-primary-dark)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-darker)] disabled:opacity-50"
           >
             {saving ? "Menyimpan..." : `Simpan (${selectedTimes.length} Sesi)`}
           </button>

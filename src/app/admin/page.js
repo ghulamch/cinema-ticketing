@@ -21,7 +21,7 @@ import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
-import { BRAND, BRAND_SLUG } from "@/lib/brand";
+import { BRAND, BRAND_SLUG, BRAND_CSS_VARS } from "@/lib/brand";
 
 const BRAND_EXPORT_NAME = BRAND_SLUG.charAt(0).toUpperCase() + BRAND_SLUG.slice(1);
 
@@ -2022,8 +2022,8 @@ export default function AdminDashboardPage() {
     .ticket { width: 320px; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid #e4e4e7; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
     .head { background: #18181b; color: #fff; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
     .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand span { color: #d97706; }
-    .badge { background: #165a48; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.06em; }
+    .brand span { color: ${escapeHtml(BRAND_CSS_VARS["--brand-accent"])}; }
+    .badge { background: ${escapeHtml(BRAND_CSS_VARS["--brand-primary-dark"])}; color: #fff; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.06em; }
     .body { padding: 20px; }
     .movie { font-size: 17px; font-weight: 800; color: #09090b; line-height: 1.25; margin-bottom: 4px; text-transform: uppercase; }
     .cinema { font-size: 11px; color: #52525b; margin-bottom: 16px; }
@@ -2372,7 +2372,7 @@ export default function AdminDashboardPage() {
       <div className="w-full max-w-[1440px] rounded-[24px] sm:rounded-[28px] bg-[#F7FAF8] border border-[#CDE0D7] shadow-[0_24px_65px_-12px_rgba(18,65,50,0.14)] overflow-hidden flex flex-col lg:flex-row h-auto lg:h-[94vh] lg:max-h-[94vh]">
         {/* Forest Emerald Sidebar - Modern Anti-Slop Animated & Sticky */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#134E3F] via-[#165A48] to-[#0D3B2E] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-full lg:max-h-[94vh] lg:w-60 p-4 lg:rounded-l-[28px] shrink-0 select-none font-['Plus_Jakarta_Sans',sans-serif] shadow-xl border-r border-white/10 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[var(--brand-primary-dark)] via-[var(--brand-primary-dark)] to-[var(--brand-primary-deep)] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-full lg:max-h-[94vh] lg:w-60 p-4 lg:rounded-l-[28px] shrink-0 select-none font-['Plus_Jakarta_Sans',sans-serif] shadow-xl border-r border-white/10 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
             }`}
         >
           <div className="flex flex-col h-full space-y-4">
@@ -2519,7 +2519,7 @@ export default function AdminDashboardPage() {
                   value={globalSearch}
                   onChange={(e) => setGlobalSearch(e.target.value)}
                   placeholder="Search film, jadwal, atau booking..."
-                  className="w-full pl-9 pr-4 py-2 rounded-full border border-slate-200/90 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#165A48]/20 focus:border-[#165A48]"
+                  className="w-full pl-9 pr-4 py-2 rounded-full border border-slate-200/90 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary-dark)]/20 focus:border-[var(--brand-primary-dark)]"
                 />
                 <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               </div>
@@ -2530,7 +2530,7 @@ export default function AdminDashboardPage() {
               {/* User Avatar Pill matching [ YN ] in reference */}
               <div className="flex items-center gap-2 pl-1">
                 <div
-                  className="w-8 h-8 rounded-full bg-[#165A48] text-white font-bold text-xs flex items-center justify-center shadow-xs tabular-nums"
+                  className="w-8 h-8 rounded-full bg-[var(--brand-primary-dark)] text-white font-bold text-xs flex items-center justify-center shadow-xs tabular-nums"
                   title={`${currentUser?.fullName || "Staff"} (${currentUser?.role})`}
                 >
                   {(currentUser?.fullName || "YN").slice(0, 2).toUpperCase()}
@@ -2556,7 +2556,7 @@ export default function AdminDashboardPage() {
                 {/* Left Column (2/3 width on desktop) */}
                 <div className="lg:col-span-2 space-y-5">
                   {/* 1. Analytics Bar Chart Card */}
-                  <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
+                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <h2 className="text-sm font-bold text-slate-900">Analytics</h2>
@@ -2575,7 +2575,7 @@ export default function AdminDashboardPage() {
                         <select
                           value={analyticsPeriod}
                           onChange={(e) => setAnalyticsPeriod(e.target.value)}
-                          className="appearance-none bg-[#165A48] hover:bg-[#11493A] text-white text-[11px] font-semibold pl-7 pr-7 py-1.5 rounded-lg shadow-2xs cursor-pointer focus:outline-none transition"
+                          className="appearance-none bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white text-[11px] font-semibold pl-7 pr-7 py-1.5 rounded-lg shadow-2xs cursor-pointer focus:outline-none transition"
                         >
                           <option value="3_MONTHS">3 Months</option>
                           <option value="30_DAYS">30 Days</option>
@@ -2588,8 +2588,8 @@ export default function AdminDashboardPage() {
                     {/* Bar Chart Area */}
                     <div className="relative pt-6 pb-2">
                       {/* Target Threshold Dotted Line */}
-                      <div className="absolute top-10 left-0 right-0 border-b-2 border-dashed border-[#F59E0B]/60 z-0 flex justify-end">
-                        <span className="text-[9px] tabular-nums text-[#D97706] bg-amber-50 px-1.5 py-0.2 rounded -mt-2.5 font-bold">
+                      <div className="absolute top-10 left-0 right-0 border-b-2 border-dashed border-[var(--brand-accent-light)]/60 z-0 flex justify-end">
+                        <span className="text-[9px] tabular-nums text-[var(--brand-accent)] bg-amber-50 px-1.5 py-0.2 rounded -mt-2.5 font-bold">
                           Target 80%
                         </span>
                       </div>
@@ -2611,8 +2611,8 @@ export default function AdminDashboardPage() {
                                   key={bar.label || bIdx}
                                   className={`w-3 sm:w-4 rounded-t-sm transition-all duration-300 cursor-pointer ${bar.revenue > 0
                                     ? bIdx % 2 === 0
-                                      ? "bg-[#72B29D] hover:bg-[#165A48]"
-                                      : "bg-[#5EAA94] hover:bg-[#165A48]"
+                                      ? "bg-[var(--brand-primary-muted)] hover:bg-[var(--brand-primary-dark)]"
+                                      : "bg-[var(--brand-primary-mid)] hover:bg-[var(--brand-primary-dark)]"
                                     : "bg-slate-200/70 hover:bg-slate-300"
                                     }`}
                                   style={{ height: `${pct}%` }}
@@ -2643,7 +2643,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* 2. Visitors & Performance Metrics Card (Real DB) */}
-                  <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
+                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-4">
                     <h3 className="text-sm font-bold text-slate-900">Visitors & Performa</h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
@@ -2712,13 +2712,13 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* 3. Transaksi Terbaru (Real DB Feed) */}
-                  <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-3">
+                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-slate-900">Booking Terbaru</h3>
                       <button
                         type="button"
                         onClick={() => setActiveTab("transactions")}
-                        className="text-[11px] font-semibold text-[#165A48] hover:underline"
+                        className="text-[11px] font-semibold text-[var(--brand-primary-dark)] hover:underline"
                       >
                         Lihat Semua →
                       </button>
@@ -2759,7 +2759,7 @@ export default function AdminDashboardPage() {
                 {/* Right Column (1/3 width on desktop) */}
                 <div className="space-y-5">
                   {/* 4. Live Stock & Sales Wave Chart (Real DB) */}
-                  <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-4">
+                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-slate-900">Tren Penjualan</h3>
                     </div>
@@ -2796,14 +2796,14 @@ export default function AdminDashboardPage() {
                         <svg className="w-full h-full overflow-visible" viewBox="0 0 280 80" preserveAspectRatio="none">
                           <defs>
                             <linearGradient id="emeraldGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#165A48" stopOpacity="0.25" />
-                              <stop offset="100%" stopColor="#165A48" stopOpacity="0" />
+                              <stop offset="0%" stopColor="var(--brand-primary-dark)" stopOpacity="0.25" />
+                              <stop offset="100%" stopColor="var(--brand-primary-dark)" stopOpacity="0" />
                             </linearGradient>
                           </defs>
                           <path d={salesWave.areaPath} fill="url(#emeraldGradient)" />
                           <path
                             d={salesWave.linePath}
-                            stroke="#165A48"
+                            stroke="var(--brand-primary-dark)"
                             strokeWidth="2.5"
                             fill="none"
                             strokeLinecap="round"
@@ -2829,7 +2829,7 @@ export default function AdminDashboardPage() {
                           key={f}
                           onClick={() => setSalesFreq(f.toUpperCase())}
                           className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${salesFreq === f.toUpperCase()
-                            ? "bg-[#72B29D] text-white font-bold shadow-2xs"
+                            ? "bg-[var(--brand-primary-muted)] text-white font-bold shadow-2xs"
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                             }`}
                         >
@@ -2840,7 +2840,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* 5. Top Film Box Office (Real DB) */}
-                  <div className="rounded-2xl bg-white p-5 border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-3">
+                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-slate-900 tracking-tight">Film Terlaris</h4>
                       <span className="text-[10px] tabular-nums text-slate-400">Box Office</span>
@@ -2850,7 +2850,7 @@ export default function AdminDashboardPage() {
                         {dashboardData.topProducts.slice(0, 4).map((prod, idx) => (
                           <li key={prod.id} className="flex items-center justify-between gap-2" title={`${prod.title} (${prod.tickets_sold} tiket)`}>
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="w-5 h-5 rounded-md bg-[#EBF3EF] text-[#165A48] font-bold tabular-nums text-[10px] flex items-center justify-center shrink-0">
+                              <span className="w-5 h-5 rounded-md bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] font-bold tabular-nums text-[10px] flex items-center justify-center shrink-0">
                                 {idx + 1}
                               </span>
                               <span className="truncate font-semibold text-slate-800">{prod.title}</span>
@@ -2997,7 +2997,7 @@ export default function AdminDashboardPage() {
                         )}
                         <button
                           onClick={() => openScheduleModal()}
-                          className="px-3.5 py-1.5 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
+                          className="px-3.5 py-1.5 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
                         >
                           <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
                           <span>Tambah Jadwal</span>
@@ -3016,7 +3016,7 @@ export default function AdminDashboardPage() {
                   <div className="border border-zinc-200/80 rounded-2xl p-4 bg-white shadow-2xs">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
-                        <IconClapper className="w-4 h-4 text-[#165A48]" />
+                        <IconClapper className="w-4 h-4 text-[var(--brand-primary-dark)]" />
                         <span className="text-xs font-bold text-slate-900">
                           Katalog Film
                         </span>
@@ -3026,7 +3026,7 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {/* Multi-Day Repeat Selector for Drag & Drop */}
-                      <div className="flex items-center gap-1 bg-[#F4F8F5] p-1 rounded-xl border border-[#DCE8E2] w-fit">
+                      <div className="flex items-center gap-1 bg-[var(--brand-primary-soft)] p-1 rounded-xl border border-[var(--brand-primary-border)] w-fit">
                         <span className="text-[10px] font-semibold text-slate-500 px-1.5">Terapkan:</span>
                         {[1, 3, 7, 14].map((d) => (
                           <button
@@ -3034,7 +3034,7 @@ export default function AdminDashboardPage() {
                             type="button"
                             onClick={() => setDragRepeatDays(d)}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${dragRepeatDays === d
-                              ? "bg-[#165A48] text-white shadow-2xs"
+                              ? "bg-[var(--brand-primary-dark)] text-white shadow-2xs"
                               : "text-slate-600 hover:text-slate-900 hover:bg-white"
                               }`}
                           >
@@ -3097,14 +3097,14 @@ export default function AdminDashboardPage() {
                               setSelectedCinemaId(String(cinema.id));
                               setSelectedStudioTab("FIRST");
                             }}
-                            className="text-left p-5 rounded-2xl bg-white border border-[#E2EBE6] hover:border-[#165A48] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] hover:shadow-md transition-all duration-200 group space-y-3"
+                            className="text-left p-5 rounded-2xl bg-white border border-[var(--brand-primary-border)] hover:border-[var(--brand-primary-dark)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] hover:shadow-md transition-all duration-200 group space-y-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <span className="inline-block text-[10px] tabular-nums font-bold px-2 py-0.5 rounded-full bg-[#EBF3EF] text-[#165A48] mb-1.5">
+                                <span className="inline-block text-[10px] tabular-nums font-bold px-2 py-0.5 rounded-full bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] mb-1.5">
                                   {cinema.city || "JABODETABEK"}
                                 </span>
-                                <h3 className="font-bold text-slate-900 text-sm group-hover:text-[#165A48] transition">
+                                <h3 className="font-bold text-slate-900 text-sm group-hover:text-[var(--brand-primary-dark)] transition">
                                   {cinema.name}
                                 </h3>
                               </div>
@@ -3117,7 +3117,7 @@ export default function AdminDashboardPage() {
                               <span className="text-slate-500 tabular-nums text-[11px]">
                                 {branchStudios.length} Studio
                               </span>
-                              <span className="font-bold text-[#165A48] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                              <span className="font-bold text-[var(--brand-primary-dark)] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                                 <span>Kelola Jadwal</span>
                                 <IconChevronRight className="w-3.5 h-3.5" />
                               </span>
@@ -3129,8 +3129,8 @@ export default function AdminDashboardPage() {
 
                     {/* Read-Only Global Schedule Summary for Selected Date */}
                     {daySchedules.length > 0 && (
-                      <div className="rounded-2xl bg-white border border-[#E2EBE6] overflow-hidden shadow-xs">
-                        <div className="px-4 py-3 bg-[#F4F8F5] border-b border-[#E2EBE6] flex items-center justify-between">
+                      <div className="rounded-2xl bg-white border border-[var(--brand-primary-border)] overflow-hidden shadow-xs">
+                        <div className="px-4 py-3 bg-[var(--brand-primary-soft)] border-b border-[var(--brand-primary-border)] flex items-center justify-between">
                           <span className="text-xs font-bold text-slate-800">
                             Pantauan Tayang Hari Ini ({daySchedules.length} Sesi)
                           </span>
@@ -3140,7 +3140,7 @@ export default function AdminDashboardPage() {
                           {daySchedules.slice(0, 12).map((s) => (
                             <div key={s.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
                               <div className="flex items-center gap-3 min-w-0">
-                                <span className="tabular-nums font-bold text-[#165A48] tabular-nums shrink-0">
+                                <span className="tabular-nums font-bold text-[var(--brand-primary-dark)] tabular-nums shrink-0">
                                   {s.start_time.slice(0, 5)} WIB
                                 </span>
                                 <div className="min-w-0">
@@ -3271,7 +3271,7 @@ export default function AdminDashboardPage() {
                           <div className="overflow-x-auto">
                             <div className="min-w-[680px]">
                               {/* 5-Minute Column Header */}
-                              <div className="flex items-center bg-[#F4F8F5] border-b border-zinc-200 text-[10px] tabular-nums font-bold text-slate-500 select-none">
+                              <div className="flex items-center bg-[var(--brand-primary-soft)] border-b border-zinc-200 text-[10px] tabular-nums font-bold text-slate-500 select-none">
                                 <div className="w-20 shrink-0 py-2.5 text-center border-r border-zinc-200 uppercase tracking-wider">
                                   Jam
                                 </div>
@@ -3357,7 +3357,7 @@ export default function AdminDashboardPage() {
                                                 title={isCellOccupied ? "Terpakai" : !isScheduleReadOnly ? `Klik atau drop untuk jam ${cellTimeStr} WIB` : cellTimeStr}
                                               >
                                                 {!isScheduleReadOnly && !isCellOccupied && (
-                                                  <span className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md bg-emerald-100 text-[#165A48] flex items-center justify-center pointer-events-none transition-all duration-150 scale-90 group-hover:scale-100">
+                                                  <span className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md bg-emerald-100 text-[var(--brand-primary-dark)] flex items-center justify-center pointer-events-none transition-all duration-150 scale-90 group-hover:scale-100">
                                                     <IconPlus className="w-3 h-3" />
                                                   </span>
                                                 )}
@@ -3397,8 +3397,8 @@ export default function AdminDashboardPage() {
                                                 onClick={(e) => e.stopPropagation()}
                                                 style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                                                 className={`pointer-events-auto absolute top-0 bottom-0 flex items-center justify-between px-3 overflow-hidden select-none transition ${isStartSeg
-                                                  ? "bg-[#165A48] text-white border border-[#11493A] shadow-xs rounded-l-xl"
-                                                  : "bg-[#E6F2EC] text-[#165A48] border-y border-[#B2D8C6] rounded-l-none border-l-0"
+                                                  ? "bg-[var(--brand-primary-dark)] text-white border border-[var(--brand-primary-darker)] shadow-xs rounded-l-xl"
+                                                  : "bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] border-y border-[var(--brand-primary-border)] rounded-l-none border-l-0"
                                                   } ${isEndSeg ? "rounded-r-xl border-r" : "rounded-r-none border-r-0"
                                                   } ${!isScheduleReadOnly
                                                     ? isStartSeg
@@ -3476,9 +3476,9 @@ export default function AdminDashboardPage() {
                                                   </>
                                                 ) : (
                                                   <div className="flex items-center justify-between w-full gap-2 min-w-0">
-                                                    <div className="flex-1 border-t border-dashed border-[#165A48]/35" />
+                                                    <div className="flex-1 border-t border-dashed border-[var(--brand-primary-dark)]/35" />
                                                     {isEndSeg && (
-                                                      <span className="text-[10px] tabular-nums font-bold text-[#165A48] bg-white/80 border border-[#9ECFB9] px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                                                      <span className="text-[10px] tabular-nums font-bold text-[var(--brand-primary-dark)] bg-white/80 border border-[var(--brand-primary-border)] px-2 py-0.5 rounded-full shrink-0 tabular-nums">
                                                         Selesai {item.end_time.slice(0, 5)}
                                                       </span>
                                                     )}
@@ -3803,7 +3803,7 @@ export default function AdminDashboardPage() {
                                           <button
                                             type="button"
                                             onClick={() => openEditScheduleModal(s)}
-                                            className="text-[#165A48] hover:underline font-semibold"
+                                            className="text-[var(--brand-primary-dark)] hover:underline font-semibold"
                                           >
                                             Edit
                                           </button>
@@ -3966,7 +3966,7 @@ export default function AdminDashboardPage() {
                         <select
                           value={scheduleForm.repeatDays || 1}
                           onChange={(e) => setScheduleForm({ ...scheduleForm, repeatDays: Number(e.target.value) })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white focus:outline-none focus:border-[#165A48]"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         >
                           <option value={1}>1 Hari (Tanggal ini)</option>
                           <option value={3}>3 Hari berturut-turut</option>
@@ -3988,7 +3988,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingSchedule || Boolean(collisionWarning)}
-                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-95 shadow-xs"
+                        className="px-4 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-95 shadow-xs"
                       >
                         {isSubmittingSchedule ? "Menyimpan..." : editingScheduleId ? "Simpan Perubahan" : "Simpan Jadwal"}
                       </button>
@@ -4040,7 +4040,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={handleExportExcel}
                       disabled={isExportingExcel || transactions.length === 0}
-                      className="px-4 py-2 bg-[#D97706] hover:bg-[#B45309] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="px-4 py-2 bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <IconDownload className="w-4 h-4" />
                       <span>{isExportingExcel ? "Mengekspor..." : "Ekspor Excel (.xls)"}</span>
@@ -4051,7 +4051,7 @@ export default function AdminDashboardPage() {
                 {/* KPI Summary Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                   {/* Total Revenue */}
-                  <div className="p-4 bg-white border border-[#E2EBE6] rounded-2xl shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-1">
+                  <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
                       <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
                         Omzet Lunas
@@ -4067,7 +4067,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Total Bookings */}
-                  <div className="p-4 bg-white border border-[#E2EBE6] rounded-2xl shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-1">
+                  <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
                       <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
                         Volume Pesanan
@@ -4083,14 +4083,14 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Total Tickets Sold */}
-                  <div className="p-4 bg-white border border-[#E2EBE6] rounded-2xl shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-1">
+                  <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
                       <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
                         Tiket Terjual
                       </span>
                       <span className="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_6px_#F59E0B]" />
                     </div>
-                    <div className="text-lg sm:text-2xl font-black text-[#D97706] font-sans tabular-nums tracking-tight">
+                    <div className="text-lg sm:text-2xl font-black text-[var(--brand-accent)] font-sans tabular-nums tracking-tight">
                       {transactionsMeta.totalTickets} <span className="text-xs font-normal text-slate-500">Lembar</span>
                     </div>
                     <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
@@ -4099,7 +4099,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Conversion Rate */}
-                  <div className="p-4 bg-white border border-[#E2EBE6] rounded-2xl shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-1">
+                  <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
                       <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-400">
                         Konversi Bayar
@@ -4421,7 +4421,7 @@ export default function AdminDashboardPage() {
                             <td className="py-3 px-3 text-center text-[11px] text-zinc-500 font-normal">
                               -
                             </td>
-                            <td className="py-3 px-3 text-right font-sans font-black text-sm text-[#D97706] tabular-nums tracking-tight">
+                            <td className="py-3 px-3 text-right font-sans font-black text-sm text-[var(--brand-accent)] tabular-nums tracking-tight">
                               Rp {Number(transactionsMeta.totalRevenue).toLocaleString("id-ID")}
                             </td>
                             <td className="py-3 px-3 text-center tabular-nums text-[10px] text-slate-500 font-normal">
@@ -4489,7 +4489,7 @@ export default function AdminDashboardPage() {
                     {isAdmin && (
                       <button
                         onClick={openAddMovieModal}
-                        className="px-3.5 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
+                        className="px-3.5 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
                       >
                         <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
                         <span>Tambah Film</span>
@@ -4550,7 +4550,7 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => openEditMovieModal(m)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#EBF3EF] hover:bg-[#D4E7DE] text-[#165A48] font-semibold text-[11px] inline-flex items-center gap-1 transition"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[var(--brand-primary-soft)] hover:bg-[var(--brand-primary-soft-hover)] text-[var(--brand-primary-dark)] font-semibold text-[11px] inline-flex items-center gap-1 transition"
                                   title="Edit Film"
                                 >
                                   <IconEdit className="w-3.5 h-3.5" />
@@ -4591,10 +4591,10 @@ export default function AdminDashboardPage() {
             {activeTab === "scanner" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left Column: Camera QR Scanner & Manual Code Input */}
-                <div className="lg:col-span-6 rounded-2xl bg-white border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] p-5 space-y-4">
+                <div className="lg:col-span-6 rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] p-5 space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#EBF3EF] text-[#165A48] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] flex items-center justify-center">
                         <IconBarcode className="w-4 h-4" />
                       </div>
                       <div>
@@ -4611,13 +4611,13 @@ export default function AdminDashboardPage() {
                       className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition"
                       title="Ekspor Log Validasi Tiket ke Excel (.xls)"
                     >
-                      <IconDownload className="w-3.5 h-3.5 text-[#165A48]" />
+                      <IconDownload className="w-3.5 h-3.5 text-[var(--brand-primary-dark)]" />
                       <span>Ekspor Log</span>
                     </button>
                   </div>
 
                   {/* Live Camera QR Viewport */}
-                  <div className="rounded-2xl border border-[#DCE8E2] bg-[#F4F8F5] overflow-hidden">
+                  <div className="rounded-2xl border border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] overflow-hidden">
                     {cameraActive ? (
                       <div className="relative bg-slate-900 aspect-video w-full flex items-center justify-center overflow-hidden">
                         <video
@@ -4640,13 +4640,13 @@ export default function AdminDashboardPage() {
                       </div>
                     ) : (
                       <div className="py-8 px-4 flex flex-col items-center justify-center text-center space-y-3">
-                        <div className="w-11 h-11 rounded-2xl bg-white border border-[#DCE8E2] flex items-center justify-center text-[#165A48] shadow-2xs">
+                        <div className="w-11 h-11 rounded-2xl bg-white border border-[var(--brand-primary-border)] flex items-center justify-center text-[var(--brand-primary-dark)] shadow-2xs">
                           <IconBarcode className="w-5 h-5" />
                         </div>
                         <button
                           type="button"
                           onClick={startCamera}
-                          className="px-4 py-2 rounded-xl bg-[#165A48] hover:bg-[#11493A] text-white font-bold text-xs shadow-xs transition active:scale-95"
+                          className="px-4 py-2 rounded-xl bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white font-bold text-xs shadow-xs transition active:scale-95"
                         >
                           Aktifkan Kamera QR
                         </button>
@@ -4667,14 +4667,14 @@ export default function AdminDashboardPage() {
                         value={ticketInput}
                         onChange={(e) => setTicketInput(e.target.value)}
                         placeholder="Atau ketik kode booking CP-XXXXXX..."
-                        className="w-full px-3.5 py-2.5 pl-9 border border-slate-200 rounded-xl text-xs tabular-nums uppercase focus:outline-none focus:border-[#165A48] focus:ring-2 focus:ring-[#165A48]/15 bg-white text-slate-900"
+                        className="w-full px-3.5 py-2.5 pl-9 border border-slate-200 rounded-xl text-xs tabular-nums uppercase focus:outline-none focus:border-[var(--brand-primary-dark)] focus:ring-2 focus:ring-[var(--brand-primary-dark)]/15 bg-white text-slate-900"
                       />
                       <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                     </div>
                     <button
                       type="submit"
                       disabled={scannerLoading || !ticketInput.trim()}
-                      className="px-5 py-2.5 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-95 shadow-xs"
+                      className="px-5 py-2.5 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-95 shadow-xs"
                     >
                       {scannerLoading ? "Memeriksa..." : "Verifikasi"}
                     </button>
@@ -4700,7 +4700,7 @@ export default function AdminDashboardPage() {
                 {/* Right Column: Ticket Verification Detail & Check-In */}
                 <div className="lg:col-span-6">
                   {verifiedTicket?.booking ? (
-                    <div className="rounded-2xl bg-white border border-[#E2EBE6] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] p-5 space-y-4">
+                    <div className="rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] p-5 space-y-4">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                           <span className="text-[10px] tabular-nums text-slate-400 uppercase tracking-wider block">
@@ -4731,7 +4731,7 @@ export default function AdminDashboardPage() {
                         </div>
                         <div>
                           <span className="text-[10px] tabular-nums text-slate-400 block uppercase">Auditorium</span>
-                          <span className="font-bold text-[#165A48] text-sm block">
+                          <span className="font-bold text-[var(--brand-primary-dark)] text-sm block">
                             {verifiedTicket.booking.studio_name}
                           </span>
                         </div>
@@ -4776,7 +4776,7 @@ export default function AdminDashboardPage() {
                             scannerLoading ||
                             verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
                           }
-                          className="flex-1 py-3 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2"
+                          className="flex-1 py-3 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2"
                         >
                           <IconCheck className="w-4 h-4" />
                           <span>
@@ -4796,8 +4796,8 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl bg-white border border-dashed border-[#DCE8E2] p-10 text-center flex flex-col items-center justify-center space-y-2">
-                      <div className="w-10 h-10 rounded-xl bg-[#F4F8F5] text-[#165A48] flex items-center justify-center">
+                    <div className="rounded-2xl bg-white border border-dashed border-[var(--brand-primary-border)] p-10 text-center flex flex-col items-center justify-center space-y-2">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] flex items-center justify-center">
                         <IconBarcode className="w-5 h-5" />
                       </div>
                       <span className="text-xs font-bold text-slate-800">Belum Ada Tiket Dipindai</span>
@@ -4888,7 +4888,7 @@ export default function AdminDashboardPage() {
                               setSelectedCinemaId(cinema.id);
                               setActiveTab("schedules");
                             }}
-                            className="text-xs font-semibold text-[#D97706] hover:underline flex items-center gap-1"
+                            className="text-xs font-semibold text-[var(--brand-accent)] hover:underline flex items-center gap-1"
                           >
                             <span>Lihat Jadwal</span>
                             <IconChevronRight className="w-3 h-3" />
@@ -4908,7 +4908,7 @@ export default function AdminDashboardPage() {
                   /* STEP 3: DETAIL STUDIO & INTERACTIVE SEAT MAP BUILDER */
                   <div className="space-y-4">
                     {/* Top Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#E2EBE6] shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-xs">
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
@@ -4921,7 +4921,7 @@ export default function AdminDashboardPage() {
                         <div>
                           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                             <span>{activeDetailStudio.name}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-[#EBF3EF] text-[#165A48] tabular-nums text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] tabular-nums text-[10px] font-bold">
                               {activeDetailStudio.studio_type}
                             </span>
                           </h2>
@@ -4935,14 +4935,14 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={handleSaveSeatMap}
                         disabled={isSavingSeats || seatMapLoading}
-                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold text-xs shadow-xs transition active:scale-95 disabled:opacity-50"
+                        className="px-4 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold text-xs shadow-xs transition active:scale-95 disabled:opacity-50"
                       >
                         {isSavingSeats ? "Menyimpan..." : "Simpan Denah Kursi"}
                       </button>
                     </div>
 
                     {/* Seat Map Controls & Brush Palette */}
-                    <div className="p-4 rounded-2xl bg-white border border-[#E2EBE6] shadow-xs flex flex-wrap items-center justify-between gap-4">
+                    <div className="p-4 rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-xs flex flex-wrap items-center justify-between gap-4">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-semibold text-slate-700">Ukuran Grid:</span>
                         <input
@@ -4986,7 +4986,7 @@ export default function AdminDashboardPage() {
                             key={b.id}
                             type="button"
                             onClick={() => setSeatBrush(b.id)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${b.cls} ${seatBrush === b.id ? "ring-2 ring-[#165A48] ring-offset-1" : "opacity-75 hover:opacity-100"
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${b.cls} ${seatBrush === b.id ? "ring-2 ring-[var(--brand-primary-dark)] ring-offset-1" : "opacity-75 hover:opacity-100"
                               }`}
                           >
                             {b.id === "AISLE" ? (
@@ -5001,14 +5001,14 @@ export default function AdminDashboardPage() {
                     </div>
 
                     {/* Interactive Visual Seat Map Canvas */}
-                    <div className="p-6 rounded-2xl bg-white border border-[#E2EBE6] shadow-xs overflow-x-auto">
+                    <div className="p-6 rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-xs overflow-x-auto">
                       {seatMapLoading ? (
                         <div className="py-12 text-center text-xs text-slate-400">Memuat denah kursi dari database...</div>
                       ) : (
                         <div className="min-w-[520px] flex flex-col items-center space-y-6">
                           {/* Cinema Screen */}
                           <div className="w-3/4 max-w-md text-center space-y-1">
-                            <div className="h-2 rounded-full bg-gradient-to-r from-slate-200 via-[#165A48] to-slate-200 shadow-xs" />
+                            <div className="h-2 rounded-full bg-gradient-to-r from-slate-200 via-[var(--brand-primary-dark)] to-slate-200 shadow-xs" />
                             <span className="text-[10px] tabular-nums tracking-[0.25em] text-slate-400 uppercase block">
                               LAYAR BIOSKOP
                             </span>
@@ -5133,14 +5133,14 @@ export default function AdminDashboardPage() {
                             key={cinema.id}
                             type="button"
                             onClick={() => setStudioBranchId(String(cinema.id))}
-                            className="text-left p-5 rounded-2xl bg-white border border-[#E2EBE6] hover:border-[#165A48] shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] hover:shadow-md transition-all group space-y-3"
+                            className="text-left p-5 rounded-2xl bg-white border border-[var(--brand-primary-border)] hover:border-[var(--brand-primary-dark)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] hover:shadow-md transition-all group space-y-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <span className="inline-block text-[10px] tabular-nums font-bold px-2 py-0.5 rounded-full bg-[#EBF3EF] text-[#165A48] mb-1.5">
+                                <span className="inline-block text-[10px] tabular-nums font-bold px-2 py-0.5 rounded-full bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] mb-1.5">
                                   {cinema.city || "JABODETABEK"}
                                 </span>
-                                <h3 className="font-bold text-slate-900 text-sm group-hover:text-[#165A48] transition">
+                                <h3 className="font-bold text-slate-900 text-sm group-hover:text-[var(--brand-primary-dark)] transition">
                                   {cinema.name}
                                 </h3>
                               </div>
@@ -5150,7 +5150,7 @@ export default function AdminDashboardPage() {
                             </div>
                             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                               <span className="text-slate-500 tabular-nums text-[11px]">{cSeats} Total Kursi</span>
-                              <span className="font-bold text-[#165A48] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                              <span className="font-bold text-[var(--brand-primary-dark)] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                                 <span>Kelola Studio</span>
                                 <IconChevronRight className="w-3.5 h-3.5" />
                               </span>
@@ -5188,7 +5188,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setStudioModalOpen(true)}
-                        className="px-3.5 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
+                        className="px-3.5 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
                       >
                         <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
                         <span>Tambah Studio</span>
@@ -5199,7 +5199,7 @@ export default function AdminDashboardPage() {
                       {branchStudiosList.map((st) => (
                         <div
                           key={st.id}
-                          className="p-5 border border-[#E2EBE6] hover:border-[#165A48] rounded-2xl bg-white shadow-[0_2px_12px_-4px_rgba(22,90,72,0.06)] space-y-3 transition"
+                          className="p-5 border border-[var(--brand-primary-border)] hover:border-[var(--brand-primary-dark)] rounded-2xl bg-white shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-3 transition"
                         >
                           <div className="flex items-center justify-between">
                             <p className="font-bold text-slate-900 text-sm">{st.name}</p>
@@ -5214,7 +5214,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => openStudioSeatDetail(st)}
-                              className="px-3 py-1.5 rounded-xl bg-[#EBF3EF] hover:bg-[#D4E7DE] text-[#165A48] font-bold text-[11px] flex items-center gap-1 transition"
+                              className="px-3 py-1.5 rounded-xl bg-[var(--brand-primary-soft)] hover:bg-[var(--brand-primary-soft-hover)] text-[var(--brand-primary-dark)] font-bold text-[11px] flex items-center gap-1 transition"
                             >
                               <span>Denah Kursi</span>
                               <IconChevronRight className="w-3 h-3" />
@@ -5295,7 +5295,7 @@ export default function AdminDashboardPage() {
                     {(isAdmin || isCinemaOfficer) && (
                       <button
                         onClick={openAddUserModal}
-                        className="px-3.5 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
+                        className="px-3.5 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
                       >
                         <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
                         <span>{isCinemaOfficer ? "Tambah Kasir" : "Tambah Admin Cabang"}</span>
@@ -5495,7 +5495,7 @@ export default function AdminDashboardPage() {
                         placeholder="Contoh: Agak Laen 2"
                         value={movieForm.title}
                         onChange={(e) => setMovieForm({ ...movieForm, title: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         required
                       />
                     </div>
@@ -5508,7 +5508,7 @@ export default function AdminDashboardPage() {
                           placeholder="Drama, Horor"
                           value={movieForm.genre}
                           onChange={(e) => setMovieForm({ ...movieForm, genre: e.target.value })}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           required
                         />
                       </div>
@@ -5519,7 +5519,7 @@ export default function AdminDashboardPage() {
                           min={30}
                           value={movieForm.durationMinutes}
                           onChange={(e) => setMovieForm({ ...movieForm, durationMinutes: e.target.value })}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[#165A48]"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           required
                         />
                       </div>
@@ -5586,7 +5586,7 @@ export default function AdminDashboardPage() {
                         type="text"
                         value={movieForm.trailerUrl || ""}
                         onChange={(e) => setMovieForm({ ...movieForm, trailerUrl: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#165A48]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
                       />
                       <p className="mt-1 text-[10px] text-slate-400">
@@ -5622,7 +5622,7 @@ export default function AdminDashboardPage() {
                         </div>
 
                         <div className="flex-1 space-y-2">
-                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EBF3EF] hover:bg-[#D8ECE2] text-[#165A48] font-bold text-[11px] cursor-pointer transition">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--brand-primary-soft)] hover:bg-[var(--brand-primary-soft-hover)] text-[var(--brand-primary-dark)] font-bold text-[11px] cursor-pointer transition">
                             <IconPlus className="w-3.5 h-3.5" />
                             <span>Upload Gambar (JPG/PNG)</span>
                             <input
@@ -5638,7 +5638,7 @@ export default function AdminDashboardPage() {
                             placeholder="Atau URL / path: /poster-film.jpg"
                             value={movieForm.posterSrc}
                             onChange={(e) => setMovieForm({ ...movieForm, posterSrc: e.target.value, posterDataUrl: "" })}
-                            className="w-full px-3 py-1.5 border border-slate-200 rounded-xl text-[11px] tabular-nums focus:outline-none focus:border-[#165A48]"
+                            className="w-full px-3 py-1.5 border border-slate-200 rounded-xl text-[11px] tabular-nums focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           />
                         </div>
                       </div>
@@ -5655,7 +5655,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingMovie}
-                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold disabled:opacity-50"
+                        className="px-4 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold disabled:opacity-50"
                       >
                         {isSubmittingMovie ? "Menyimpan..." : editingMovieId ? "Simpan Perubahan" : "Simpan Film"}
                       </button>
@@ -5687,7 +5687,7 @@ export default function AdminDashboardPage() {
                         placeholder="Contoh: Studio 4 Regular"
                         value={studioForm.name}
                         onChange={(e) => setStudioForm({ ...studioForm, name: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         required
                       />
                     </div>
@@ -5743,7 +5743,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingStudio}
-                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold disabled:opacity-50"
+                        className="px-4 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold disabled:opacity-50"
                       >
                         {isSubmittingStudio ? "Membuat..." : "Simpan Studio"}
                       </button>
@@ -5838,7 +5838,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingCinema}
-                        className="px-4 py-2 bg-[#D97706] hover:bg-[#B45309] text-white rounded-xl text-xs font-bold disabled:opacity-50 transition active:scale-95 shadow-xs"
+                        className="px-4 py-2 bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white rounded-xl text-xs font-bold disabled:opacity-50 transition active:scale-95 shadow-xs"
                       >
                         {isSubmittingCinema ? "Menyimpan..." : "Simpan Cabang Bioskop"}
                       </button>
@@ -5879,7 +5879,7 @@ export default function AdminDashboardPage() {
                         placeholder={isCinemaOfficer ? "Contoh: Rina Kasir" : "Contoh: Budi Admin Cabang"}
                         value={userForm.name}
                         onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         required
                       />
                     </div>
@@ -5892,7 +5892,7 @@ export default function AdminDashboardPage() {
                           placeholder={`staff@${BRAND_SLUG}.id`}
                           value={userForm.email}
                           onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           required
                         />
                       </div>
@@ -5903,7 +5903,7 @@ export default function AdminDashboardPage() {
                           placeholder="081234567890"
                           value={userForm.phoneNumber}
                           onChange={(e) => setUserForm((prev) => ({ ...prev, phoneNumber: e.target.value }))}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[#165A48]"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           required
                         />
                       </div>
@@ -5916,7 +5916,7 @@ export default function AdminDashboardPage() {
                         placeholder="Minimal 6 karakter"
                         value={userForm.password}
                         onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#165A48]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
                         required
                       />
                     </div>
@@ -5935,7 +5935,7 @@ export default function AdminDashboardPage() {
                           <select
                             value={userForm.role}
                             onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
-                            className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#165A48]"
+                            className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           >
                             <option value="PETUGAS_BIOSKOP">Admin Cabang</option>
                             <option value="PETUGAS_OUTLET">Kasir Cabang</option>
@@ -5961,7 +5961,7 @@ export default function AdminDashboardPage() {
                             <select
                               value={userForm.cinemaId}
                               onChange={(e) => setUserForm((prev) => ({ ...prev, cinemaId: e.target.value }))}
-                              className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#165A48]"
+                              className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[var(--brand-primary-dark)]"
                               required
                             >
                               {dashboardData?.cinemas?.map((c) => (
@@ -5986,7 +5986,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingUser}
-                        className="px-4 py-2 bg-[#165A48] hover:bg-[#11493A] text-white rounded-xl font-bold disabled:opacity-50"
+                        className="px-4 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold disabled:opacity-50"
                       >
                         {isSubmittingUser ? "Menyimpan..." : isCinemaOfficer ? "Simpan Akun Kasir" : "Simpan Akun"}
                       </button>
@@ -6010,8 +6010,8 @@ export default function AdminDashboardPage() {
               toast.type === "error"
                 ? "#EF4444"
                 : toast.type === "warning"
-                  ? "#F59E0B"
-                  : "#D97706",
+                  ? "var(--brand-accent-light)"
+                  : "var(--brand-accent)",
           }}
         >
           <div className="shrink-0 mt-0.5">

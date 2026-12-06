@@ -236,7 +236,7 @@ export default function VerifyOtpPage() {
                 type="button"
                 onClick={handleResend}
                 disabled={isResending || secondsLeft > 270}
-                className="text-xs font-semibold text-[#D97706] hover:underline disabled:opacity-40 disabled:no-underline"
+                className="text-xs font-semibold text-[var(--brand-accent)] hover:underline disabled:opacity-40 disabled:no-underline"
               >
                 {isResending ? "Mengirim ulang..." : "Kirim ulang kode OTP"}
               </button>

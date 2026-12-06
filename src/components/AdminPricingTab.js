@@ -188,7 +188,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
                         key={d.day}
                         className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                           checked
-                            ? "bg-[#165A48] text-white border-[#165A48]"
+                            ? "bg-[var(--brand-primary-dark)] text-white border-[var(--brand-primary-dark)]"
                             : "bg-zinc-50 text-zinc-700 border-zinc-200"
                         }`}
                       >
@@ -232,7 +232,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
                     }));
                     setNewHoliday("");
                   }}
-                  className="rounded-xl bg-[#165A48] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#11493A]"
+                  className="rounded-xl bg-[var(--brand-primary-dark)] px-3.5 py-2 text-xs font-bold text-white hover:bg-[var(--brand-primary-darker)]"
                 >
                   + Tambah
                 </button>
@@ -306,7 +306,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-[#165A48]">
+                    <span className="text-[10px] font-bold uppercase text-[var(--brand-primary-dark)]">
                       {st.cinema_name || "Cabang"} • {st.studio_type || "2D"}
                     </span>
                     <h4 className="text-sm font-extrabold text-zinc-900">{st.name}</h4>
@@ -315,7 +315,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
                     type="button"
                     disabled={savingStudioId === st.id}
                     onClick={() => saveStudioPricing(st)}
-                    className="rounded-xl bg-[#165A48] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#11493A] disabled:opacity-50"
+                    className="rounded-xl bg-[var(--brand-primary-dark)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary-darker)] disabled:opacity-50"
                   >
                     {savingStudioId === st.id ? "Menyimpan..." : "Simpan"}
                   </button>

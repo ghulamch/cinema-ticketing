@@ -88,7 +88,7 @@ export default function LoginPage() {
           </div>
 
           {/* Login Card */}
-          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_rgba(217,119,6,0.08)] border border-slate-100">
+          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_var(--brand-accent-shadow)] border border-slate-100">
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Nomor Telepon Input */}
               <div>
@@ -102,7 +102,7 @@ export default function LoginPage() {
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="Contoh: 081234567890 atau email@domain.com"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
                     required
                   />
                 </div>
@@ -123,7 +123,7 @@ export default function LoginPage() {
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="Masukkan PIN kamu"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[#D97706] focus:ring-1 focus:ring-[#D97706] focus:outline-none transition tracking-wide"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition tracking-wide"
                     required
                   />
                   <button
@@ -161,7 +161,7 @@ export default function LoginPage() {
               <div className="text-center pt-1">
                 <Link
                   href="/lupa-pin"
-                  className="text-xs sm:text-[13px] font-semibold text-[#D97706] hover:underline"
+                  className="text-xs sm:text-[13px] font-semibold text-[var(--brand-accent)] hover:underline"
                 >
                   Lupa PIN?
                 </Link>
@@ -174,7 +174,7 @@ export default function LoginPage() {
             <span>Gak punya akun? </span>
             <Link
               href="/register"
-              className="font-bold text-[#D97706] hover:underline"
+              className="font-bold text-[var(--brand-accent)] hover:underline"
             >
               Yuk, buat akun
             </Link>

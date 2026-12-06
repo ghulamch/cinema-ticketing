@@ -190,7 +190,7 @@ export default function MyOrdersPage() {
           </div>
         ) : listToRender.length === 0 ? (
           <div className="rounded-2xl bg-[#E6EFF0]/70 border border-slate-200/70 py-14 px-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0E8A78]">
+            <div className="mx-auto w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[var(--brand-primary)]">
               <i className="fi fi-rr-clapperboard-play text-xl leading-none" aria-hidden="true" />
             </div>
             <h2 className="text-base font-bold text-slate-900">
@@ -295,7 +295,7 @@ export default function MyOrdersPage() {
                       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
                         expired
                           ? "border border-slate-300 bg-white text-slate-800 group-hover:bg-slate-50"
-                          : "bg-[#165A48] text-white group-hover:bg-[#11493A]"
+                          : "bg-[var(--brand-primary-dark)] text-white group-hover:bg-[var(--brand-primary-darker)]"
                       }`}
                     >
                       <span>

@@ -733,7 +733,7 @@ function MovieDetailContent() {
               <div className="rounded-xl border border-slate-200 bg-[#FAF9F5] p-4 text-left text-xs space-y-2">
                 <div className="flex justify-between border-b border-dashed border-slate-300 pb-2">
                   <span className="font-bold text-slate-900">{movie.title}</span>
-                  <span className="px-2 py-0.5 rounded bg-[#165A48] text-white text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[var(--brand-primary-dark)] text-white text-[10px] font-bold">
                     LUNAS
                   </span>
                 </div>
@@ -1011,7 +1011,7 @@ function MovieDetailContent() {
                           : `${eligiblePromos.length} ${isId ? "promo memenuhi syarat" : "eligible promos"}`}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-[#0E8A78] shrink-0">
+                    <span className="text-xs font-bold text-[var(--brand-primary)] shrink-0">
                       {appliedPromo ? (isId ? "Ganti" : "Change") : isId ? "Lihat →" : "Browse →"}
                     </span>
                   </button>
@@ -1033,7 +1033,7 @@ function MovieDetailContent() {
                             onClick={() => setSelectedPaymentId(String(pm.id))}
                             className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold text-left truncate transition ${
                               active
-                                ? "border-[#0E8A78] bg-emerald-50 text-[#165A48]"
+                                ? "border-[var(--brand-primary)] bg-emerald-50 text-[var(--brand-primary-dark)]"
                                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                           >
@@ -1083,7 +1083,7 @@ function MovieDetailContent() {
                     type="button"
                     onClick={handleConfirmBooking}
                     disabled={selectedSeats.length !== ticketQty || isBookingSubmitting}
-                    className="rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white disabled:opacity-40 transition"
+                    className="rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] py-2.5 text-xs font-bold text-white disabled:opacity-40 transition"
                   >
                     {isBookingSubmitting
                       ? isId
@@ -1148,8 +1148,8 @@ function MovieDetailContent() {
                             !eligible
                               ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
                               : isSelected
-                              ? "border-[#0E8A78] ring-2 ring-[#0E8A78]/25 bg-emerald-50/40"
-                              : "border-slate-200 bg-white hover:border-[#0E8A78] hover:shadow-md cursor-pointer"
+                              ? "border-[var(--brand-primary)] ring-2 ring-[var(--brand-primary)]/25 bg-emerald-50/40"
+                              : "border-slate-200 bg-white hover:border-[var(--brand-primary)] hover:shadow-md cursor-pointer"
                           }`}
                         >
                           <div className="relative aspect-[21/9] w-full bg-slate-100 overflow-hidden">
@@ -1165,7 +1165,7 @@ function MovieDetailContent() {
                               <div
                                 className={`h-full w-full flex flex-col justify-end p-4 text-white ${
                                   eligible
-                                    ? "bg-gradient-to-br from-[#0E8A78] to-slate-900"
+                                    ? "bg-gradient-to-br from-[var(--brand-primary)] to-slate-900"
                                     : "bg-slate-400 grayscale"
                                 }`}
                               >
@@ -1183,7 +1183,7 @@ function MovieDetailContent() {
                               </div>
                             )}
                             {isSelected && eligible && (
-                              <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0E8A78] text-white text-[10px] font-bold shadow">
+                              <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[var(--brand-primary)] text-white text-[10px] font-bold shadow">
                                 {isId ? "Terpilih" : "Selected"}
                               </span>
                             )}
@@ -1196,7 +1196,7 @@ function MovieDetailContent() {
                               </p>
                             </div>
                             {eligible && (
-                              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-[#165A48] text-[10px] font-bold shrink-0">
+                              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-[var(--brand-primary-dark)] text-[10px] font-bold shrink-0">
                                 {p.discount_label || (isId ? "Pakai" : "Apply")}
                               </span>
                             )}
@@ -1255,7 +1255,7 @@ function MovieDetailContent() {
             className="w-28 h-40 rounded-xl object-cover shadow-md border border-slate-200 shrink-0"
           />
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#165A48] block">
+            <span className="text-xs font-semibold text-[var(--brand-primary-dark)] block">
               {isAdvanceMovie
                 ? `${t.comingSoon} • ${isId ? "Rilis" : "Release"} ${movie.release_date_str || (isId ? "Segera" : "Soon")}`
                 : isId
@@ -1270,7 +1270,7 @@ function MovieDetailContent() {
               <button
                 type="button"
                 onClick={() => setTrailerOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-[#165A48]"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-[var(--brand-primary-dark)]"
               >
                 <span className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px]">
                   ▶
@@ -1360,9 +1360,9 @@ function MovieDetailContent() {
                     }
                     className={`w-14 py-2 rounded-xl text-center transition ${
                       active
-                        ? "bg-[#165A48] text-white shadow-xs"
+                        ? "bg-[var(--brand-primary-dark)] text-white shadow-xs"
                         : opt.isSelectable
-                        ? "bg-white border border-slate-200 text-slate-800 hover:border-[#165A48]"
+                        ? "bg-white border border-slate-200 text-slate-800 hover:border-[var(--brand-primary-dark)]"
                         : "bg-slate-100/70 text-slate-300 cursor-not-allowed"
                     }`}
                   >
@@ -1396,7 +1396,7 @@ function MovieDetailContent() {
                 value={branchSearch}
                 onChange={(e) => setBranchSearch(e.target.value)}
                 placeholder={isId ? "Cari cabang bioskop..." : "Search cinema branch..."}
-                className="w-full max-w-xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs focus:outline-none focus:border-[#165A48]"
+                className="w-full max-w-xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs focus:outline-none focus:border-[var(--brand-primary-dark)]"
               />
             </div>
 
@@ -1463,7 +1463,7 @@ function MovieDetailContent() {
                                           ? "bg-slate-200 text-slate-400 border border-slate-300/70 cursor-not-allowed"
                                           : started && isStaffUser
                                           ? "bg-amber-600 hover:bg-amber-700 text-white active:scale-95"
-                                          : "bg-[#0E8A78] hover:bg-[#0B7162] text-white active:scale-95"
+                                          : "bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white active:scale-95"
                                       }`}
                                     >
                                       <span>{String(st.start_time).slice(0, 5)}</span>

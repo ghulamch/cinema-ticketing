@@ -2,9 +2,9 @@
 
 const SEAT_THEMES = {
   STANDARD: {
-    backrest: "bg-[#A8D5C5] border-[#5EA38C] group-hover:bg-[#8FC6B3]",
-    armrest: "bg-[#6BB099] border-[#4A8B75]",
-    cushion: "bg-[#EBF3EF] border-[#5EA38C] border-b-[#3C7B66] text-[#165A48] group-hover:bg-[#D4E7DE]",
+    backrest: "bg-[var(--brand-primary-border)] border-[var(--brand-primary-mid)] group-hover:bg-[var(--brand-primary-muted)]",
+    armrest: "bg-[var(--brand-primary-mid)] border-[var(--brand-primary)]",
+    cushion: "bg-[var(--brand-primary-soft)] border-[var(--brand-primary-mid)] border-b-[var(--brand-primary)] text-[var(--brand-primary-dark)] group-hover:bg-[var(--brand-primary-soft-hover)]",
     accent: null,
     isVip: false,
     isSweetbox: false,
@@ -26,17 +26,17 @@ const SEAT_THEMES = {
     isSweetbox: true,
   },
   AVAILABLE: {
-    backrest: "bg-slate-200 border-slate-400 group-hover:bg-amber-100 group-hover:border-[#D97706]",
-    armrest: "bg-slate-300 border-slate-400 group-hover:bg-amber-200 group-hover:border-[#D97706]",
-    cushion: "bg-white border-slate-300 border-b-slate-400 text-slate-700 group-hover:border-[#D97706] group-hover:text-amber-900",
+    backrest: "bg-slate-200 border-slate-400 group-hover:bg-amber-100 group-hover:border-[var(--brand-accent)]",
+    armrest: "bg-slate-300 border-slate-400 group-hover:bg-amber-200 group-hover:border-[var(--brand-accent)]",
+    cushion: "bg-white border-slate-300 border-b-slate-400 text-slate-700 group-hover:border-[var(--brand-accent)] group-hover:text-amber-900",
     accent: null,
     isVip: false,
     isSweetbox: false,
   },
   SELECTED: {
-    backrest: "bg-[#165A48] border-[#0E3E31]",
-    armrest: "bg-[#11493A] border-[#0A2F25]",
-    cushion: "bg-[#165A48] border-[#0E3E31] border-b-[#0A2F25] text-white shadow-xs",
+    backrest: "bg-[var(--brand-primary-dark)] border-[var(--brand-primary-deep)]",
+    armrest: "bg-[var(--brand-primary-darker)] border-[var(--brand-primary-deep)]",
+    cushion: "bg-[var(--brand-primary-dark)] border-[var(--brand-primary-deep)] border-b-[var(--brand-primary-deep)] text-white shadow-xs",
     accent: "bg-emerald-200/90",
     isVip: false,
     isSweetbox: false,

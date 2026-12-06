@@ -306,7 +306,7 @@ function TicketDetailContent() {
                     </div>
                   )}
                   {discountAmount > 0 && (
-                    <div className="flex justify-between text-[#0E8A78]">
+                    <div className="flex justify-between text-[var(--brand-primary)]">
                       <span>{isId ? "Potongan Promo" : "Promo Discount"}</span>
                       <span className="font-semibold tabular-nums">-{formatRupiah(discountAmount)}</span>
                     </div>
@@ -363,7 +363,7 @@ function TicketDetailContent() {
 
                   {booking.va_number && (
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
-                      <span className="inline-block rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#165A48]">
+                      <span className="inline-block rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--brand-primary-dark)]">
                         {booking.bank_code || booking.payment_method || "VIRTUAL ACCOUNT"}
                       </span>
                       <div>
@@ -401,7 +401,7 @@ function TicketDetailContent() {
                       type="button"
                       disabled={checkingStatus}
                       onClick={() => handleCheckPaymentStatus(false)}
-                      className="w-full rounded-full bg-[#165A48] hover:bg-[#11493A] py-2.5 text-xs font-bold text-white disabled:opacity-50 transition"
+                      className="w-full rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] py-2.5 text-xs font-bold text-white disabled:opacity-50 transition"
                     >
                       {checkingStatus
                         ? isId ? "Memeriksa Status..." : "Checking Status..."
