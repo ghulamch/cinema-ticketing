@@ -13,10 +13,12 @@ export async function ensureGatewaySettingsTable() {
       api_key TEXT DEFAULT '',
       secret_key TEXT DEFAULT '',
       active_gateway VARCHAR(50) DEFAULT '',
+      is_enabled BOOLEAN DEFAULT TRUE,
       last_synced_at TIMESTAMPTZ,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
+  await query(`ALTER TABLE gateway_settings ADD COLUMN IF NOT EXISTS is_enabled BOOLEAN DEFAULT TRUE`);
   const countRes = await query("SELECT COUNT(*)::int AS total FROM gateway_settings");
   if ((countRes.rows[0]?.total || 0) === 0) {
     await query(
@@ -41,18 +43,28 @@ export async function getPaybridgeConfig() {
     .replace(/\/+$/, "");
   const apiKey = String(process.env.PAYBRIDGE_API_KEY || row.api_key || "").trim();
   const secretKey = String(process.env.PAYBRIDGE_SECRET_KEY || row.secret_key || "").trim();
+  const isEnabled = row.is_enabled !== false;
 
   return {
     baseUrl,
     apiKey,
     secretKey,
+    isEnabled,
     activeGateway: row.active_gateway || "",
     lastSyncedAt: row.last_synced_at || null,
-    isConfigured: Boolean(baseUrl && apiKey),
+    hasCredentials: Boolean(baseUrl && apiKey),
+    isConfigured: Boolean(isEnabled && baseUrl && apiKey),
   };
 }
 
-export async function updatePaybridgeConfig({ baseUrl, apiKey, secretKey, activeGateway, markSynced = false }) {
+export async function updatePaybridgeConfig({
+  baseUrl,
+  apiKey,
+  secretKey,
+  activeGateway,
+  isEnabled,
+  markSynced = false,
+}) {
   await ensureGatewaySettingsTable();
   const curRes = await query("SELECT * FROM gateway_settings ORDER BY id ASC LIMIT 1");
   const cur = curRes.rows[0];
@@ -63,6 +75,7 @@ export async function updatePaybridgeConfig({ baseUrl, apiKey, secretKey, active
   const nextSecret =
     secretKey !== undefined && String(secretKey).trim() !== "" ? String(secretKey).trim() : cur.secret_key;
   const nextGw = activeGateway !== undefined ? String(activeGateway) : cur.active_gateway;
+  const nextEnabled = typeof isEnabled === "boolean" ? isEnabled : cur.is_enabled !== false;
 
   const upd = await query(
     `UPDATE gateway_settings
@@ -70,19 +83,28 @@ export async function updatePaybridgeConfig({ baseUrl, apiKey, secretKey, active
          api_key = $2,
          secret_key = $3,
          active_gateway = $4,
-         last_synced_at = CASE WHEN $5 THEN NOW() ELSE last_synced_at END,
+         is_enabled = $5,
+         last_synced_at = CASE WHEN $6 THEN NOW() ELSE last_synced_at END,
          updated_at = NOW()
-     WHERE id = $6
+     WHERE id = $7
      RETURNING *`,
-    [nextBase || DEFAULT_BASE_URL, nextApi, nextSecret, nextGw, Boolean(markSynced), cur.id]
+    [nextBase || DEFAULT_BASE_URL, nextApi, nextSecret, nextGw, nextEnabled, Boolean(markSynced), cur.id]
   );
   return upd.rows[0];
 }
 
-async function paybridgeRequest(path, { method = "GET", body = null, config = null } = {}) {
+async function paybridgeRequest(
+  path,
+  { method = "GET", body = null, config = null, allowWhenDisabled = false } = {}
+) {
   const cfg = config || (await getPaybridgeConfig());
-  if (!cfg.isConfigured) {
-    throw new Error("PayBridge API Key belum dikonfigurasi.");
+  const ready = allowWhenDisabled ? Boolean(cfg.baseUrl && cfg.apiKey) : Boolean(cfg.isConfigured);
+  if (!ready) {
+    throw new Error(
+      cfg.isEnabled === false
+        ? "PayBridge Gateway sedang dinonaktifkan."
+        : "PayBridge API Key belum dikonfigurasi."
+    );
   }
 
   const url = `${cfg.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
@@ -125,7 +147,11 @@ export async function fetchPaybridgePaymentMethods({ amount = 50000, live = fals
   if (amount) params.set("amount", String(amount));
   if (live) params.set("live", "1");
   const qs = params.toString() ? `?${params.toString()}` : "";
-  return paybridgeRequest(`/payment-methods${qs}`, { method: "GET", config });
+  return paybridgeRequest(`/payment-methods${qs}`, {
+    method: "GET",
+    config,
+    allowWhenDisabled: true,
+  });
 }
 
 export async function createPaybridgeTransaction({

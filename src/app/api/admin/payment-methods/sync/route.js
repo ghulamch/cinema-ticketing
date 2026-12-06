@@ -15,10 +15,15 @@ export async function POST(request) {
   try {
     await ensurePaymentMethodsTable();
     const body = await request.json().catch(() => ({}));
-    const { baseUrl, apiKey, secretKey, live = false, amount = 50000, configOnly = false } = body;
+    const { baseUrl, apiKey, secretKey, isEnabled, live = false, amount = 50000, configOnly = false } = body;
 
-    if (baseUrl !== undefined || apiKey !== undefined || secretKey !== undefined) {
-      await updatePaybridgeConfig({ baseUrl, apiKey, secretKey });
+    if (
+      baseUrl !== undefined ||
+      apiKey !== undefined ||
+      secretKey !== undefined ||
+      typeof isEnabled === "boolean"
+    ) {
+      await updatePaybridgeConfig({ baseUrl, apiKey, secretKey, isEnabled });
     }
 
     const cfg = await getPaybridgeConfig();
@@ -28,15 +33,19 @@ export async function POST(request) {
         message: "Konfigurasi PayBridge disimpan.",
         gatewayConfig: {
           baseUrl: cfg.baseUrl,
+          isEnabled: cfg.isEnabled,
           activeGateway: cfg.activeGateway,
           lastSyncedAt: cfg.lastSyncedAt,
           hasApiKey: Boolean(cfg.apiKey),
           hasSecretKey: Boolean(cfg.secretKey),
+          apiKeyPreview: cfg.apiKey
+            ? `${cfg.apiKey.slice(0, 4)}••••${cfg.apiKey.slice(-4)}`
+            : "",
         },
       });
     }
 
-    if (!cfg.isConfigured) {
+    if (!cfg.hasCredentials) {
       return NextResponse.json(
         { success: false, error: "Isi Base URL dan X-API-KEY PayBridge terlebih dahulu." },
         { status: 400 }

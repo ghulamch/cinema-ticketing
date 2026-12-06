@@ -24,12 +24,14 @@ export function AdminPaymentsTab({ showToast }) {
   const [gwApiKey, setGwApiKey] = useState("");
   const [gwSecretKey, setGwSecretKey] = useState("");
   const [gwInfo, setGwInfo] = useState({
+    isEnabled: true,
     activeGateway: "",
     lastSyncedAt: null,
     hasApiKey: false,
     hasSecretKey: false,
     apiKeyPreview: "",
   });
+  const [togglingGw, setTogglingGw] = useState(false);
   const [liveSync, setLiveSync] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -117,15 +119,53 @@ export function AdminPaymentsTab({ showToast }) {
     }
   }
 
+  async function toggleGatewayEnabled() {
+    if (togglingGw) return;
+    const nextEnabled = !gwInfo.isEnabled;
+    setTogglingGw(true);
+    try {
+      const res = await fetch("/api/admin/payment-methods/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isEnabled: nextEnabled, configOnly: true }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.gatewayConfig) setGwInfo(data.gatewayConfig);
+        showToast?.(
+          "success",
+          nextEnabled ? "PayBridge Diaktifkan" : "PayBridge Dinonaktifkan",
+          nextEnabled
+            ? "Transaksi checkout non-tunai akan diproses melalui PayBridge."
+            : "Mode gateway dinonaktifkan; checkout langsung terkonfirmasi tanpa PayBridge."
+        );
+      } else {
+        showToast?.("error", "Gagal", data.error || "Gagal mengubah status gateway.");
+      }
+    } catch {
+      showToast?.("error", "Error", "Gagal mengubah status PayBridge.");
+    } finally {
+      setTogglingGw(false);
+    }
+  }
+
   async function toggleActive(m) {
+    const nextActive = !m.is_active;
     try {
       const res = await fetch("/api/admin/payment-methods", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...m, is_active: !m.is_active }),
+        body: JSON.stringify({ ...m, is_active: nextActive }),
       });
       const data = await res.json();
-      if (data.success) loadMethods();
+      if (data.success) {
+        showToast?.(
+          "success",
+          nextActive ? "Metode Diaktifkan" : "Metode Dinonaktifkan",
+          `${m.name} sekarang ${nextActive ? "aktif" : "nonaktif"}.`
+        );
+        loadMethods();
+      }
     } catch {}
   }
 
@@ -182,7 +222,11 @@ export function AdminPaymentsTab({ showToast }) {
             <h3 className="text-sm font-bold text-zinc-900">Konfigurasi PayBridge Payment Gateway</h3>
             <p className="text-[11px] text-zinc-500">
               Endpoint: <code className="font-mono text-zinc-700">GET /payment-methods</code> &bull;{" "}
-              {gwInfo.activeGateway ? (
+              {!gwInfo.isEnabled ? (
+                <span className="text-rose-600 font-semibold">
+                  Gateway Nonaktif (Checkout Konfirmasi Langsung)
+                </span>
+              ) : gwInfo.activeGateway ? (
                 <span className="text-emerald-700 font-semibold">
                   Gateway Aktif: {gwInfo.activeGateway.toUpperCase()}
                 </span>
@@ -198,7 +242,33 @@ export function AdminPaymentsTab({ showToast }) {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-[10px] font-bold">
+          <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-bold">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(gwInfo.isEnabled)}
+              disabled={togglingGw}
+              onClick={toggleGatewayEnabled}
+              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 transition disabled:opacity-60 ${
+                gwInfo.isEnabled
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-zinc-300 bg-zinc-100 text-zinc-600"
+              }`}
+              title={gwInfo.isEnabled ? "Nonaktifkan PayBridge" : "Aktifkan PayBridge"}
+            >
+              <span
+                className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                  gwInfo.isEnabled ? "bg-[#165A48]" : "bg-zinc-400"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    gwInfo.isEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+              <span>{gwInfo.isEnabled ? "PayBridge Aktif" : "PayBridge Nonaktif"}</span>
+            </button>
             <span
               className={`px-2.5 py-1 rounded-full ${
                 gwInfo.hasApiKey ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"
@@ -282,7 +352,11 @@ export function AdminPaymentsTab({ showToast }) {
           {methods.map((m) => (
             <div
               key={m.id}
-              className="rounded-2xl bg-white border border-zinc-200 p-4 flex flex-col justify-between gap-3 shadow-2xs"
+              className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 shadow-2xs transition ${
+                m.is_active
+                  ? "bg-white border-zinc-200"
+                  : "bg-zinc-50/70 border-zinc-200/70 opacity-75"
+              }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -303,12 +377,26 @@ export function AdminPaymentsTab({ showToast }) {
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={Boolean(m.is_active)}
                     onClick={() => toggleActive(m)}
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${
-                      m.is_active ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"
-                    }`}
+                    title={m.is_active ? "Nonaktifkan metode ini" : "Aktifkan metode ini"}
+                    className="inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
-                    {m.is_active ? "Aktif" : "Nonaktif"}
+                    <span className={`text-[10px] font-bold ${m.is_active ? "text-emerald-700" : "text-zinc-500"}`}>
+                      {m.is_active ? "Aktif" : "Nonaktif"}
+                    </span>
+                    <span
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                        m.is_active ? "bg-[#165A48]" : "bg-zinc-300"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                          m.is_active ? "translate-x-[18px]" : "translate-x-[2px]"
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
                 <div className="flex items-center justify-between gap-2">

@@ -22,6 +22,7 @@ export async function GET(request) {
       paymentMethods: res.rows,
       gatewayConfig: {
         baseUrl: gwCfg.baseUrl,
+        isEnabled: gwCfg.isEnabled,
         activeGateway: gwCfg.activeGateway,
         lastSyncedAt: gwCfg.lastSyncedAt,
         hasApiKey: Boolean(gwCfg.apiKey),
