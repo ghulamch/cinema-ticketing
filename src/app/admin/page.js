@@ -518,10 +518,6 @@ export default function AdminDashboardPage() {
           const validStaffRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
           if (validStaffRoles.includes(parsed.role)) {
             setCurrentUser(parsed);
-            // Petugas outlet langsung diarahkan ke tab scanner tiket
-            if (parsed.role === "PETUGAS_OUTLET") {
-              setActiveTab("scanner");
-            }
           } else {
             router.push("/admin/login");
           }
@@ -2299,9 +2295,9 @@ export default function AdminDashboardPage() {
   const navItems = useMemo(() => {
     if (isOutletStaff) {
       return [
+        { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "POS" },
         { id: "pos", label: "Kasir POS", icon: "transactions", category: "POS" },
         { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "POS" },
-        { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "POS" },
         { id: "schedules", label: "Jadwal Hari Ini", count: daySchedules.length, icon: "schedules", category: "POS" },
       ];
     }
@@ -2358,7 +2354,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#E5EFEA] p-2 sm:p-4 lg:p-6 flex items-center justify-center font-['Plus_Jakarta_Sans',sans-serif] antialiased text-xs text-slate-800">
+    <div className="min-h-screen bg-[var(--brand-primary-soft)] p-2 sm:p-4 lg:p-6 flex items-center justify-center font-['Plus_Jakarta_Sans',sans-serif] antialiased text-xs text-slate-800">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
