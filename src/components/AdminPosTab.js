@@ -320,6 +320,9 @@ export default function AdminPosTab({
           qrDataUri: data.payment?.qr_data_uri || data.booking?.qr_data_uri || null,
           qrCodeUrl: data.payment?.qr_code_url || data.booking?.qr_code_url || null,
           qrString: data.payment?.qr_string || data.booking?.qr_string || null,
+          vaNumber: data.payment?.va_number || data.booking?.va_number || null,
+          bankCode: data.payment?.bank_code || data.booking?.bank_code || null,
+          paymentType: data.payment?.payment_type || data.booking?.payment_type || null,
           reference: data.payment?.reference || data.booking?.gateway_reference || null,
           movieTitle: activeSchedule.movie_title,
           cinemaName: activeSchedule.cinema_name,
@@ -529,6 +532,21 @@ export default function AdminPosTab({
               </button>
             </div>
           </div>
+          {receipt.status === "PENDING" && receipt.vaNumber && (
+            <div className="pt-3 border-t border-amber-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase text-amber-800">
+                  Virtual Account {receipt.bankCode || receipt.paymentMethod}
+                </span>
+                <p className="font-mono text-lg font-black tracking-wider text-slate-900 select-all">
+                  {receipt.vaNumber}
+                </p>
+              </div>
+              <p className="text-xs text-amber-900">
+                Minta pelanggan transfer ke nomor VA di atas sesuai nominal tagihan, lalu klik <strong>Cek Status</strong>.
+              </p>
+            </div>
+          )}
           {receipt.status === "PENDING" && (receipt.qrDataUri || receipt.qrCodeUrl) && (
             <div className="pt-3 border-t border-amber-200 flex items-center gap-4">
               <div className="p-2 rounded-xl bg-white border border-amber-200 shrink-0">

@@ -1,7 +1,7 @@
 import { query } from "@/lib/db";
 
 export async function ensurePaymentMethodsTable() {
-  if (globalThis.__paymentMethodsTableReadyV2) return;
+  if (globalThis.__paymentMethodsTableReadyV3) return;
   await query(`
     CREATE TABLE IF NOT EXISTS payment_methods (
       id SERIAL PRIMARY KEY,
@@ -31,6 +31,9 @@ export async function ensurePaymentMethodsTable() {
   await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS qr_data_uri TEXT`);
   await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS expired_at TIMESTAMPTZ`);
   await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS channel_fee INTEGER DEFAULT 0`);
+  await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_type VARCHAR(50)`);
+  await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS va_number VARCHAR(100)`);
+  await query(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS bank_code VARCHAR(30)`);
 
   const countRes = await query("SELECT COUNT(*)::int AS total FROM payment_methods");
   if ((countRes.rows[0]?.total || 0) === 0) {
@@ -44,7 +47,7 @@ export async function ensurePaymentMethodsTable() {
        ('M2', 'Mandiri Virtual Account', 'Virtual Account', 'Transfer otomatis via Livin by Mandiri', 0, TRUE)`
     );
   }
-  globalThis.__paymentMethodsTableReadyV2 = true;
+  globalThis.__paymentMethodsTableReadyV3 = true;
 }
 
 export function inferPaymentCategory(code, name) {

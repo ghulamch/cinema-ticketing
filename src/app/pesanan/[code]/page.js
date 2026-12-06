@@ -351,11 +351,31 @@ function TicketDetailContent() {
                       {isId ? "Selesaikan Pembayaran" : "Complete Payment"}
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      {isId
+                      {booking.va_number
+                        ? isId
+                          ? "Transfer ke nomor Virtual Account berikut untuk menyelesaikan pembayaran."
+                          : "Transfer to the following Virtual Account number to complete payment."
+                        : isId
                         ? "Pindai kode QR untuk menyelesaikan pembayaran."
                         : "Scan the QR code to complete payment."}
                     </p>
                   </div>
+
+                  {booking.va_number && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
+                      <span className="inline-block rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#165A48]">
+                        {booking.bank_code || booking.payment_method || "VIRTUAL ACCOUNT"}
+                      </span>
+                      <div>
+                        <span className="block text-[10px] text-slate-500">
+                          {isId ? "Nomor Virtual Account" : "Virtual Account Number"}
+                        </span>
+                        <strong className="block font-mono text-base tracking-wider text-slate-900 select-all">
+                          {booking.va_number}
+                        </strong>
+                      </div>
+                    </div>
+                  )}
 
                   {(booking.qr_data_uri || booking.qr_code_url || payQrDataUrl) && (
                     <div className="space-y-2.5">

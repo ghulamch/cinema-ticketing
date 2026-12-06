@@ -35,6 +35,7 @@ function PaymentPageContent() {
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [generatedQrUrl, setGeneratedQrUrl] = useState("");
   const [qrImgStage, setQrImgStage] = useState(0); // 0: qr_data_uri, 1: qr_code_url, 2: generated
+  const [copiedVa, setCopiedVa] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadBooking = async (showSpinner = false) => {
@@ -319,6 +320,67 @@ function PaymentPageContent() {
                         >
                           {isId ? "Unduh QR" : "Download QR"}
                         </a>
+                      </div>
+                    </div>
+                  ) : booking.va_number ? (
+                    <div className="space-y-4 text-left">
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-3 text-center">
+                        <div className="inline-flex items-center gap-2 rounded-full bg-white border border-emerald-200 px-3 py-1 text-[11px] font-extrabold text-[#165A48]">
+                          <span>{booking.bank_code || booking.payment_method || "VIRTUAL ACCOUNT"}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] font-medium text-slate-500">
+                            {isId ? "Nomor Virtual Account" : "Virtual Account Number"}
+                          </span>
+                          <p className="mt-1 font-mono text-xl sm:text-2xl font-black tracking-wider text-slate-900 select-all">
+                            {booking.va_number}
+                          </p>
+                        </div>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(String(booking.va_number));
+                                setCopiedVa(true);
+                                setTimeout(() => setCopiedVa(false), 2000);
+                              } catch {}
+                            }}
+                            className="rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-xs font-bold text-slate-800 transition"
+                          >
+                            {copiedVa
+                              ? isId ? "Nomor VA Tersalin ✓" : "VA Number Copied ✓"
+                              : isId ? "Salin Nomor VA" : "Copy VA Number"}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs text-slate-600">
+                        <p className="font-bold text-slate-800">
+                          {isId ? "Cara Pembayaran Transfer Virtual Account:" : "How to Pay via Virtual Account:"}
+                        </p>
+                        <ol className="list-decimal pl-4 space-y-1">
+                          <li>
+                            {isId
+                              ? `Buka aplikasi mobile banking atau ATM ${booking.bank_code || "bank pilihan Anda"}.`
+                              : `Open your ${booking.bank_code || "bank"} mobile banking app or ATM.`}
+                          </li>
+                          <li>
+                            {isId
+                              ? "Pilih menu Transfer / Pembayaran Virtual Account."
+                              : "Select Transfer / Virtual Account payment menu."}
+                          </li>
+                          <li>
+                            {isId
+                              ? `Masukkan nomor Virtual Account ${booking.va_number} dan periksa total tagihan ${formatRupiah(totalPaid)}.`
+                              : `Enter Virtual Account number ${booking.va_number} and verify total ${formatRupiah(totalPaid)}.`}
+                          </li>
+                          <li>
+                            {isId
+                              ? "Konfirmasi transaksi. E-Tiket Anda akan otomatis aktif setelah pembayaran diterima."
+                              : "Confirm payment. Your E-Ticket will activate automatically once payment is received."}
+                          </li>
+                        </ol>
                       </div>
                     </div>
                   ) : (
