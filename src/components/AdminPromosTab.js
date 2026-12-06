@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { convertToWebpFile } from "@/lib/webp-upload";
+import PaginationBar from "@/components/PaginationBar";
 
 const EMPTY_FORM = {
   id: null,
@@ -49,6 +50,9 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [promoPage, setPromoPage] = useState(1);
+  const promoPageSize = 20;
+  const paginatedPromos = promos.slice((promoPage - 1) * promoPageSize, promoPage * promoPageSize);
 
   async function loadPromos() {
     setLoading(true);
@@ -190,16 +194,30 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-xs text-zinc-500">
-          Memuat daftar promo...
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="rounded-2xl bg-white border border-zinc-200 p-4 space-y-3 animate-pulse">
+              <div className="flex justify-between">
+                <div className="h-4 w-16 rounded-full bg-zinc-200" />
+                <div className="h-4 w-14 rounded-full bg-zinc-200" />
+              </div>
+              <div className="h-4 w-3/4 rounded bg-zinc-200" />
+              <div className="h-3 w-1/2 rounded bg-zinc-100" />
+              <div className="flex gap-2 pt-2">
+                <div className="h-5 w-20 rounded bg-zinc-200" />
+                <div className="h-5 w-16 rounded bg-zinc-100" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : promos.length === 0 ? (
         <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-xs text-zinc-500">
           Belum ada promo. Klik &quot;+ Tambah Promo&quot; untuk membuat promo baru.
         </div>
       ) : (
+        <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {promos.map((p) => (
+          {paginatedPromos.map((p) => (
             <div
               key={p.id}
               className="rounded-2xl bg-white border border-zinc-200 p-4 flex flex-col justify-between gap-4 shadow-2xs"
@@ -262,6 +280,16 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
               </div>
             </div>
           ))}
+        </div>
+        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
+          <PaginationBar
+            page={promoPage}
+            pageSize={promoPageSize}
+            totalCount={promos.length}
+            onPageChange={setPromoPage}
+            label="promo"
+          />
+        </div>
         </div>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PaginationBar from "@/components/PaginationBar";
 
 const EMPTY_FORM = {
   id: null,
@@ -18,6 +19,9 @@ export function AdminPaymentsTab({ showToast }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [methodPage, setMethodPage] = useState(1);
+  const methodPageSize = 20;
+  const paginatedMethods = methods.slice((methodPage - 1) * methodPageSize, methodPage * methodPageSize);
 
   // PayBridge Gateway Config & Sync State
   const [gwBaseUrl, setGwBaseUrl] = useState("http://127.0.0.1:8000/api/v1");
@@ -344,12 +348,22 @@ export function AdminPaymentsTab({ showToast }) {
       </form>
 
       {loading ? (
-        <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-xs text-zinc-500">
-          Memuat metode pembayaran...
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="rounded-2xl bg-white border border-zinc-200 p-4 space-y-3 animate-pulse">
+              <div className="flex justify-between">
+                <div className="h-4 w-24 rounded-full bg-zinc-200" />
+                <div className="h-5 w-16 rounded-full bg-zinc-200" />
+              </div>
+              <div className="h-4 w-2/3 rounded bg-zinc-200" />
+              <div className="h-3 w-full rounded bg-zinc-100" />
+            </div>
+          ))}
         </div>
       ) : (
+        <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {methods.map((m) => (
+          {paginatedMethods.map((m) => (
             <div
               key={m.id}
               className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 shadow-2xs transition ${
@@ -437,6 +451,16 @@ export function AdminPaymentsTab({ showToast }) {
               </div>
             </div>
           ))}
+        </div>
+        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
+          <PaginationBar
+            page={methodPage}
+            pageSize={methodPageSize}
+            totalCount={methods.length}
+            onPageChange={setMethodPage}
+            label="metode pembayaran"
+          />
+        </div>
         </div>
       )}
 

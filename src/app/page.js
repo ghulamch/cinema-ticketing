@@ -238,10 +238,13 @@ export default function CinepolosPortal() {
   const [myOrders, setMyOrders] = useState([]);
   const [myOrdersLoading, setMyOrdersLoading] = useState(false);
 
-  // Movies list dynamically fetched from PostgreSQL
+  // Movies list dynamically fetched from PostgreSQL (Lagi tayang upfront, Bentar lagi tayang lazy-loaded)
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
   const [advanceMovies, setAdvanceMovies] = useState([]);
   const [moviesLoading, setMoviesLoading] = useState(true);
+  const [advanceLoading, setAdvanceLoading] = useState(true);
+  const advanceSectionRef = useRef(null);
+  const advanceVisibleRef = useRef(false);
 
   // Booking & Selection state
   const [activeMovie, setActiveMovie] = useState(NOW_PLAYING[0]);
@@ -301,16 +304,16 @@ export default function CinepolosPortal() {
     );
   }, [searchQuery, nowPlayingMovies]);
 
-  // Fetch real movies dynamically from PostgreSQL filtered by selectedCity (and auto-refresh on window focus)
+  // Fetch "Lagi tayang" movies dynamically from PostgreSQL filtered by selectedCity
   useEffect(() => {
-    const loadMovies = () => {
-      const cityParam = selectedCity ? `?city=${encodeURIComponent(selectedCity)}` : "";
-      fetch(`/api/movies${cityParam}`, { cache: "no-store" })
+    const cityParam = selectedCity ? `city=${encodeURIComponent(selectedCity)}&` : "";
+
+    const loadNowPlaying = () => {
+      fetch(`/api/movies?${cityParam}section=now`, { cache: "no-store" })
         .then((r) => r.json())
         .then((res) => {
           if (res.success && res.data) {
             setNowPlayingMovies(res.data.nowPlaying || []);
-            setAdvanceMovies(res.data.advanceSales || []);
             if (Array.isArray(res.data.cities) && res.data.cities.length > 0) {
               setAvailableCities(res.data.cities);
               setSelectedCity((prev) => {
@@ -331,9 +334,84 @@ export default function CinepolosPortal() {
         .finally(() => setMoviesLoading(false));
     };
 
-    loadMovies();
-    window.addEventListener("focus", loadMovies);
-    return () => window.removeEventListener("focus", loadMovies);
+    const loadAdvanceSales = () => {
+      setAdvanceLoading(true);
+      fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((res) => {
+          if (res.success && res.data) {
+            setAdvanceMovies(res.data.advanceSales || []);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setAdvanceLoading(false));
+    };
+
+    loadNowPlaying();
+    if (advanceVisibleRef.current) {
+      loadAdvanceSales();
+    } else {
+      setAdvanceLoading(true);
+    }
+
+    const handleFocus = () => {
+      loadNowPlaying();
+      if (advanceVisibleRef.current) {
+        loadAdvanceSales();
+      }
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [selectedCity]);
+
+  // Lazy-load "Bentar lagi tayang" section via IntersectionObserver when user nears the section
+  useEffect(() => {
+    const el = advanceSectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      advanceVisibleRef.current = true;
+      const cityParam = selectedCity ? `city=${encodeURIComponent(selectedCity)}&` : "";
+      fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((res) => {
+          if (res.success && res.data) {
+            setAdvanceMovies(res.data.advanceSales || []);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setAdvanceLoading(false));
+      return;
+    }
+
+    let cancelled = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry?.isIntersecting) return;
+        advanceVisibleRef.current = true;
+        observer.disconnect();
+
+        const cityParam = selectedCity ? `city=${encodeURIComponent(selectedCity)}&` : "";
+        setAdvanceLoading(true);
+        fetch(`/api/movies?${cityParam}section=advance`, { cache: "no-store" })
+          .then((r) => r.json())
+          .then((res) => {
+            if (!cancelled && res.success && res.data) {
+              setAdvanceMovies(res.data.advanceSales || []);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!cancelled) setAdvanceLoading(false);
+          });
+      },
+      { rootMargin: "250px 0px" }
+    );
+
+    observer.observe(el);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [selectedCity]);
 
   // Infinite loop array (3x copies when > 1 movie)
@@ -805,34 +883,56 @@ export default function CinepolosPortal() {
               onScroll={handleCarouselScroll}
               className="flex gap-3 sm:gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pt-12 -mt-12 pb-24 -mb-8 px-[10%] sm:px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {carouselMovies.map((movie, idx) => {
-                const isCentered = idx === activeCarouselIdx;
-                return (
-                <div
-                  key={`${movie.id}-${idx}`}
-                  className={`relative aspect-[2/3] w-[80%] sm:w-[23.5%] shrink-0 snap-center sm:snap-start transition-all duration-300 ${
-                    isCentered
-                      ? "scale-[1.03] z-30 sm:scale-100 sm:z-10"
-                      : "scale-90 opacity-80 sm:scale-100 sm:opacity-100"
-                  }`}
-                >
-                {/* Floating Popout Card on Hover (Desktop) or Centered (Mobile) */}
-                <div className={`group absolute inset-x-0 top-0 z-10 hover:z-30 focus-within:z-30 rounded-2xl bg-white border border-slate-200/90 transition-all duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] sm:hover:-translate-y-10 sm:hover:scale-[1.03] flex flex-col ${
-                  isCentered ? "shadow-2xl sm:shadow-xs sm:hover:shadow-2xl" : "shadow-xs hover:shadow-2xl"
-                }`}>
-                  {/* Full-bleed 2:3 Movie Poster */}
+              {moviesLoading ? (
+                Array.from({ length: 4 }).map((_, skIdx) => (
                   <div
-                    onClick={() => openBooking(movie)}
-                    className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-2xl"
+                    key={`now-skeleton-${skIdx}`}
+                    aria-hidden="true"
+                    className="relative aspect-[2/3] w-[80%] sm:w-[23.5%] shrink-0 snap-center sm:snap-start rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden animate-pulse"
                   >
-                    <Image
-                      src={movie.posterSrc}
-                      alt={movie.title}
-                      fill
-                      sizes="(max-width: 640px) 50vw, 25vw"
-                      className="object-cover group-hover:scale-105 transition duration-500"
-                      priority={movie.rank === 1}
-                    />
+                    <div className="h-full w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200" />
+                    <div className="absolute top-2.5 right-2.5 h-6 w-6 rounded-full bg-slate-300/90" />
+                    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white via-white/90 to-transparent p-3 flex flex-col justify-end gap-2">
+                      <div className="flex gap-2">
+                        <div className="h-7 flex-1 rounded-full bg-slate-200" />
+                        <div className="h-7 flex-1 rounded-full bg-slate-300" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : carouselMovies.length === 0 ? (
+                <div className="w-full rounded-2xl border border-slate-200 bg-white py-12 text-center text-xs text-slate-500">
+                  Belum ada film yang sedang tayang untuk filter saat ini.
+                </div>
+              ) : (
+                carouselMovies.map((movie, idx) => {
+                  const isCentered = idx === activeCarouselIdx;
+                  return (
+                  <div
+                    key={`${movie.id}-${idx}`}
+                    className={`relative aspect-[2/3] w-[80%] sm:w-[23.5%] shrink-0 snap-center sm:snap-start transition-all duration-300 ${
+                      isCentered
+                        ? "scale-[1.03] z-30 sm:scale-100 sm:z-10"
+                        : "scale-90 opacity-80 sm:scale-100 sm:opacity-100"
+                    }`}
+                  >
+                  {/* Floating Popout Card on Hover (Desktop) or Centered (Mobile) */}
+                  <div className={`group absolute inset-x-0 top-0 z-10 hover:z-30 focus-within:z-30 rounded-2xl bg-white border border-slate-200/90 transition-all duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] sm:hover:-translate-y-10 sm:hover:scale-[1.03] flex flex-col ${
+                    isCentered ? "shadow-2xl sm:shadow-xs sm:hover:shadow-2xl" : "shadow-xs hover:shadow-2xl"
+                  }`}>
+                    {/* Full-bleed 2:3 Movie Poster */}
+                    <div
+                      onClick={() => openBooking(movie)}
+                      className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-2xl"
+                    >
+                      <Image
+                        src={movie.posterSrc}
+                        alt={movie.title}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 25vw"
+                        className="object-cover group-hover:scale-105 transition duration-500"
+                        {...(idx < 4 ? { priority: true } : { loading: "lazy" })}
+                      />
 
                     {/* Circular Dark Rank Badge (1, 2, 3, 4) in Top-Right Corner */}
                     <div className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white font-black text-xs backdrop-blur-xs border border-white/25 shadow-md z-20">
@@ -911,14 +1011,15 @@ export default function CinepolosPortal() {
                   </div>
                 </div>
               </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
 
-        {/* 5. SECTION: "Bentar lagi tayang" */}
-        <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6">
+        {/* 5. SECTION: "Bentar lagi tayang" (Lazy-loaded via IntersectionObserver) */}
+        <section ref={advanceSectionRef} className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6">
           <div className="relative z-20 flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
               {t.comingSoon}
@@ -935,7 +1036,32 @@ export default function CinepolosPortal() {
 
           {/* Advance ticket sales horizontal carousel */}
           <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {advanceMovies.map((adv) => (
+            {advanceLoading ? (
+              Array.from({ length: 6 }).map((_, skIdx) => (
+                <div
+                  key={`adv-skeleton-${skIdx}`}
+                  aria-hidden="true"
+                  className="flex flex-col shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start animate-pulse"
+                >
+                  <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-200 border border-slate-200/80">
+                    <div className="absolute top-0 left-0 h-5 w-24 rounded-br-xl bg-slate-300" />
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    <div className="h-3.5 w-4/5 rounded bg-slate-200" />
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-4 w-7 rounded bg-slate-200" />
+                      <div className="h-4 w-7 rounded bg-slate-200" />
+                      <div className="h-4 w-14 rounded bg-slate-200" />
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : advanceMovies.length === 0 ? (
+              <div className="w-full rounded-2xl border border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
+                Belum ada jadwal film yang akan tayang.
+              </div>
+            ) : (
+              advanceMovies.map((adv) => (
               <div
                 key={adv.id}
                 className="group flex flex-col cursor-pointer transition-all duration-300 shrink-0 w-[44%] sm:w-[28%] lg:w-[15.5%] snap-start"
@@ -948,6 +1074,7 @@ export default function CinepolosPortal() {
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
                     className="object-cover group-hover:scale-105 transition duration-500"
+                    loading="lazy"
                   />
 
                   {/* Top-Left Signature Warm Amber Gold Ribbon Badge: "Bentar lagi tayang" */}
@@ -1004,7 +1131,8 @@ export default function CinepolosPortal() {
                   </div>
                 </div>
               </div>
-              ))}
+              ))
+            )}
             </div>
         </section>
       </main>
@@ -1559,7 +1687,24 @@ export default function CinepolosPortal() {
 
             <div className="mt-4 space-y-3 overflow-y-auto pr-1">
               {myOrdersLoading ? (
-                <p className="py-8 text-center text-xs text-slate-400">Memuat riwayat pesanan...</p>
+                <div className="space-y-3" aria-busy="true">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={`order-sk-${idx}`}
+                      className="rounded-xl border border-slate-200 bg-[#FAF9F5] p-3.5 space-y-2 animate-pulse"
+                    >
+                      <div className="flex justify-between">
+                        <div className="h-4 w-40 rounded bg-slate-200" />
+                        <div className="h-4 w-16 rounded-full bg-slate-200" />
+                      </div>
+                      <div className="h-3 w-56 rounded bg-slate-200" />
+                      <div className="flex justify-between pt-2 border-t border-slate-200/70">
+                        <div className="h-3 w-24 rounded bg-slate-200" />
+                        <div className="h-3.5 w-20 rounded bg-slate-200" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               ) : myOrders.length > 0 ? (
                 myOrders.map((o) => (
                   <div key={o.id} className="rounded-xl border border-slate-200 bg-[#FAF9F5] p-3.5 text-xs space-y-1.5">

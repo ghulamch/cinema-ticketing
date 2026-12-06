@@ -3,6 +3,115 @@ import { query } from "@/lib/db";
 import { hashSecret } from "@/lib/password";
 import { requireStaff } from "@/lib/session";
 
+export async function GET(request) {
+  try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
+    const isMaster = sessionUser.role === "ADMIN";
+    const branchId = isMaster ? null : Number(sessionUser.cinemaId || 0);
+    const { searchParams } = new URL(request.url);
+    const roleFilter = String(searchParams.get("role") || "ALL").toUpperCase();
+    const search = String(searchParams.get("search") || "").trim();
+    const exportMode = searchParams.get("export") === "1";
+    const page = Math.max(1, Number(searchParams.get("page") || 1) || 1);
+    const limit = exportMode
+      ? 5000
+      : Math.min(100, Math.max(1, Number(searchParams.get("limit") || 20) || 20));
+    const offset = exportMode ? 0 : (page - 1) * limit;
+
+    const conditions = [];
+    const params = [];
+
+    if (!isMaster) {
+      params.push(branchId);
+      conditions.push(`u.cinema_id = $${params.length}`);
+    }
+
+    if (roleFilter !== "ALL") {
+      if (roleFilter === "PETUGAS_BIOSKOP") {
+        conditions.push(`u.role IN ('PETUGAS_BIOSKOP', 'OFFICER')`);
+      } else {
+        params.push(roleFilter);
+        conditions.push(`u.role = $${params.length}`);
+      }
+    }
+
+    if (search) {
+      params.push(`%${search.toLowerCase()}%`);
+      const pIdx = params.length;
+      conditions.push(
+        `(LOWER(u.name) LIKE $${pIdx} OR LOWER(u.email) LIKE $${pIdx} OR u.phone_number LIKE $${pIdx})`
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const countBaseWhere = isMaster ? "" : "WHERE u.cinema_id = $1";
+    const countBaseParams = isMaster ? [] : [branchId];
+
+    const listParams = [...params, limit, offset];
+    const limitIdx = params.length + 1;
+    const offsetIdx = params.length + 2;
+
+    const [usersRes, totalFilteredRes, roleCountsRes] = await Promise.all([
+      query(
+        `SELECT u.id, u.name, u.email, u.phone_number, u.role, u.cinema_id,
+                c.name AS cinema_name, u.created_at
+         FROM users u
+         LEFT JOIN cinemas c ON u.cinema_id = c.id
+         ${whereClause}
+         ORDER BY u.id ASC
+         LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+        listParams
+      ),
+      query(`SELECT COUNT(*)::int AS total FROM users u ${whereClause}`, params),
+      query(
+        `SELECT
+           COUNT(*)::int AS all_count,
+           COUNT(*) FILTER (WHERE u.role = 'ADMIN')::int AS admin_count,
+           COUNT(*) FILTER (WHERE u.role IN ('PETUGAS_BIOSKOP', 'OFFICER'))::int AS branch_admin_count,
+           COUNT(*) FILTER (WHERE u.role = 'PETUGAS_OUTLET')::int AS cashier_count,
+           COUNT(*) FILTER (WHERE u.role = 'USER')::int AS member_count
+         FROM users u
+         ${countBaseWhere}`,
+        countBaseParams
+      ),
+    ]);
+
+    const totalCount = Number(totalFilteredRes.rows[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const rc = roleCountsRes.rows[0] || {};
+
+    return NextResponse.json({
+      success: true,
+      users: usersRes.rows,
+      roleCounts: {
+        ALL: Number(rc.all_count || 0),
+        ADMIN: Number(rc.admin_count || 0),
+        PETUGAS_BIOSKOP: Number(rc.branch_admin_count || 0),
+        PETUGAS_OUTLET: Number(rc.cashier_count || 0),
+        USER: Number(rc.member_count || 0),
+      },
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
+      },
+    });
+  } catch (error) {
+    console.error("GET /api/admin/users error:", error);
+    return NextResponse.json(
+      { success: false, error: "Gagal memuat daftar pengguna: " + error.message },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
@@ -122,6 +231,164 @@ export async function POST(request) {
     console.error("Create user error:", error);
     return NextResponse.json(
       { success: false, error: "Gagal menambahkan akun: " + error.message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(request) {
+  try {
+    const { user: sessionUser, error } = await requireStaff(request, [
+      "ADMIN",
+      "PETUGAS_BIOSKOP",
+      "OFFICER",
+    ]);
+    if (error) return error;
+
+    const body = await request.json();
+    const userId = Number(body.id);
+    const name = String(body.name || "").trim();
+    const email = String(body.email || "").trim();
+    const phoneNumber = String(body.phoneNumber || "").trim();
+    const password = String(body.password || "").trim();
+    const requestedRole = String(body.role || "").trim();
+    const requestedCinemaId = body.cinemaId ? Number(body.cinemaId) : null;
+
+    if (!userId || !name || !email || !phoneNumber) {
+      return NextResponse.json(
+        { success: false, error: "ID, nama, email, dan nomor telepon wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (password && password.length < 6) {
+      return NextResponse.json(
+        { success: false, error: "Password baru minimal 6 karakter." },
+        { status: 400 }
+      );
+    }
+
+    const targetRes = await query(
+      "SELECT id, name, email, phone_number, role, cinema_id FROM users WHERE id = $1",
+      [userId]
+    );
+    if (targetRes.rows.length === 0) {
+      return NextResponse.json({ success: false, error: "Akun tidak ditemukan." }, { status: 404 });
+    }
+    const target = targetRes.rows[0];
+
+    const isCreatorAdmin = sessionUser.role === "ADMIN";
+    const isCreatorBranchAdmin =
+      sessionUser.role === "PETUGAS_BIOSKOP" || sessionUser.role === "OFFICER";
+    const creatorCinemaId = sessionUser.cinemaId;
+    const operatorName = sessionUser.name || "Admin";
+
+    let finalRole = target.role;
+    let finalCinemaId = target.cinema_id;
+
+    if (isCreatorBranchAdmin) {
+      if (target.role !== "PETUGAS_OUTLET") {
+        return NextResponse.json(
+          { success: false, error: "Admin Cabang hanya dapat mengedit akun Kasir." },
+          { status: 403 }
+        );
+      }
+      if (!creatorCinemaId || Number(target.cinema_id) !== Number(creatorCinemaId)) {
+        return NextResponse.json(
+          { success: false, error: "Tidak dapat mengedit kasir dari cabang lain." },
+          { status: 403 }
+        );
+      }
+      finalRole = "PETUGAS_OUTLET";
+      finalCinemaId = Number(creatorCinemaId);
+    } else if (isCreatorAdmin) {
+      if (requestedRole) {
+        const allowedRoles = ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER", "PETUGAS_OUTLET", "USER"];
+        if (!allowedRoles.includes(requestedRole)) {
+          return NextResponse.json({ success: false, error: "Role akun tidak valid." }, { status: 400 });
+        }
+        if (Number(userId) === Number(sessionUser.id) && requestedRole !== "ADMIN") {
+          return NextResponse.json(
+            { success: false, error: "Tidak dapat menurunkan role akun Anda sendiri." },
+            { status: 400 }
+          );
+        }
+        finalRole = requestedRole;
+      }
+
+      if (finalRole === "ADMIN" || finalRole === "USER") {
+        finalCinemaId = null;
+      } else {
+        finalCinemaId = requestedCinemaId || target.cinema_id;
+        if (!finalCinemaId) {
+          return NextResponse.json(
+            { success: false, error: "Cabang bioskop wajib dipilih untuk akun Admin Cabang atau Kasir." },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    const dupRes = await query(
+      "SELECT id FROM users WHERE (LOWER(email) = LOWER($1) OR phone_number = $2) AND id <> $3",
+      [email, phoneNumber, userId]
+    );
+    if (dupRes.rows.length > 0) {
+      return NextResponse.json(
+        { success: false, error: "Email atau nomor telepon sudah digunakan akun lain." },
+        { status: 409 }
+      );
+    }
+
+    const updRes = password
+      ? await query(
+          `UPDATE users
+           SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5, password_hash = $6
+           WHERE id = $7
+           RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
+          [name, email, phoneNumber, finalRole, finalCinemaId, hashSecret(password), userId]
+        )
+      : await query(
+          `UPDATE users
+           SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5
+           WHERE id = $6
+           RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
+          [name, email, phoneNumber, finalRole, finalCinemaId, userId]
+        );
+
+    const updatedUser = updRes.rows[0];
+
+    await query(
+      `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+       VALUES ('users', $1, 'UPDATE', $2::jsonb, $3::jsonb, $4)`,
+      [
+        userId,
+        JSON.stringify({
+          id: target.id,
+          name: target.name,
+          email: target.email,
+          phone_number: target.phone_number,
+          role: target.role,
+          cinema_id: target.cinema_id,
+        }),
+        JSON.stringify({
+          id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          phone_number: updatedUser.phone_number,
+          role: updatedUser.role,
+          cinema_id: updatedUser.cinema_id,
+          password_changed: Boolean(password),
+        }),
+        operatorName,
+      ]
+    );
+
+    return NextResponse.json({ success: true, user: updatedUser });
+  } catch (error) {
+    console.error("Update user error:", error);
+    return NextResponse.json(
+      { success: false, error: "Gagal memperbarui akun: " + error.message },
       { status: 500 }
     );
   }

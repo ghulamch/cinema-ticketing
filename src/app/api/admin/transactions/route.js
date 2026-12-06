@@ -14,6 +14,12 @@ export async function GET(request) {
     const cinemaId = searchParams.get("cinemaId");
     const status = searchParams.get("status");       // ALL, PAID, PENDING, CANCELLED
     const search = searchParams.get("search");
+    const exportMode = searchParams.get("export") === "1";
+    const page = Math.max(1, Number(searchParams.get("page") || 1) || 1);
+    const limit = exportMode
+      ? 2000
+      : Math.min(100, Math.max(1, Number(searchParams.get("limit") || 20) || 20));
+    const offset = exportMode ? 0 : (page - 1) * limit;
 
     const conditions = [];
     const params = [];
@@ -108,41 +114,55 @@ export async function GET(request) {
       ) bs_info ON true
       ${whereClause}
       ORDER BY b.created_at DESC
-      LIMIT 1000;
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2};
     `;
 
-    const res = await query(sql, params);
+    const metaSql = `
+      SELECT
+        COUNT(*)::int AS total_count,
+        COALESCE(SUM(CASE WHEN b.status = 'PAID' THEN b.total_amount ELSE 0 END), 0)::float AS total_revenue,
+        COUNT(*) FILTER (WHERE b.status = 'PAID')::int AS paid_count,
+        COUNT(*) FILTER (WHERE b.status = 'PENDING')::int AS pending_count,
+        COUNT(*) FILTER (WHERE b.status NOT IN ('PAID', 'PENDING'))::int AS cancelled_count,
+        COALESCE(SUM(COALESCE(bs_info.total_seats, 1)), 0)::int AS total_tickets
+      FROM bookings b
+      LEFT JOIN users u ON b.user_id = u.id
+      JOIN schedules s ON b.schedule_id = s.id
+      JOIN movies m ON s.movie_id = m.id
+      JOIN studios st ON s.studio_id = st.id
+      LEFT JOIN LATERAL (
+        SELECT count(*)::int AS total_seats
+        FROM booking_seats bs
+        WHERE bs.booking_id = b.id
+      ) bs_info ON true
+      ${whereClause};
+    `;
+
+    const [res, metaRes] = await Promise.all([
+      query(sql, [...params, limit, offset]),
+      query(metaSql, params),
+    ]);
     const rows = res.rows;
-
-    // Calculate Summary KPIs
-    let totalRevenue = 0;
-    let totalTickets = 0;
-    let paidCount = 0;
-    let pendingCount = 0;
-    let cancelledCount = 0;
-
-    rows.forEach((r) => {
-      if (r.booking_status === "PAID") {
-        totalRevenue += Number(r.total_amount || 0);
-        paidCount++;
-      } else if (r.booking_status === "PENDING") {
-        pendingCount++;
-      } else {
-        cancelledCount++;
-      }
-      totalTickets += Number(r.total_tickets || 1);
-    });
+    const m = metaRes.rows[0] || {};
+    const totalCount = Number(m.total_count || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
 
     return NextResponse.json({
       success: true,
       transactions: rows,
       meta: {
-        totalCount: rows.length,
-        totalRevenue,
-        totalTickets,
-        paidCount,
-        pendingCount,
-        cancelledCount,
+        totalCount,
+        totalRevenue: Number(m.total_revenue || 0),
+        totalTickets: Number(m.total_tickets || 0),
+        paidCount: Number(m.paid_count || 0),
+        pendingCount: Number(m.pending_count || 0),
+        cancelledCount: Number(m.cancelled_count || 0),
+      },
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
       },
     });
   } catch (error) {

@@ -21,6 +21,7 @@ import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
+import PaginationBar from "@/components/PaginationBar";
 import { BRAND, BRAND_SLUG, BRAND_CSS_VARS } from "@/lib/brand";
 
 const BRAND_EXPORT_NAME = BRAND_SLUG.charAt(0).toUpperCase() + BRAND_SLUG.slice(1);
@@ -457,13 +458,29 @@ export default function AdminDashboardPage() {
   const [seatGridCols, setSeatGridCols] = useState(8);
   const [isSavingSeats, setIsSavingSeats] = useState(false);
 
-  // Filter & Search
+  // Filter & Search & Pagination (20 rows per page)
+  const PAGE_SIZE = 20;
   const [movieFilter, setMovieFilter] = useState("ALL");
   const [movieSearch, setMovieSearch] = useState("");
+  const [moviePage, setMoviePage] = useState(1);
+  const [schedulePage, setSchedulePage] = useState(1);
   const [userRoleFilter, setUserRoleFilter] = useState("ALL");
 
-  // User Management Modal State (Admin -> Admin Cabang, Admin Cabang -> Kasir)
+  // Server-paginated Users & Audit Log state
+  const [usersList, setUsersList] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersPagination, setUsersPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
+  const [usersRoleCounts, setUsersRoleCounts] = useState({ ALL: 0, ADMIN: 0, PETUGAS_BIOSKOP: 0, PETUGAS_OUTLET: 0, USER: 0 });
+
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditPagination, setAuditPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
+
+  // User Management Modal State (Admin -> All Users/Staff, Admin Cabang -> Kasir)
   const [userModalOpen, setUserModalOpen] = useState(false);
+  const [editingUserId, setEditingUserId] = useState(null);
   const [userForm, setUserForm] = useState({
     name: "",
     email: "",
@@ -489,6 +506,8 @@ export default function AdminDashboardPage() {
   // Transactions Report State & Date Range Filters
   const [transactions, setTransactions] = useState([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [txPage, setTxPage] = useState(1);
+  const [txPagination, setTxPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
   const [transactionsMeta, setTransactionsMeta] = useState({
     totalCount: 0,
     totalRevenue: 0,
@@ -596,7 +615,7 @@ export default function AdminDashboardPage() {
     };
   }, [authChecking, currentUser]);
 
-  const fetchTransactions = async () => {
+  const fetchTransactions = async (pageOverride = txPage) => {
     setTransactionsLoading(true);
     try {
       const params = new URLSearchParams();
@@ -609,6 +628,8 @@ export default function AdminDashboardPage() {
       if (effectiveCinema && effectiveCinema !== "ALL") params.set("cinemaId", effectiveCinema);
       if (txStatusFilter && txStatusFilter !== "ALL") params.set("status", txStatusFilter);
       if (txSearch && txSearch.trim()) params.set("search", txSearch.trim());
+      params.set("page", String(pageOverride));
+      params.set("limit", String(PAGE_SIZE));
 
       const res = await fetch(`/api/admin/transactions?${params.toString()}`);
       if (res.status === 401) {
@@ -626,6 +647,14 @@ export default function AdminDashboardPage() {
           pendingCount: 0,
           cancelledCount: 0,
         });
+        setTxPagination(
+          json.pagination || {
+            page: pageOverride,
+            limit: PAGE_SIZE,
+            totalCount: json.meta?.totalCount || 0,
+            totalPages: Math.max(1, Math.ceil((json.meta?.totalCount || 0) / PAGE_SIZE)),
+          }
+        );
       }
     } catch (err) {
       console.error("fetchTransactions error:", err);
@@ -635,10 +664,88 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
+    setTxPage(1);
+  }, [txStartDate, txEndDate, txStatusFilter, txCinemaFilter, txSearch]);
+
+  useEffect(() => {
     if (activeTab === "transactions" && !authChecking && currentUser) {
-      fetchTransactions();
+      fetchTransactions(txPage);
     }
-  }, [activeTab, txStartDate, txEndDate, txStatusFilter, txCinemaFilter, txSearch, authChecking, currentUser]);
+  }, [activeTab, txPage, txStartDate, txEndDate, txStatusFilter, txCinemaFilter, txSearch, authChecking, currentUser]);
+
+  const fetchUsers = async (pageOverride = usersPage) => {
+    setUsersLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageOverride),
+        limit: String(PAGE_SIZE),
+        role: isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter,
+        creatorRole: currentUser?.role || "",
+      });
+      if (currentUser?.cinemaId) params.set("creatorCinemaId", String(currentUser.cinemaId));
+
+      const res = await fetch(`/api/admin/users?${params.toString()}`);
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      const json = await res.json();
+      if (json.success) {
+        setUsersList(json.users || []);
+        if (json.roleCounts) setUsersRoleCounts(json.roleCounts);
+        setUsersPagination(
+          json.pagination || { page: pageOverride, limit: PAGE_SIZE, totalCount: 0, totalPages: 1 }
+        );
+      }
+    } catch (err) {
+      console.error("fetchUsers error:", err);
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [userRoleFilter]);
+
+  useEffect(() => {
+    if (activeTab === "users" && !authChecking && currentUser && (isAdmin || isCinemaOfficer)) {
+      fetchUsers(usersPage);
+    }
+  }, [activeTab, usersPage, userRoleFilter, authChecking, currentUser]);
+
+  const fetchAuditLogs = async (pageOverride = auditPage) => {
+    setAuditLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageOverride),
+        limit: String(PAGE_SIZE),
+        creatorRole: currentUser?.role || "",
+      });
+      const res = await fetch(`/api/admin/audit-logs?${params.toString()}`);
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      const json = await res.json();
+      if (json.success) {
+        setAuditLogs(json.auditLogs || []);
+        setAuditPagination(
+          json.pagination || { page: pageOverride, limit: PAGE_SIZE, totalCount: 0, totalPages: 1 }
+        );
+      }
+    } catch (err) {
+      console.error("fetchAuditLogs error:", err);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "audit" && !authChecking && currentUser && isAdmin) {
+      fetchAuditLogs(auditPage);
+    }
+  }, [activeTab, auditPage, authChecking, currentUser]);
 
   const handleApplyTxPreset = (preset) => {
     setTxFilterPreset(preset);
@@ -665,9 +772,23 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     setIsExportingExcel(true);
     try {
+      const params = new URLSearchParams({ export: "1" });
+      if (txStartDate) params.set("startDate", txStartDate);
+      if (txEndDate) params.set("endDate", txEndDate);
+      const effectiveCinema = isCinemaOfficer && currentUser?.cinemaId
+        ? currentUser.cinemaId
+        : txCinemaFilter;
+      if (effectiveCinema && effectiveCinema !== "ALL") params.set("cinemaId", effectiveCinema);
+      if (txStatusFilter && txStatusFilter !== "ALL") params.set("status", txStatusFilter);
+      if (txSearch && txSearch.trim()) params.set("search", txSearch.trim());
+
+      const res = await fetch(`/api/admin/transactions?${params.toString()}`);
+      const json = await res.json();
+      const allRows = json.success ? json.transactions || [] : transactions;
+
       const cinemaObj = dashboardData?.cinemas?.find((c) => String(c.id) === String(txCinemaFilter));
       const cinemaLabel = isCinemaOfficer
         ? currentUser?.cinemaName || "Cabang Petugas"
@@ -676,13 +797,13 @@ export default function AdminDashboardPage() {
           : "Semua Bioskop";
 
       const filename = `Laporan_Transaksi_${BRAND_EXPORT_NAME}_${txStartDate}_sd_${txEndDate}.xls`;
-      const success = exportTransactionsToExcel(transactions, {
+      const success = exportTransactionsToExcel(allRows, {
         filename,
         cinemaName: cinemaLabel,
         dateRange: `${txStartDate} s/d ${txEndDate}`,
       });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${transactions.length} baris transaksi berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${allRows.length} baris transaksi berhasil diunduh ke Excel.`);
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -737,9 +858,17 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleExportUsers = () => {
+  const handleExportUsers = async () => {
     try {
-      const users = dashboardData?.users || [];
+      const params = new URLSearchParams({
+        export: "1",
+        role: isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter,
+        creatorRole: currentUser?.role || "",
+      });
+      if (currentUser?.cinemaId) params.set("creatorCinemaId", String(currentUser.cinemaId));
+      const res = await fetch(`/api/admin/users?${params.toString()}`);
+      const json = await res.json();
+      const users = json.success ? json.users || [] : usersList;
       const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xls`;
       const success = exportUsersToExcel(users, { filename });
       if (success) {
@@ -1681,27 +1810,26 @@ export default function AdminDashboardPage() {
     });
   }, [dashboardData?.movies, movieFilter, movieSearch]);
 
-  const filteredUsers = useMemo(() => {
-    if (!dashboardData?.users) return [];
-    if (isCinemaOfficer) {
-      return dashboardData.users.filter((u) => {
-        if (u.role !== "PETUGAS_OUTLET") return false;
-        if (currentUser?.cinemaId) {
-          return Number(u.cinema_id) === Number(currentUser.cinemaId);
-        }
-        return true;
-      });
-    }
-    return dashboardData.users.filter((u) => {
-      if (userRoleFilter === "ALL") return true;
-      if (userRoleFilter === "PETUGAS_BIOSKOP") {
-        return u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER";
-      }
-      return u.role === userRoleFilter;
-    });
-  }, [dashboardData?.users, userRoleFilter, isCinemaOfficer, currentUser?.cinemaId]);
+  useEffect(() => {
+    setMoviePage(1);
+  }, [movieFilter, movieSearch]);
+
+  useEffect(() => {
+    setSchedulePage(1);
+  }, [selectedDate, selectedCinemaId]);
+
+  const paginatedMovies = useMemo(() => {
+    const start = (moviePage - 1) * PAGE_SIZE;
+    return filteredMovies.slice(start, start + PAGE_SIZE);
+  }, [filteredMovies, moviePage]);
+
+  const paginatedSchedules = useMemo(() => {
+    const start = (schedulePage - 1) * PAGE_SIZE;
+    return daySchedules.slice(start, start + PAGE_SIZE);
+  }, [daySchedules, schedulePage]);
 
   const openAddUserModal = () => {
+    setEditingUserId(null);
     const defaultCinemaId = isCinemaOfficer
       ? String(currentUser?.cinemaId || dashboardData?.cinemas?.[0]?.id || "")
       : String(dashboardData?.cinemas?.[0]?.id || "");
@@ -1716,18 +1844,46 @@ export default function AdminDashboardPage() {
     setUserModalOpen(true);
   };
 
-  const handleAddUser = async (e) => {
+  const openEditUserModal = (targetUser) => {
+    setEditingUserId(targetUser.id);
+    const normalizedRole = targetUser.role === "OFFICER" ? "PETUGAS_BIOSKOP" : targetUser.role;
+    const defaultCinemaId = isCinemaOfficer
+      ? String(currentUser?.cinemaId || targetUser.cinema_id || dashboardData?.cinemas?.[0]?.id || "")
+      : String(targetUser.cinema_id || dashboardData?.cinemas?.[0]?.id || "");
+    setUserForm({
+      name: targetUser.name || "",
+      email: targetUser.email || "",
+      phoneNumber: targetUser.phone_number || "",
+      password: "",
+      role: normalizedRole || "PETUGAS_OUTLET",
+      cinemaId: defaultCinemaId,
+    });
+    setUserModalOpen(true);
+  };
+
+  const handleSaveUser = async (e) => {
     e.preventDefault();
-    if (!userForm.name.trim() || !userForm.email.trim() || !userForm.phoneNumber.trim() || !userForm.password.trim()) {
-      showToast("error", "Form Belum Lengkap", "Nama, email, nomor telepon, dan password wajib diisi.");
+    if (!userForm.name.trim() || !userForm.email.trim() || !userForm.phoneNumber.trim()) {
+      showToast("error", "Form Belum Lengkap", "Nama, email, dan nomor telepon wajib diisi.");
       return;
     }
+    if (!editingUserId && !userForm.password.trim()) {
+      showToast("error", "Password Wajib Diisi", "Password minimal 6 karakter untuk akun baru.");
+      return;
+    }
+    if (userForm.password.trim() && userForm.password.trim().length < 6) {
+      showToast("error", "Password Terlalu Pendek", "Password baru minimal 6 karakter.");
+      return;
+    }
+
     setIsSubmittingUser(true);
     try {
+      const isEdit = Boolean(editingUserId);
       const res = await fetch("/api/admin/users", {
-        method: "POST",
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...(isEdit ? { id: editingUserId } : {}),
           ...userForm,
           creatorRole: currentUser?.role,
           creatorCinemaId: currentUser?.cinemaId || null,
@@ -1736,18 +1892,22 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast("error", "Gagal Menambahkan Akun", data.error || "Terjadi kesalahan saat membuat akun.");
+        showToast("error", isEdit ? "Gagal Memperbarui Akun" : "Gagal Menambahkan Akun", data.error || "Terjadi kesalahan.");
       } else {
         setUserModalOpen(false);
+        setEditingUserId(null);
         showToast(
           "success",
-          "Akun Berhasil Dibuat",
-          `${data.user.name} (${data.user.role === "PETUGAS_BIOSKOP" ? "Admin Cabang" : data.user.role === "PETUGAS_OUTLET" ? "Kasir" : "Admin Pusat"}) siap digunakan.`
+          isEdit ? "Akun Diperbarui" : "Akun Berhasil Dibuat",
+          isEdit
+            ? `Data akun ${data.user.name}${userForm.password.trim() ? " & password baru" : ""} berhasil disimpan.`
+            : `${data.user.name} (${data.user.role === "PETUGAS_BIOSKOP" ? "Admin Cabang" : data.user.role === "PETUGAS_OUTLET" ? "Kasir" : "Admin Pusat"}) siap digunakan.`
         );
+        fetchUsers(usersPage);
         fetchDashboardData({ silent: true });
       }
     } catch {
-      showToast("error", "Koneksi Terputus", "Gagal membuat akun pengguna baru.");
+      showToast("error", "Koneksi Terputus", "Gagal menyimpan data akun pengguna.");
     } finally {
       setIsSubmittingUser(false);
     }
@@ -1773,6 +1933,7 @@ export default function AdminDashboardPage() {
         showToast("error", "Gagal Menghapus Akun", data.error || "Akun tidak dapat dihapus.");
       } else {
         showToast("success", "Akun Dihapus", `Akun "${targetUser.name}" telah dihapus.`);
+        fetchUsers(usersPage);
         fetchDashboardData({ silent: true });
       }
     } catch {
@@ -3763,8 +3924,8 @@ export default function AdminDashboardPage() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-[11px]">
-                            {daySchedules.length > 0 ? (
-                              daySchedules.map((s) => (
+                            {paginatedSchedules.length > 0 ? (
+                              paginatedSchedules.map((s) => (
                                 <tr key={s.id} className="hover:bg-slate-50/60">
                                   <td className="py-2.5 px-4 font-medium text-slate-900 text-xs">
                                     {s.movie_title}
@@ -3827,6 +3988,13 @@ export default function AdminDashboardPage() {
                             )}
                           </tbody>
                         </table>
+                        <PaginationBar
+                          page={schedulePage}
+                          pageSize={PAGE_SIZE}
+                          totalCount={daySchedules.length}
+                          onPageChange={setSchedulePage}
+                          label="jadwal"
+                        />
                       </div>
                     )}
                   </>
@@ -4282,14 +4450,20 @@ export default function AdminDashboardPage() {
                       </thead>
                       <tbody className="divide-y divide-zinc-100">
                         {transactionsLoading ? (
-                          <tr>
-                            <td colSpan={10} className="py-12 text-center text-zinc-500">
-                              <div className="flex flex-col items-center justify-center gap-2">
-                                <span className="w-5 h-5 border-2 border-zinc-300 border-t-amber-600 rounded-full animate-spin" />
-                                <span className="text-xs font-medium">Memuat data transaksi...</span>
-                              </div>
-                            </td>
-                          </tr>
+                          Array.from({ length: 8 }).map((_, skIdx) => (
+                            <tr key={`tx-sk-${skIdx}`} className="animate-pulse">
+                              <td className="py-3 px-3 text-center"><div className="h-3 w-5 mx-auto rounded bg-zinc-200" /></td>
+                              <td className="py-3 px-3"><div className="h-5 w-24 rounded-lg bg-zinc-200" /></td>
+                              <td className="py-3 px-3"><div className="h-3.5 w-20 rounded bg-zinc-200 mb-1" /><div className="h-2.5 w-14 rounded bg-zinc-100" /></td>
+                              <td className="py-3 px-3"><div className="h-3.5 w-28 rounded bg-zinc-200 mb-1" /><div className="h-2.5 w-20 rounded bg-zinc-100" /></td>
+                              <td className="py-3 px-3"><div className="h-3.5 w-32 rounded bg-zinc-200 mb-1" /><div className="h-2.5 w-24 rounded bg-zinc-100" /></td>
+                              <td className="py-3 px-3"><div className="h-3.5 w-32 rounded bg-zinc-200 mb-1" /><div className="h-2.5 w-24 rounded bg-zinc-100" /></td>
+                              <td className="py-3 px-3 text-center"><div className="h-3.5 w-12 mx-auto rounded bg-zinc-200" /></td>
+                              <td className="py-3 px-3 text-center"><div className="h-5 w-14 mx-auto rounded bg-zinc-200" /></td>
+                              <td className="py-3 px-3 text-right"><div className="h-4 w-20 ml-auto rounded bg-zinc-200" /></td>
+                              <td className="py-3 px-3 text-center"><div className="h-5 w-16 mx-auto rounded-full bg-zinc-200" /></td>
+                            </tr>
+                          ))
                         ) : transactions.length === 0 ? (
                           <tr>
                             <td colSpan={10} className="py-12 text-center text-zinc-500">
@@ -4319,7 +4493,7 @@ export default function AdminDashboardPage() {
                               <tr key={t.id || t.booking_code} className="hover:bg-zinc-50/80 transition group">
                                 {/* No */}
                                 <td className="py-3 px-3 text-center text-zinc-400 tabular-nums text-[11px] tabular-nums">
-                                  {idx + 1}
+                                  {(txPagination.page - 1) * PAGE_SIZE + idx + 1}
                                 </td>
 
                                 {/* Booking Code */}
@@ -4434,6 +4608,14 @@ export default function AdminDashboardPage() {
                       )}
                     </table>
                   </div>
+                  <PaginationBar
+                    page={txPagination.page}
+                    pageSize={PAGE_SIZE}
+                    totalCount={txPagination.totalCount}
+                    onPageChange={(p) => setTxPage(p)}
+                    label="transaksi"
+                    loading={transactionsLoading}
+                  />
                 </div>
               </div>
             )}
@@ -4514,7 +4696,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 text-xs">
-                      {filteredMovies.map((m) => (
+                      {paginatedMovies.map((m) => (
                         <tr key={m.id} className="hover:bg-zinc-50/70 transition">
                           <td className="py-3 px-4 font-semibold text-zinc-900">
                             <div className="flex items-center gap-3">
@@ -4573,6 +4755,13 @@ export default function AdminDashboardPage() {
                       ))}
                     </tbody>
                   </table>
+                  <PaginationBar
+                    page={moviePage}
+                    pageSize={PAGE_SIZE}
+                    totalCount={filteredMovies.length}
+                    onPageChange={setMoviePage}
+                    label="film"
+                  />
                 </div>
               </div>
             )}
@@ -5241,7 +5430,7 @@ export default function AdminDashboardPage() {
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "ALL" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
                           }`}
                       >
-                        Semua ({dashboardData.users.length})
+                        Semua ({usersRoleCounts.ALL || metrics.totalUsers || usersPagination.totalCount})
                       </button>
                       <button
                         onClick={() => setUserRoleFilter("ADMIN")}
@@ -5320,12 +5509,33 @@ export default function AdminDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 text-xs">
-                      {filteredUsers.length > 0 ? (
-                        filteredUsers.map((u) => {
+                      {usersLoading ? (
+                        Array.from({ length: 6 }).map((_, skIdx) => (
+                          <tr key={`usr-sk-${skIdx}`} className="animate-pulse">
+                            <td className="py-3 px-4"><div className="h-3.5 w-36 rounded bg-zinc-200" /></td>
+                            <td className="py-3 px-4"><div className="h-3 w-44 rounded bg-zinc-200" /></td>
+                            <td className="py-3 px-4"><div className="h-3 w-28 rounded bg-zinc-200" /></td>
+                            <td className="py-3 px-4"><div className="h-5 w-20 rounded-full bg-zinc-200" /></td>
+                            <td className="py-3 px-4"><div className="h-3 w-36 rounded bg-zinc-200" /></td>
+                            <td className="py-3 px-4 text-right"><div className="h-3 w-20 ml-auto rounded bg-zinc-200" /></td>
+                            {(isAdmin || isCinemaOfficer) && (
+                              <td className="py-3 px-4 text-right"><div className="h-6 w-14 ml-auto rounded-lg bg-zinc-200" /></td>
+                            )}
+                          </tr>
+                        ))
+                      ) : usersList.length > 0 ? (
+                        usersList.map((u) => {
+                          const canEdit =
+                            isAdmin ||
+                            (isCinemaOfficer &&
+                              u.role === "PETUGAS_OUTLET" &&
+                              (!currentUser?.cinemaId || Number(u.cinema_id) === Number(currentUser.cinemaId)));
                           const canDelete =
                             Number(u.id) !== Number(currentUser?.id) &&
                             ((isAdmin && u.role !== "USER") ||
-                              (isCinemaOfficer && u.role === "PETUGAS_OUTLET"));
+                              (isCinemaOfficer &&
+                                u.role === "PETUGAS_OUTLET" &&
+                                (!currentUser?.cinemaId || Number(u.cinema_id) === Number(currentUser.cinemaId))));
                           return (
                             <tr key={u.id} className="hover:bg-zinc-50/70 transition">
                               <td className="py-3 px-4 font-semibold text-zinc-900">{u.name}</td>
@@ -5363,15 +5573,30 @@ export default function AdminDashboardPage() {
                               </td>
                               {(isAdmin || isCinemaOfficer) && (
                                 <td className="py-3 px-4 text-right">
-                                  {canDelete ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteUser(u)}
-                                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
-                                      title="Hapus Akun"
-                                    >
-                                      <IconTrash className="w-3.5 h-3.5" />
-                                    </button>
+                                  {canEdit || canDelete ? (
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      {canEdit && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openEditUserModal(u)}
+                                          className="px-2.5 py-1.5 rounded-lg bg-[var(--brand-primary-soft)] hover:bg-[var(--brand-primary-soft-hover)] text-[var(--brand-primary-dark)] font-semibold text-[11px] inline-flex items-center gap-1 transition"
+                                          title="Edit Akun & Reset Password"
+                                        >
+                                          <IconEdit className="w-3.5 h-3.5" />
+                                          <span>Edit</span>
+                                        </button>
+                                      )}
+                                      {canDelete && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteUser(u)}
+                                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
+                                          title="Hapus Akun"
+                                        >
+                                          <IconTrash className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
                                   ) : (
                                     <span className="text-[11px] text-zinc-300">-</span>
                                   )}
@@ -5391,6 +5616,14 @@ export default function AdminDashboardPage() {
                       )}
                     </tbody>
                   </table>
+                  <PaginationBar
+                    page={usersPagination.page}
+                    pageSize={PAGE_SIZE}
+                    totalCount={usersPagination.totalCount}
+                    onPageChange={(p) => setUsersPage(p)}
+                    label="pengguna"
+                    loading={usersLoading}
+                  />
                 </div>
               </div>
             )}
@@ -5439,8 +5672,17 @@ export default function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 text-xs tabular-nums">
-                    {dashboardData.auditLogs && dashboardData.auditLogs.length > 0 ? (
-                      dashboardData.auditLogs.map((log) => (
+                    {auditLoading ? (
+                      Array.from({ length: 6 }).map((_, skIdx) => (
+                        <tr key={`aud-sk-${skIdx}`} className="animate-pulse">
+                          <td className="py-3 px-4"><div className="h-3.5 w-24 rounded bg-zinc-200" /></td>
+                          <td className="py-3 px-4"><div className="h-5 w-16 rounded-full bg-zinc-200" /></td>
+                          <td className="py-3 px-4"><div className="h-3.5 w-32 rounded bg-zinc-200" /></td>
+                          <td className="py-3 px-4 text-right"><div className="h-3.5 w-32 ml-auto rounded bg-zinc-200" /></td>
+                        </tr>
+                      ))
+                    ) : auditLogs.length > 0 ? (
+                      auditLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-zinc-50/70 transition">
                           <td className="py-3 px-4 font-semibold text-zinc-900">{log.table_name}</td>
                           <td className="py-3 px-4">
@@ -5470,6 +5712,14 @@ export default function AdminDashboardPage() {
                     )}
                   </tbody>
                 </table>
+                <PaginationBar
+                  page={auditPagination.page}
+                  pageSize={PAGE_SIZE}
+                  totalCount={auditPagination.totalCount}
+                  onPageChange={(p) => setAuditPage(p)}
+                  label="log audit"
+                  loading={auditLoading}
+                />
               </div>
             )}
 
@@ -5850,30 +6100,41 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* ADD USER / STAFF MODAL (Admin -> Admin Cabang, Admin Cabang -> Kasir) */}
+            {/* ADD / EDIT USER / STAFF MODAL (Admin -> All Users/Staff, Admin Cabang -> Kasir) */}
             {userModalOpen && (isAdmin || isCinemaOfficer) && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
                 <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
                   <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                     <div>
                       <h3 className="font-bold text-slate-900 text-sm">
-                        {isCinemaOfficer ? "Tambah Akun Kasir" : "Tambah Akun Pengguna"}
+                        {editingUserId
+                          ? isCinemaOfficer
+                            ? "Edit Akun Kasir"
+                            : "Edit Akun Pengguna & Staf"
+                          : isCinemaOfficer
+                            ? "Tambah Akun Kasir"
+                            : "Tambah Akun Pengguna"}
                       </h3>
                       <span className="text-[11px] text-slate-500 block mt-0.5">
-                        {isCinemaOfficer
-                          ? "Buat akun kasir / petugas gate untuk cabang Anda."
-                          : "Tambahkan Admin Cabang atau staf untuk cabang bioskop."}
+                        {editingUserId
+                          ? "Perbarui profil, penugasan cabang, atau atur password baru untuk akun ini."
+                          : isCinemaOfficer
+                            ? "Buat akun kasir / petugas gate untuk cabang Anda."
+                            : "Tambahkan Admin Cabang atau staf untuk cabang bioskop."}
                       </span>
                     </div>
                     <button
-                      onClick={() => setUserModalOpen(false)}
+                      onClick={() => {
+                        setUserModalOpen(false);
+                        setEditingUserId(null);
+                      }}
                       className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
                     >
                       <IconClose className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleAddUser} className="space-y-3 text-xs">
+                  <form onSubmit={handleSaveUser} className="space-y-3 text-xs">
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap</label>
                       <input
@@ -5912,14 +6173,20 @@ export default function AdminDashboardPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Password Login</label>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        {editingUserId ? "Password Baru (Opsional)" : "Password Login"}
+                      </label>
                       <input
                         type="password"
-                        placeholder="Minimal 6 karakter"
+                        placeholder={
+                          editingUserId
+                            ? "Kosongkan jika tidak ingin mengubah password (min. 6 karakter)"
+                            : "Minimal 6 karakter"
+                        }
                         value={userForm.password}
                         onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
-                        required
+                        required={!editingUserId}
                       />
                     </div>
 
@@ -5942,11 +6209,12 @@ export default function AdminDashboardPage() {
                             <option value="PETUGAS_BIOSKOP">Admin Cabang</option>
                             <option value="PETUGAS_OUTLET">Kasir Cabang</option>
                             <option value="ADMIN">Admin Pusat</option>
+                            {editingUserId && userForm.role === "USER" && <option value="USER">Member</option>}
                           </select>
                         )}
                       </div>
 
-                      {userForm.role !== "ADMIN" && (
+                      {userForm.role !== "ADMIN" && userForm.role !== "USER" && (
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cabang Bioskop</label>
                           {isCinemaOfficer && currentUser?.cinemaId ? (

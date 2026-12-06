@@ -185,24 +185,7 @@ export async function GET(request) {
       ORDER BY s.show_date ASC, s.start_time ASC
     `, branchParams);
 
-    // 5. Fetch registered users (excluding password_hash) with branch info
-    const usersRes = await query(`
-      SELECT 
-        u.id, 
-        u.name, 
-        u.email, 
-        u.phone_number, 
-        u.role, 
-        u.cinema_id,
-        c.name AS cinema_name,
-        u.created_at
-      FROM users u
-      LEFT JOIN cinemas c ON u.cinema_id = c.id
-      ${isMaster ? "" : "WHERE u.cinema_id = $1"}
-      ORDER BY u.id ASC
-    `, branchParams);
-
-    // 6. Fetch recent bookings with booking_seats summary
+    // 5. Recent bookings preview (for dashboard widget only)
     const bookingsRes = await query(`
       SELECT 
         b.id,
@@ -226,22 +209,6 @@ export async function GET(request) {
       ORDER BY b.created_at DESC
       LIMIT 10
     `, branchParams);
-
-    // 7. Fetch recent audit logs (Master Admin only)
-    const auditRes = isMaster
-      ? await query(`
-          SELECT 
-            id, 
-            table_name, 
-            record_id, 
-            action_type, 
-            changed_by, 
-            created_at
-          FROM audit_logs
-          ORDER BY created_at DESC
-          LIMIT 50
-        `)
-      : { rows: [] };
 
     // 8. Fetch Real Executive Analytics & Rankings
     const [
@@ -425,9 +392,7 @@ export async function GET(request) {
             };
           });
         })(),
-        users: usersRes.rows,
         recentBookings: bookingsRes.rows,
-        auditLogs: auditRes.rows,
       },
     });
   } catch (error) {
