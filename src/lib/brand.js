@@ -1,8 +1,8 @@
 import brandConfig from "@/config/brand.json";
 
 export const BRAND = brandConfig;
-export const ACCENT_COLOR = brandConfig.accentColor || "#D97706";
-export const PRIMARY_TEAL = brandConfig.primaryTeal || "#0E8A78";
+export const ACCENT_COLOR = brandConfig.accentColor || "#B87355";
+export const PRIMARY_TEAL = brandConfig.primaryTeal || "#0B1F44";
 export const BRAND_SLUG =
   String(brandConfig.brandName || "cinemora")
     .toLowerCase()
@@ -39,6 +39,15 @@ function hexToRgb(hex) {
   };
 }
 
+function getLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const chan = [r, g, b].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+}
+
 function mixHex(hexA, hexB, weightB) {
   const a = hexToRgb(hexA);
   const b = hexToRgb(hexB);
@@ -52,9 +61,26 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function buildShadeScale(prefix, baseHex) {
+  return {
+    [`${prefix}-50`]: mixHex(baseHex, "#FFFFFF", 0.94),
+    [`${prefix}-100`]: mixHex(baseHex, "#FFFFFF", 0.85),
+    [`${prefix}-200`]: mixHex(baseHex, "#FFFFFF", 0.7),
+    [`${prefix}-300`]: mixHex(baseHex, "#FFFFFF", 0.52),
+    [`${prefix}-400`]: mixHex(baseHex, "#FFFFFF", 0.3),
+    [`${prefix}-500`]: mixHex(baseHex, "#FFFFFF", 0.14),
+    [`${prefix}-600`]: baseHex,
+    [`${prefix}-700`]: mixHex(baseHex, "#000000", 0.15),
+    [`${prefix}-800`]: mixHex(baseHex, "#000000", 0.3),
+    [`${prefix}-900`]: mixHex(baseHex, "#000000", 0.45),
+    [`${prefix}-950`]: mixHex(baseHex, "#000000", 0.62),
+  };
+}
+
 export function computeBrandCssVars(cfg = brandConfig) {
-  const accent = parseHex(cfg?.accentColor, "#D97706");
-  const primary = parseHex(cfg?.primaryTeal, "#0E8A78");
+  const accent = parseHex(cfg?.accentColor, "#B87355");
+  const primary = parseHex(cfg?.primaryTeal, "#0B1F44");
+  const isVeryDarkPrimary = getLuminance(primary) < 0.08;
 
   return {
     "--brand-accent": accent,
@@ -66,16 +92,25 @@ export function computeBrandCssVars(cfg = brandConfig) {
     "--brand-accent-shadow-hover": hexToRgba(accent, 0.28),
 
     "--brand-primary": primary,
-    "--brand-primary-hover": mixHex(primary, "#000000", 0.16),
-    "--brand-primary-dark": mixHex(primary, "#000000", 0.36),
-    "--brand-primary-darker": mixHex(primary, "#000000", 0.48),
-    "--brand-primary-deep": mixHex(primary, "#000000", 0.58),
+    "--brand-primary-hover": isVeryDarkPrimary
+      ? mixHex(primary, "#FFFFFF", 0.14)
+      : mixHex(primary, "#000000", 0.16),
+    "--brand-primary-dark": isVeryDarkPrimary ? primary : mixHex(primary, "#000000", 0.32),
+    "--brand-primary-darker": isVeryDarkPrimary
+      ? mixHex(primary, "#FFFFFF", 0.1)
+      : mixHex(primary, "#000000", 0.45),
+    "--brand-primary-deep": isVeryDarkPrimary
+      ? mixHex(primary, "#000000", 0.38)
+      : mixHex(primary, "#000000", 0.58),
     "--brand-primary-mid": mixHex(primary, "#FFFFFF", 0.32),
     "--brand-primary-muted": mixHex(primary, "#FFFFFF", 0.55),
-    "--brand-primary-soft": mixHex(primary, "#FFFFFF", 0.9),
-    "--brand-primary-soft-hover": mixHex(primary, "#FFFFFF", 0.8),
+    "--brand-primary-soft": mixHex(primary, "#FFFFFF", 0.91),
+    "--brand-primary-soft-hover": mixHex(primary, "#FFFFFF", 0.82),
     "--brand-primary-border": mixHex(primary, "#FFFFFF", 0.68),
     "--brand-primary-shadow": hexToRgba(primary, 0.12),
+
+    ...buildShadeScale("--brand-amber", accent),
+    ...buildShadeScale("--brand-emerald", primary),
   };
 }
 

@@ -11,25 +11,49 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-family: var(--font-plus-jakarta-sans);
   /* Dynamic Brand Design Tokens (overridden from src/config/brand.json) */
-  --brand-accent: #D97706;
-  --brand-accent-hover: #B45309;
-  --brand-accent-light: #F59E0B;
-  --brand-accent-soft: #FEF3C7;
-  --brand-accent-border: #FDE68A;
-  --brand-accent-shadow: rgba(217, 119, 6, 0.14);
-  --brand-accent-shadow-hover: rgba(217, 119, 6, 0.28);
+  --brand-accent: #B87355;
+  --brand-accent-hover: #985F46;
+  --brand-accent-light: #C58C73;
+  --brand-accent-soft: #F9F3F0;
+  --brand-accent-border: #E6CEC4;
+  --brand-accent-shadow: rgba(184, 115, 85, 0.14);
+  --brand-accent-shadow-hover: rgba(184, 115, 85, 0.28);
 
-  --brand-primary: #0E8A78;
-  --brand-primary-hover: #0B7162;
-  --brand-primary-dark: #165A48;
-  --brand-primary-darker: #11493A;
-  --brand-primary-deep: #0D3B2E;
-  --brand-primary-mid: #5EAA94;
-  --brand-primary-muted: #72B29D;
-  --brand-primary-soft: #EBF3EF;
-  --brand-primary-soft-hover: #D4E7DE;
-  --brand-primary-border: #B2D8C6;
-  --brand-primary-shadow: rgba(14, 138, 120, 0.12);
+  --brand-primary: #0B1F44;
+  --brand-primary-hover: #2C3D5E;
+  --brand-primary-dark: #0B1F44;
+  --brand-primary-darker: #233557;
+  --brand-primary-deep: #07132A;
+  --brand-primary-mid: #596780;
+  --brand-primary-muted: #919AAB;
+  --brand-primary-soft: #E9EBEF;
+  --brand-primary-soft-hover: #D3D7DF;
+  --brand-primary-border: #B1B7C3;
+  --brand-primary-shadow: rgba(11, 31, 68, 0.12);
+
+  --brand-amber-50: #FBF7F5;
+  --brand-amber-100: #F4EAE5;
+  --brand-amber-200: #EAD5CC;
+  --brand-amber-300: #DDBAA9;
+  --brand-amber-400: #CD9D88;
+  --brand-amber-500: #C2876D;
+  --brand-amber-600: #B87355;
+  --brand-amber-700: #9C6248;
+  --brand-amber-800: #81513B;
+  --brand-amber-900: #653F2F;
+  --brand-amber-950: #462C20;
+
+  --brand-emerald-50: #F0F2F5;
+  --brand-emerald-100: #DADEE3;
+  --brand-emerald-200: #B6BCC7;
+  --brand-emerald-300: #8A93A5;
+  --brand-emerald-400: #54627C;
+  --brand-emerald-500: #2D3E5E;
+  --brand-emerald-600: #0B1F44;
+  --brand-emerald-700: #091A3A;
+  --brand-emerald-800: #081630;
+  --brand-emerald-900: #061125;
+  --brand-emerald-950: #040C1A;
 
   --background: #FAF8F5;
   --foreground: #18181B;
@@ -108,6 +132,28 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-amber-50: var(--brand-amber-50);
+  --color-amber-100: var(--brand-amber-100);
+  --color-amber-200: var(--brand-amber-200);
+  --color-amber-300: var(--brand-amber-300);
+  --color-amber-400: var(--brand-amber-400);
+  --color-amber-500: var(--brand-amber-500);
+  --color-amber-600: var(--brand-amber-600);
+  --color-amber-700: var(--brand-amber-700);
+  --color-amber-800: var(--brand-amber-800);
+  --color-amber-900: var(--brand-amber-900);
+  --color-amber-950: var(--brand-amber-950);
+  --color-emerald-50: var(--brand-emerald-50);
+  --color-emerald-100: var(--brand-emerald-100);
+  --color-emerald-200: var(--brand-emerald-200);
+  --color-emerald-300: var(--brand-emerald-300);
+  --color-emerald-400: var(--brand-emerald-400);
+  --color-emerald-500: var(--brand-emerald-500);
+  --color-emerald-600: var(--brand-emerald-600);
+  --color-emerald-700: var(--brand-emerald-700);
+  --color-emerald-800: var(--brand-emerald-800);
+  --color-emerald-900: var(--brand-emerald-900);
+  --color-emerald-950: var(--brand-emerald-950);
 }
 
 body {
