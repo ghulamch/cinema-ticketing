@@ -691,8 +691,9 @@ function MovieDetailContent() {
       <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col">
         <header className="w-full px-6 py-4 bg-white/80 backdrop-blur-xs border-b border-slate-200/60">
           <div className="mx-auto max-w-6xl flex items-center justify-between">
-            <Link href="/" className="text-xl font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
+            <Link href="/" className="text-xl font-bold tracking-tight">
+              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </Link>
             {!issuedBooking && (
               <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full tabular-nums">
@@ -1512,9 +1513,9 @@ function MovieDetailContent() {
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="text-xs font-black text-slate-900 shrink-0 pt-0.5">
-                {BRAND.brandPrefix}
-                <span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
+              <div className="text-xs font-black shrink-0 pt-0.5">
+                <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 uppercase">{movie.title}</h4>

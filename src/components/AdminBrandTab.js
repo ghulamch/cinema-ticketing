@@ -90,8 +90,8 @@ export function AdminBrandTab({ showToast }) {
           <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
             Preview Logo
           </span>
-          <span className="text-2xl font-bold tracking-tight text-slate-900">
-            {form.brandPrefix}
+          <span className="text-2xl font-bold tracking-tight">
+            <span style={{ color: form.primaryTeal }}>{form.brandPrefix}</span>
             <span style={{ color: form.accentColor }}>{form.brandAccent}</span>
           </span>
         </div>

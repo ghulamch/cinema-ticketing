@@ -903,9 +903,9 @@ export default function CinepolosPortal() {
 
                     {/* Brand Logo */}
                     <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px]">
-                      <span className="font-bold text-slate-800">
-                        {BRAND.brandPrefix}
-                        <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+                      <span className="font-bold">
+                        <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                        <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
                       </span>
                     </div>
                   </div>
@@ -1013,8 +1013,9 @@ export default function CinepolosPortal() {
       <footer className="border-t border-slate-200 bg-white pt-6 pb-24 sm:pb-6 text-slate-600 text-xs">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+            <span className="text-base font-bold tracking-tight">
+              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </span>
             <span className="text-slate-300">•</span>
             <span className="text-[11px] text-slate-500">{t.footerTagline}</span>
@@ -1343,9 +1344,9 @@ export default function CinepolosPortal() {
                 <div className="mt-4 rounded-xl border border-slate-300 bg-[#FAF9F5] p-4 text-left text-xs">
                   <div className="flex justify-between items-center border-b border-dashed border-slate-300 pb-2">
                     <div>
-                      <span className="font-bold text-slate-900 text-sm">
-                        {BRAND.brandPrefix}
-                        <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+                      <span className="font-bold text-sm">
+                        <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                        <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
                       </span>
                       <span className="block text-[9px] text-slate-400">
                         {selectedCity} • KODE: {bookingCode}
@@ -1467,9 +1468,9 @@ export default function CinepolosPortal() {
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-baseline gap-1">
-                <span className="font-bold text-slate-900 text-sm">
-                  {BRAND.brandPrefix}
-                  <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+                <span className="font-bold text-sm">
+                  <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                  <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
                 </span>
                 <span className="text-xs font-semibold text-slate-500 ml-1">{BRAND.brandShort}</span>
               </div>
@@ -1781,9 +1782,9 @@ export default function CinepolosPortal() {
             {/* Header: Brand context and close button */}
             <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-slate-800 text-xs tracking-tight">
-                  {BRAND.brandPrefix}
-                  <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+                <span className="font-bold text-xs tracking-tight">
+                  <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                  <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="text-[11px] font-mono text-slate-500 font-medium">{BRAND.brandShort}</span>

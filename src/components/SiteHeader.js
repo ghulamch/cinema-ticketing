@@ -82,8 +82,9 @@ export function SiteHeader({
         {/* Left: Brand Logo + City Selector Pill */}
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
           <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label={`${BRAND.brandName} Beranda`}>
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
+            <span className="text-xl sm:text-2xl font-bold tracking-tight">
+              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
 

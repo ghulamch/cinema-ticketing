@@ -54,8 +54,9 @@ export default function LoginPage() {
       <header className="w-full px-4 sm:px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
         <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
+            <span className="text-xl sm:text-2xl font-bold tracking-tight">
+              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
           <Link
@@ -74,10 +75,10 @@ export default function LoginPage() {
           {/* Brand & Heading above card */}
           <div className="mb-4 text-left">
             <div className="flex items-center gap-1">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              <span className="text-xl sm:text-2xl font-black tracking-tight" style={{ color: "var(--brand-primary)" }}>
                 {BRAND_SHORT_PARTS.prefix}
                 {BRAND_SHORT_PARTS.dot && (
-                  <span style={{ color: ACCENT }}>{BRAND_SHORT_PARTS.dot}</span>
+                  <span style={{ color: "var(--brand-accent)" }}>{BRAND_SHORT_PARTS.dot}</span>
                 )}
                 {BRAND_SHORT_PARTS.suffix}
               </span>

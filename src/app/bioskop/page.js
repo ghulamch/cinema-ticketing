@@ -120,9 +120,9 @@ export default function BioskopListPage() {
                   {cinema.address && (
                     <p className="text-[11px] text-slate-500 truncate">{cinema.address}</p>
                   )}
-                  <span className="inline-block rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                    {BRAND.brandPrefix}
-                    <span style={{ color: BRAND.accentColor }}>{BRAND.brandAccent}</span>
+                  <span className="inline-block rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold">
+                    <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+                    <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
                   </span>
                 </div>
                 <span className="text-slate-400 text-sm shrink-0">›</span>

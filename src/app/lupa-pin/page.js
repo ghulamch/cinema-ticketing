@@ -132,8 +132,9 @@ export default function LupaPinPage() {
       <header className="w-full px-4 sm:px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
         <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {BRAND.brandPrefix}<span style={{ color: ACCENT }}>{BRAND.brandAccent}</span>
+            <span className="text-xl sm:text-2xl font-bold tracking-tight">
+              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
+              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
             </span>
           </Link>
           <Link
@@ -149,10 +150,10 @@ export default function LupaPinPage() {
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-[400px]">
           <div className="mb-4 flex items-center gap-2.5">
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+            <span className="text-lg font-extrabold tracking-tight" style={{ color: "var(--brand-primary)" }}>
               {BRAND_SHORT_PARTS.prefix}
               {BRAND_SHORT_PARTS.dot && (
-                <span style={{ color: ACCENT }}>•</span>
+                <span style={{ color: "var(--brand-accent)" }}>•</span>
               )}
               {BRAND_SHORT_PARTS.suffix}
             </span>

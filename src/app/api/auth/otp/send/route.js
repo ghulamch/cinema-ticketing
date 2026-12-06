@@ -5,7 +5,7 @@ import { query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
 import { verifySecret } from "@/lib/password";
 import { getSessionUser } from "@/lib/session";
-import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR } from "@/lib/brand";
+import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR, PRIMARY_TEAL } from "@/lib/brand";
 
 function escapeHtml(str) {
   return String(str || "")
@@ -55,7 +55,7 @@ async function sendOtpEmail(toEmail, code, userName) {
 <head><meta charset="utf-8" /><title>${subject}</title></head>
 <body style="margin:0;padding:16px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:440px;margin:0 auto;padding:24px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;">
-    <h2 style="margin:0 0 8px;color:#0f172a;font-size:18px;">Verifikasi Akun ${escapeHtml(BRAND.brandPrefix)}<span style="color:${ACCENT_COLOR};">${escapeHtml(BRAND.brandAccent)}</span></h2>
+    <h2 style="margin:0 0 8px;color:${PRIMARY_TEAL};font-size:18px;">Verifikasi Akun ${escapeHtml(BRAND.brandPrefix)}<span style="color:${ACCENT_COLOR};">${escapeHtml(BRAND.brandAccent)}</span></h2>
     <p style="margin:0 0 16px;color:#475569;font-size:14px;line-height:1.5;">Halo ${safeName}, gunakan kode OTP berikut untuk memverifikasi akun Anda:</p>
     <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:16px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;">
       ${code}
