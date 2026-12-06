@@ -45,6 +45,7 @@ export async function GET(request) {
            p.qr_string,
            p.qr_code_url,
            p.qr_data_uri,
+           COALESCE(p.expired_at, b.expires_at) AS payment_expired_at,
            COALESCE(p.channel_fee, 0)::int AS channel_fee,
            COUNT(bs.id)::int AS seat_count,
            COALESCE(SUM(bs.final_price), 0)::int AS ticket_subtotal,
@@ -69,7 +70,7 @@ export async function GET(request) {
          LEFT JOIN booking_seats bs ON bs.booking_id = b.id
          LEFT JOIN seats se ON bs.seat_id = se.id
          WHERE b.user_id = $1
-         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.channel_fee
+         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]
@@ -508,21 +509,20 @@ export async function POST(request) {
     }
 
     // 7. Insert into payments using verified method, gateway data & server-computed amount
+    const paidAt = initialBookingStatus === "PAID" ? new Date() : null;
     await client.query(
       `INSERT INTO payments (
          booking_id, payer_name, payment_method, amount_paid, payment_status, paid_at,
          gateway_reference, merchant_order_id, checkout_url, qr_string, qr_code_url, qr_data_uri, expired_at, channel_fee
        )
-       VALUES (
-         $1, $2, $3, $4, $5, CASE WHEN $5 = 'PAID' THEN CURRENT_TIMESTAMP ELSE NULL END,
-         $6, $7, $8, $9, $10, $11, $12, $13
-       )`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         bookingId,
         customerDisplayName,
         verifiedPaymentMethod,
         serverTotalAmount,
         initialBookingStatus,
+        paidAt,
         gatewayData?.reference || null,
         gatewayData?.merchant_order_id || null,
         gatewayData?.checkout_url || null,

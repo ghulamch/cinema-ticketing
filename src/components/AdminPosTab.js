@@ -259,14 +259,16 @@ export default function AdminPosTab({
     if (!receipt?.bookingCode || isCheckingStatus) return;
     setIsCheckingStatus(true);
     try {
-      const res = await fetch(`/api/bookings/${encodeURIComponent(receipt.bookingCode)}/status`);
+      const res = await fetch(`/api/bookings/${encodeURIComponent(receipt.bookingCode)}/status`, {
+        cache: "no-store",
+      });
       const data = await res.json();
-      if (res.ok && data.success && data.booking) {
+      if (res.ok && data.success && data.status) {
         setReceipt((prev) =>
           prev
             ? {
                 ...prev,
-                status: data.booking.status || prev.status,
+                status: data.status || prev.status,
               }
             : prev
         );
@@ -314,10 +316,11 @@ export default function AdminPosTab({
         setReceipt({
           bookingCode: data.booking?.booking_code,
           status: data.booking?.status || "PAID",
-          checkoutUrl: data.booking?.checkout_url || null,
-          qrDataUri: data.booking?.qr_data_uri || null,
-          qrCodeUrl: data.booking?.qr_code_url || null,
-          reference: data.booking?.gateway_reference || null,
+          checkoutUrl: data.payment?.checkout_url || data.booking?.checkout_url || null,
+          qrDataUri: data.payment?.qr_data_uri || data.booking?.qr_data_uri || null,
+          qrCodeUrl: data.payment?.qr_code_url || data.booking?.qr_code_url || null,
+          qrString: data.payment?.qr_string || data.booking?.qr_string || null,
+          reference: data.payment?.reference || data.booking?.gateway_reference || null,
           movieTitle: activeSchedule.movie_title,
           cinemaName: activeSchedule.cinema_name,
           studioName: activeSchedule.studio_name,

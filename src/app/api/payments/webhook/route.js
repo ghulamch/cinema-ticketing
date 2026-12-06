@@ -41,10 +41,10 @@ export async function POST(request) {
       `SELECT b.id AS booking_id, b.booking_code, b.status AS current_status
        FROM bookings b
        LEFT JOIN payments p ON p.booking_id = b.id
-       WHERE ($1 <> '' AND p.gateway_reference = $1)
-          OR ($2 <> '' AND p.merchant_order_id = $2)
-          OR ($2 <> '' AND b.booking_code = $2)
-          OR ($2 <> '' AND $2 LIKE '%' || b.booking_code)
+       WHERE ($1::text <> '' AND p.gateway_reference = $1::text)
+          OR ($2::text <> '' AND p.merchant_order_id = $2::text)
+          OR ($2::text <> '' AND b.booking_code = $2::text)
+          OR ($2::text <> '' AND $2::text LIKE '%' || b.booking_code)
        ORDER BY b.id DESC
        LIMIT 1`,
       [reference, merchantOrderId]
@@ -56,13 +56,14 @@ export async function POST(request) {
 
     const booking = findRes.rows[0];
     await query(`UPDATE bookings SET status = $1 WHERE id = $2`, [validStatus, booking.booking_id]);
-    await query(
-      `UPDATE payments
-       SET payment_status = $1,
-           paid_at = CASE WHEN $1 = 'PAID' THEN COALESCE(paid_at, CURRENT_TIMESTAMP) ELSE paid_at END
-       WHERE booking_id = $2`,
-      [validStatus, booking.booking_id]
-    );
+    if (validStatus === "PAID") {
+      await query(
+        `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
+        [validStatus, booking.booking_id]
+      );
+    } else {
+      await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.booking_id]);
+    }
     if (["FAILED", "EXPIRED", "CANCELLED"].includes(validStatus)) {
       await query(`DELETE FROM booking_seats WHERE booking_id = $1`, [booking.booking_id]);
     }

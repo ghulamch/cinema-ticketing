@@ -217,7 +217,11 @@ export default function MyOrdersPage() {
               const expired = isShowExpired(b);
               const isPending = b.status === "PENDING";
               const isFailed = ["FAILED", "EXPIRED", "CANCELLED"].includes(String(b.status || "").toUpperCase());
-              const detailHref = localePath(`/pesanan/${encodeURIComponent(b.booking_code)}`);
+              const detailHref = localePath(
+                isPending
+                  ? `/pembayaran/${encodeURIComponent(b.booking_code)}`
+                  : `/pesanan/${encodeURIComponent(b.booking_code)}`
+              );
               return (
                 <Link
                   key={b.id}

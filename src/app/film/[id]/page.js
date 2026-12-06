@@ -619,7 +619,7 @@ function MovieDetailContent() {
         setSeatLockError(data.error || (isId ? "Gagal memproses pemesanan." : "Failed to process booking."));
         fetchSeatStatus(activeSeatSchedule.id);
       } else if (data.booking?.status === "PENDING" && data.booking?.booking_code) {
-        router.push(localePath(`/pesanan/${encodeURIComponent(data.booking.booking_code)}`));
+        router.push(localePath(`/pembayaran/${encodeURIComponent(data.booking.booking_code)}`));
       } else {
         router.push(localePath("/pesanan"));
       }

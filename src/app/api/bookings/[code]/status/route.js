@@ -43,13 +43,14 @@ export async function GET(request, context) {
         const nextStatus = String(gw?.data?.status || "").toUpperCase();
         if (["PENDING", "PAID", "FAILED", "EXPIRED"].includes(nextStatus) && nextStatus !== booking.status) {
           await query(`UPDATE bookings SET status = $1 WHERE id = $2`, [nextStatus, booking.id]);
-          await query(
-            `UPDATE payments
-             SET payment_status = $1,
-                 paid_at = CASE WHEN $1 = 'PAID' THEN COALESCE(paid_at, CURRENT_TIMESTAMP) ELSE paid_at END
-             WHERE booking_id = $2`,
-            [nextStatus, booking.id]
-          );
+          if (nextStatus === "PAID") {
+            await query(
+              `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
+              [nextStatus, booking.id]
+            );
+          } else {
+            await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [nextStatus, booking.id]);
+          }
           booking.status = nextStatus;
           booking.payment_status = nextStatus;
           if (["FAILED", "EXPIRED", "CANCELLED"].includes(nextStatus)) {
@@ -100,13 +101,14 @@ export async function POST(request, context) {
       : targetStatus;
 
     await query(`UPDATE bookings SET status = $1 WHERE id = $2`, [validStatus, booking.id]);
-    await query(
-      `UPDATE payments
-       SET payment_status = $1,
-           paid_at = CASE WHEN $1 = 'PAID' THEN COALESCE(paid_at, CURRENT_TIMESTAMP) ELSE paid_at END
-       WHERE booking_id = $2`,
-      [validStatus, booking.id]
-    );
+    if (validStatus === "PAID") {
+      await query(
+        `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
+        [validStatus, booking.id]
+      );
+    } else {
+      await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.id]);
+    }
     if (["FAILED", "EXPIRED", "CANCELLED"].includes(validStatus)) {
       await query(`DELETE FROM booking_seats WHERE booking_id = $1`, [booking.id]);
     }
