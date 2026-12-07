@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SiteHeader } from "@/components/SiteHeader";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
-import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
   const [open, setOpen] = useState(false);
@@ -56,7 +55,7 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
               onChange={(e) => setQuery(e.target.value)}
               placeholder={placeholder}
               autoFocus
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs text-[#141414] focus:outline-none focus:border-[#D94E32]"
             />
           </div>
           <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
@@ -73,22 +72,21 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
                     }}
                     className={`w-full rounded-xl px-3 py-2 text-left text-xs flex items-center justify-between transition ${
                       active
-                        ? "bg-emerald-50 text-[var(--brand-primary-dark)] font-bold"
-                        : "text-slate-700 hover:bg-slate-100 font-medium"
+                        ? "bg-[#D94E32]/10 text-[#D94E32] font-bold"
+                        : "text-stone-700 hover:bg-stone-100 font-medium"
                     }`}
                   >
                     <span className="truncate">{opt.name}</span>
-                    {active && <span className="text-[var(--brand-primary-dark)] text-xs">✓</span>}
+                    {active && <span className="text-[#D94E32] text-xs">✓</span>}
                   </button>
                 );
               })
             ) : (
-              <p className="py-4 text-center text-xs text-slate-400">Tidak ditemukan</p>
+              <p className="py-4 text-center text-xs text-stone-400">Tidak ditemukan</p>
             )}
           </div>
         </div>
       )}
-      <MobileBottomNav active="profil" />
     </div>
   );
 }
@@ -248,58 +246,75 @@ export default function ProfileHubPage() {
     .toUpperCase();
 
   return (
-    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col pb-24 sm:pb-16">
-      <SiteHeader />
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] flex flex-col pb-16 selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
+        <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
+          <Link href={localePath("/")} className="flex items-center">
+            <img src="/logo_studyholic.svg" alt="Studyholic" className="h-8 sm:h-9 w-auto" />
+          </Link>
 
-      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-7 space-y-6">
-        {/* Breadcrumb */}
-        <div className="text-[11px] text-slate-500">
-          <Link href="/" className="hover:underline">
-            {t.breadcrumbHome}
-          </Link>{" "}
-          /{" "}
-          {viewMode !== "hub" ? (
-            <>
-              <button type="button" onClick={() => setViewMode("hub")} className="hover:underline">
-                {t.myCpolos}
-              </button>{" "}
-              /{" "}
-              <strong className="text-slate-800">
-                {viewMode === "security"
-                  ? lang === "id" ? "Ganti PIN" : "Change PIN"
-                  : t.editProfile}
-              </strong>
-            </>
-          ) : (
-            <strong className="text-slate-800">{t.myCpolos}</strong>
-          )}
+          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
+            <Link href={localePath("/ruang")} className="hover:text-[#141414]">
+              Booking Meja
+            </Link>
+            <Link href={localePath("/pesanan")} className="hover:text-[#141414]">
+              Pesanan Saya
+            </Link>
+          </nav>
+
+          <span className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414]">
+            {fullName?.split(" ")[0] || "Member"}
+          </span>
         </div>
+      </header>
+
+      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-8 space-y-6">
+        {viewMode !== "hub" && (
+          <div className="text-xs text-stone-500">
+            <button type="button" onClick={() => setViewMode("hub")} className="hover:underline cursor-pointer">
+              {lang === "id" ? "Profil Saya" : "My Profile"}
+            </button>{" "}
+            /{" "}
+            <strong className="text-[#141414]">
+              {viewMode === "security"
+                ? lang === "id" ? "Keamanan Akun" : "Account Security"
+                : t.editProfile}
+            </strong>
+          </div>
+        )}
 
         {viewMode === "hub" ? (
           <>
-            <h1 className="text-xl font-bold text-slate-900">{t.myCpolos}</h1>
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#D94E32]">
+                Studyholic Account
+              </p>
+              <h1 className="font-['Playfair_Display',Georgia,serif] text-3xl font-bold text-[#141414]">
+                {lang === "id" ? "Profil Saya" : "My Profile"}
+              </h1>
+            </div>
 
             {/* User Header Row */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
+            <div className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-full bg-[#141414] text-white font-bold text-sm flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                    {fullName || `Pelanggan ${BRAND.brandName}`}
+                  <h2 className="text-base font-bold text-[#141414] truncate">
+                    {fullName || "Member Studyholic"}
                   </h2>
-                  <p className="text-xs text-slate-500 tabular-nums">{phoneNumber || "-"}</p>
+                  <p className="text-xs text-stone-500 truncate">{email || phoneNumber || "-"}</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setViewMode("edit")}
-                className="w-9 h-9 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700 transition"
+                className="rounded-full border border-stone-200 bg-[#FDF8F3] px-4 py-1.5 text-xs font-bold text-[#141414] hover:border-[#D94E32] hover:text-[#D94E32] transition cursor-pointer"
                 title={t.editProfile}
               >
-                <i className="fi fi-rr-pencil text-sm leading-none" aria-hidden="true" />
+                {lang === "id" ? "Ubah Profil" : "Edit Profile"}
               </button>
             </div>
 
@@ -844,10 +859,10 @@ export default function ProfileHubPage() {
                     setLang(opt.id);
                     setLangModalOpen(false);
                   }}
-                  className={`w-full rounded-xl px-4 py-3 text-left font-semibold border flex items-center justify-between transition ${
+                  className={`w-full rounded-xl px-4 py-3 text-left font-semibold border flex items-center justify-between transition cursor-pointer ${
                     lang === opt.id
-                      ? "border-[var(--brand-primary)] bg-emerald-50 text-[var(--brand-primary-dark)]"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      ? "border-[#D94E32] bg-[#D94E32]/10 text-[#D94E32]"
+                      : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                   }`}
                 >
                   <span>{opt.label}</span>
@@ -858,7 +873,6 @@ export default function ProfileHubPage() {
           </div>
         </div>
       )}
-      <MobileBottomNav active="profil" />
     </div>
   );
 }
