@@ -42,7 +42,7 @@ export async function GET(request) {
         sp.capacity_label,
         sp.category,
         sp.booking_mode,
-        sp.poster_src,
+        sp.image_src AS poster_src,
         rm.name AS room_name,
         rm.room_type
       FROM public.time_slots ts

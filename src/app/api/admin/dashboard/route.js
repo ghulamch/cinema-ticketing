@@ -107,12 +107,11 @@ export async function GET(request) {
           sp.booking_mode,
           sp.amenities,
           sp.status,
-          sp.poster_src,
+          sp.image_src AS poster_src,
           sp.badge_format,
           sp.description,
           sp.base_price,
-          sp.whole_room_price,
-          sp.trailer_id,
+          sp.tour_url AS trailer_id,
           COUNT(ts.id)::int AS slot_count
         FROM public.spaces sp
         LEFT JOIN public.time_slots ts ON ts.space_id = sp.id

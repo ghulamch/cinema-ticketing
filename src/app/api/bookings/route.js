@@ -32,7 +32,7 @@ export async function GET(request) {
            COALESCE(b.duration_hours, 1)::int AS duration_hours,
            COALESCE(sp.title, 'Coworking Hourly Booking') AS space_title,
            COALESCE(sp.title, 'Coworking Hourly Booking') AS movie_title,
-           sp.poster_src,
+           sp.image_src AS poster_src,
            sp.booking_mode,
            COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
            COALESCE(rm.name, fl.name, 'Lantai 1') AS studio_name,
@@ -97,7 +97,7 @@ export async function GET(request) {
          LEFT JOIN public.booking_desks bd ON bd.booking_id = b.id
          LEFT JOIN public.desks dk ON bd.desk_id = dk.id
          WHERE b.user_id = $1
-         GROUP BY b.id, sp.title, sp.poster_src, sp.base_price, sp.booking_mode, rm.name, fl.name, v.name, fv.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
+         GROUP BY b.id, sp.title, sp.image_src, sp.base_price, sp.booking_mode, rm.name, fl.name, v.name, fv.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]

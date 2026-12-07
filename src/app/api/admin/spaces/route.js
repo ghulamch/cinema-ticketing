@@ -124,9 +124,9 @@ export async function POST(request) {
     const insertRes = await query(
       `INSERT INTO public.spaces (
          title, category, duration_minutes, capacity_label, booking_mode, amenities,
-         status, poster_src, badge_format, description, base_price, whole_room_price, trailer_id
+         status, image_src, badge_format, description, base_price, tour_url
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING *`,
       [
         title.trim(),
@@ -140,7 +140,6 @@ export async function POST(request) {
         badgeFormat,
         sanitizeSynopsisHtml(description),
         Number(body.basePrice || 45000),
-        Number(wholeRoomPrice || 0),
         parsedTrailerId,
       ]
     );
@@ -206,13 +205,13 @@ export async function PUT(request) {
       posterSrc,
       posterDataUrl,
       title,
-      oldSpace.poster_src || "/poster-hotdesk.jpg"
+      oldSpace.image_src || "/spaces/hot-desk.jpg"
     );
 
     const parsedTrailerId =
       trailerUrl !== undefined || trailerId !== undefined
         ? extractYoutubeId(trailerUrl || trailerId)
-        : oldSpace.trailer_id || null;
+        : oldSpace.tour_url || null;
 
     const normalizedMode = ["PER_DESK", "WHOLE_ROOM", "HYBRID"].includes(String(bookingMode || oldSpace.booking_mode).toUpperCase())
       ? String(bookingMode || oldSpace.booking_mode).toUpperCase()
@@ -230,13 +229,12 @@ export async function PUT(request) {
            booking_mode = $5,
            amenities = $6,
            status = $7,
-           poster_src = $8,
+           image_src = $8,
            badge_format = $9,
            description = $10,
            base_price = $11,
-           whole_room_price = $12,
-           trailer_id = $13
-       WHERE id = $14
+           tour_url = $12
+       WHERE id = $13
        RETURNING *`,
       [
         title.trim(),
@@ -250,7 +248,6 @@ export async function PUT(request) {
         badgeFormat || oldSpace.badge_format || `${BRAND.brandName} Space`,
         sanitizeSynopsisHtml(description),
         Number(body.basePrice ?? oldSpace.base_price ?? 45000),
-        Number(wholeRoomPrice ?? oldSpace.whole_room_price ?? 0),
         parsedTrailerId,
         spaceId,
       ]
@@ -258,8 +255,8 @@ export async function PUT(request) {
 
     const updatedSpace = updateRes.rows[0];
 
-    if (oldSpace.poster_src && finalPosterSrc !== oldSpace.poster_src) {
-      deleteCdnMediaByUrl(oldSpace.poster_src).catch(() => {});
+    if (oldSpace.image_src && finalPosterSrc !== oldSpace.image_src) {
+      deleteCdnMediaByUrl(oldSpace.image_src).catch(() => {});
     }
 
     await query(
