@@ -23,6 +23,7 @@ import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
 import AdminFloorLayoutTab from "@/components/AdminFloorLayoutTab";
+import AdminMonitoringTab from "@/components/AdminMonitoringTab";
 import PaginationBar from "@/components/PaginationBar";
 import { BRAND, BRAND_SLUG, BRAND_CSS_VARS } from "@/lib/brand";
 
@@ -2644,14 +2645,15 @@ export default function AdminDashboardPage() {
     if (isOutletStaff) {
       return [
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "POS" },
+        { id: "monitoring", label: "Monitoring Meja", icon: "schedules", category: "POS" },
         { id: "pos", label: "Kasir POS", icon: "transactions", category: "POS" },
-        { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "POS" },
-        { id: "schedules", label: "Jadwal Hari Ini", count: daySchedules.length, icon: "schedules", category: "POS" },
+        { id: "scanner", label: "Check-In QR", icon: "scanner", category: "POS" },
       ];
     }
     if (isCinemaOfficer) {
       return [
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
+        { id: "monitoring", label: "Monitoring Meja", icon: "schedules", category: "GATE" },
         { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
         { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
         { id: "scanner", label: "Check-In QR", icon: "scanner", category: "GATE" },
@@ -2660,6 +2662,7 @@ export default function AdminDashboardPage() {
     }
     return [
       { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
+      { id: "monitoring", label: "Monitoring Meja", icon: "schedules", category: "OPERASIONAL" },
       { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
       { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
       { id: "scanner", label: "Check-In QR", icon: "scanner", category: "OPERASIONAL" },
@@ -5890,6 +5893,9 @@ export default function AdminDashboardPage() {
 
             {/* TAB: PEMBAYARAN */}
             {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
+
+            {/* TAB: MONITORING WAKTU MEJA (KASIR & ADMIN) */}
+            {activeTab === "monitoring" && <AdminMonitoringTab />}
 
             {/* TAB: DENAH LANTAI MANUAL */}
             {activeTab === "floor-layout" && <AdminFloorLayoutTab />}
