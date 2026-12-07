@@ -50,23 +50,24 @@ export function UserAccountMenu({ user, pointsBalance = 0, showPointsPill = true
   };
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
       {showPointsPill && (
         <Link
           href={localePath("/profil")}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
+          className="inline-flex items-center gap-1 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition whitespace-nowrap shrink-0"
           title={isId ? "Saldo Poin Saya (1 Poin = Rp1)" : "My Points Balance"}
         >
-          <span>{isId ? "Poin Saya:" : "My Points:"}</span>
+          <span className="hidden sm:inline">{isId ? "Poin Saya:" : "My Points:"}</span>
+          <span className="sm:hidden">{isId ? "Poin" : "Pts"}</span>
           <span className="tabular-nums">{formattedPoints}</span>
         </Link>
       )}
 
-      <div ref={menuRef} className="relative">
+      <div ref={menuRef} className="relative shrink-0">
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141414] text-xs font-extrabold tracking-wide text-white shadow-2xs hover:bg-[#D94E32] transition cursor-pointer"
+          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#141414] text-[11px] sm:text-xs font-extrabold tracking-wide text-white shadow-2xs hover:bg-[#D94E32] transition cursor-pointer shrink-0"
           aria-label="Menu Akun"
           aria-expanded={open}
           title={displayName}

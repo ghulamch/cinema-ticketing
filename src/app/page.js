@@ -347,12 +347,12 @@ export default function CoworkingLandingPage() {
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
-        <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
+        <div className="w-full flex items-center justify-between gap-2 px-3 sm:px-8 lg:px-12 xl:px-16 py-3 sm:py-3.5">
           <Link
             href={localePath("/")}
-            className="flex items-center focus-visible:outline-2 focus-visible:outline-[#D94E32] rounded-md"
+            className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#D94E32] rounded-md"
           >
-            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-6 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-stone-600">
@@ -373,12 +373,12 @@ export default function CoworkingLandingPage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {currentUser ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
                 <Link
                   href={localePath("/pesanan")}
-                  className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition"
+                  className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition whitespace-nowrap"
                 >
                   {t.myOrders}
                 </Link>
@@ -387,7 +387,7 @@ export default function CoworkingLandingPage() {
             ) : (
               <Link
                 href={localePath("/login")}
-                className="hidden sm:inline-flex text-sm font-semibold text-stone-700 hover:text-[#141414] px-2"
+                className="hidden sm:inline-flex text-sm font-semibold text-stone-700 hover:text-[#141414] px-2 whitespace-nowrap"
               >
                 {t.login}
               </Link>
@@ -395,7 +395,7 @@ export default function CoworkingLandingPage() {
 
             <Link
               href={localePath("/ruang")}
-              className="rounded-full bg-[#D94E32] px-4 sm:px-5 py-2 text-sm font-bold text-white hover:bg-[#c44228] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
+              className="rounded-full bg-[#D94E32] px-3 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-white hover:bg-[#c44228] transition whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
             >
               Booking Meja
             </Link>
