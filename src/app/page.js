@@ -343,7 +343,7 @@ export default function CoworkingLandingPage() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-stone-600">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-stone-600">
             <a href="#fasilitas" className="hover:text-[#141414] transition">
               Fasilitas
             </a>
@@ -365,14 +365,14 @@ export default function CoworkingLandingPage() {
             {currentUser ? (
               <Link
                 href={localePath("/pesanan")}
-                className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141414] hover:border-stone-500 transition"
+                className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition"
               >
                 {t.myOrders}
               </Link>
             ) : (
               <Link
                 href={localePath("/login")}
-                className="hidden sm:inline-flex text-xs font-semibold text-stone-700 hover:text-[#141414] px-2"
+                className="hidden sm:inline-flex text-sm font-semibold text-stone-700 hover:text-[#141414] px-2"
               >
                 {t.login}
               </Link>
@@ -380,7 +380,7 @@ export default function CoworkingLandingPage() {
 
             <Link
               href={localePath("/ruang")}
-              className="rounded-full bg-[#D94E32] px-4 sm:px-5 py-2 text-xs font-bold text-white hover:bg-[#c44228] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
+              className="rounded-full bg-[#D94E32] px-4 sm:px-5 py-2 text-sm font-bold text-white hover:bg-[#c44228] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
             >
               Booking Meja
             </Link>
@@ -407,7 +407,7 @@ export default function CoworkingLandingPage() {
               )}
             </h1>
 
-            <p className="mx-auto max-w-md text-xs sm:text-sm text-stone-600 leading-relaxed">
+            <p className="mx-auto max-w-lg text-sm sm:text-base text-stone-600 leading-relaxed">
               {isId
                 ? `Pilih meja individu, meja grup, atau ruang privat di ${venueTitle}. Kunci meja real-time 10 menit, kumpulkan poin, dan check-in instan.`
                 : `Pick an individual desk, group table, or private study room at ${venueTitle} with 10-minute real-time desk lock and rewards points.`}
@@ -417,7 +417,7 @@ export default function CoworkingLandingPage() {
               <button
                 type="button"
                 onClick={() => router.push(localePath("/ruang"))}
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#141414] px-6 py-3 text-xs sm:text-sm font-bold text-white hover:bg-[#292524] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#141414] px-7 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-[#292524] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
               >
                 <span>Booking Sekarang</span>
                 <span aria-hidden="true">→</span>
@@ -444,7 +444,7 @@ export default function CoworkingLandingPage() {
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414] leading-tight">
                 Fasilitas Coworking Space
               </h2>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed max-w-sm">
+              <p className="text-sm sm:text-base text-stone-600 leading-relaxed max-w-sm">
                 Seluruh kebutuhan kerja harian sudah termasuk di dalam tarif sewa tanpa biaya tersembunyi.
               </p>
             </div>
@@ -457,12 +457,12 @@ export default function CoworkingLandingPage() {
                       <FacilityIcon name={fac.icon} className="h-5 w-5" />
                     </span>
                     <div className="space-y-1">
-                      <h3 className="text-sm font-extrabold text-[#141414] tabular-nums">{fac.title}</h3>
-                      <p className="text-xs text-stone-600 leading-relaxed">{fac.desc}</p>
+                      <h3 className="text-base font-extrabold text-[#141414] tabular-nums">{fac.title}</h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">{fac.desc}</p>
                     </div>
                   </div>
                   {fac.acBadge && (
-                    <span className="rounded bg-[#0B1F44] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                    <span className="rounded bg-[#0B1F44] px-2 py-0.5 text-[11px] font-bold text-white shrink-0">
                       AC
                     </span>
                   )}
@@ -476,7 +476,7 @@ export default function CoworkingLandingPage() {
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414]">
                 Macam-Macam Tempat
               </h2>
-              <Link href={localePath("/ruang")} className="text-xs font-bold text-[#141414] hover:underline">
+              <Link href={localePath("/ruang")} className="text-sm font-bold text-[#141414] hover:underline">
                 Lihat semua ruangan &amp; sesi →
               </Link>
             </div>
@@ -503,27 +503,27 @@ export default function CoworkingLandingPage() {
                           loading="lazy"
                           className="h-full w-full object-cover group-hover:scale-[1.03] transition duration-300"
                         />
-                        <span className="absolute top-3 left-3 rounded-md bg-[#141414]/85 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums">
+                        <span className="absolute top-3 left-3 rounded-md bg-[#141414]/85 px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
                           {sp.capacity}
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <h3 className="text-base font-extrabold text-[#141414] group-hover:text-[#D94E32] transition truncate">
+                        <h3 className="text-lg font-extrabold text-[#141414] group-hover:text-[#D94E32] transition truncate">
                           {sp.title}
                         </h3>
-                        <p className="text-xs text-stone-600 leading-relaxed line-clamp-2">
+                        <p className="text-sm text-stone-600 leading-relaxed line-clamp-2">
                           {sp.subtitle}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-baseline justify-between pt-2 border-t border-stone-200/80 tabular-nums">
+                    <div className="flex items-baseline justify-between pt-2.5 border-t border-stone-200/80 tabular-nums">
                       <div>
-                        <span className="text-sm font-extrabold text-[#141414]">{sp.priceLabel}</span>
-                        <span className="ml-1 text-[11px] text-stone-500">{sp.unitLabel}</span>
+                        <span className="text-base font-extrabold text-[#141414]">{sp.priceLabel}</span>
+                        <span className="ml-1 text-xs text-stone-500">{sp.unitLabel}</span>
                       </div>
-                      <span className="text-xs font-bold text-[#D94E32] group-hover:translate-x-0.5 transition">
+                      <span className="text-sm font-bold text-[#D94E32] group-hover:translate-x-0.5 transition">
                         Booking →
                       </span>
                     </div>
@@ -541,7 +541,7 @@ export default function CoworkingLandingPage() {
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414] leading-snug">
                 Nugas Makin Hemat dengan <span className="text-[#D94E32]">Poin!</span>
               </h2>
-              <p className="text-xs sm:text-sm text-stone-700 leading-relaxed max-w-sm">
+              <p className="text-sm sm:text-base text-stone-700 leading-relaxed max-w-sm">
                 Ada sistem poin otomatis yang siap nemenin produktivitas kamu dari pagi sampai malam.
               </p>
             </div>
@@ -549,16 +549,16 @@ export default function CoworkingLandingPage() {
             <div className="lg:col-span-7 relative pl-7 border-l border-dashed border-stone-400/80 space-y-8">
               <div className="relative space-y-2">
                 <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#141414]" />
-                <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-stone-800 tabular-nums">
+                <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-xs font-bold text-stone-800 tabular-nums">
                   14.00 - 21.00 WIB
                 </span>
-                <h3 className="text-sm font-extrabold tracking-wide text-[#141414]">
+                <h3 className="text-base font-extrabold tracking-wide text-[#141414]">
                   Kumpulkan Poin
                 </h3>
-                <p className="text-sm font-extrabold text-[#141414] tabular-nums">
+                <p className="text-base font-extrabold text-[#141414] tabular-nums">
                   10% Cashback Point
                 </p>
-                <p className="text-xs text-stone-700 leading-relaxed max-w-md">
+                <p className="text-sm text-stone-700 leading-relaxed max-w-md">
                   Dapatkan cashback poin sebesar 10% dari setiap transaksi yang kamu lakukan. Makin sering
                   nugas, makin banyak tabungan poinmu.
                 </p>
@@ -566,16 +566,16 @@ export default function CoworkingLandingPage() {
 
               <div className="relative space-y-2">
                 <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#D94E32]" />
-                <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-[#D94E32] tabular-nums">
+                <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-xs font-bold text-[#D94E32] tabular-nums">
                   10.00 - 14.00 WIB
                 </span>
-                <h3 className="text-sm font-extrabold tracking-wide text-[#D94E32]">
+                <h3 className="text-base font-extrabold tracking-wide text-[#D94E32]">
                   Tukar Poin
                 </h3>
-                <p className="text-xs text-stone-700 leading-relaxed max-w-md">
+                <p className="text-sm text-stone-700 leading-relaxed max-w-md">
                   Gunakan akumulasi poinmu untuk diskon pembayaran di sesi pagi hingga siang.
                 </p>
-                <p className="text-[11px] font-semibold text-stone-800">
+                <p className="text-xs font-semibold text-stone-800">
                   Poin ditambahkan dan dipotong otomatis oleh sistem. Voucher berlaku selama 7 hari.
                 </p>
               </div>
@@ -587,7 +587,7 @@ export default function CoworkingLandingPage() {
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414] leading-tight">
                 Pertanyaan yang sering diajukan
               </h2>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+              <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
                 Informasi seputar booking meja, aturan poin, dan fasilitas coworking di {venueTitle}.
               </p>
             </div>
@@ -603,13 +603,13 @@ export default function CoworkingLandingPage() {
                       className="flex w-full items-center justify-between gap-4 text-left focus-visible:outline-2 focus-visible:outline-[#D94E32] rounded"
                       aria-expanded={isOpen}
                     >
-                      <span className="text-xs sm:text-sm font-bold text-[#141414]">{item.q}</span>
-                      <span className="text-base font-bold text-stone-500 shrink-0">
+                      <span className="text-sm sm:text-base font-bold text-[#141414]">{item.q}</span>
+                      <span className="text-lg font-bold text-stone-500 shrink-0">
                         {isOpen ? "−" : "+"}
                       </span>
                     </button>
                     {isOpen && (
-                      <p className="mt-2.5 text-xs text-stone-600 leading-relaxed pr-6">{item.a}</p>
+                      <p className="mt-2.5 text-sm text-stone-600 leading-relaxed pr-6">{item.a}</p>
                     )}
                   </div>
                 );
@@ -617,7 +617,7 @@ export default function CoworkingLandingPage() {
             </div>
           </section>
 
-          <footer className="border-t border-stone-200 pt-8 pb-4 text-xs text-stone-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <footer className="border-t border-stone-200 pt-8 pb-4 text-sm text-stone-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
               <p className="font-extrabold text-[#141414]">{brandDisplay}</p>
               <p>
