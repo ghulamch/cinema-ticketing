@@ -2703,51 +2703,43 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--brand-primary-soft)] p-2 sm:p-4 lg:p-6 flex items-center justify-center font-['Plus_Jakarta_Sans',sans-serif] antialiased text-xs text-slate-800">
+    <div className="min-h-screen bg-[#FDF8F3] flex font-['Plus_Jakarta_Sans',sans-serif] antialiased text-xs text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-xs"
           aria-hidden="true"
         />
       )}
 
-      {/* Floating Card Canvas matching reference image */}
-      <div className="w-full max-w-[1440px] rounded-[24px] sm:rounded-[28px] bg-[#F7FAF8] border border-[#CDE0D7] shadow-[0_24px_65px_-12px_rgba(18,65,50,0.14)] overflow-hidden flex flex-col lg:flex-row h-auto lg:h-[94vh] lg:max-h-[94vh]">
-        {/* Forest Emerald Sidebar - Modern Anti-Slop Animated & Sticky */}
+      {/* Fullscreen Editorial Shell */}
+      <div className="w-full flex flex-col lg:flex-row min-h-screen">
+        {/* Clean White/Warm-Stone Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[var(--brand-primary-dark)] via-[var(--brand-primary-dark)] to-[var(--brand-primary-deep)] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-full lg:max-h-[94vh] lg:w-60 p-4 lg:rounded-l-[28px] shrink-0 select-none font-['Plus_Jakarta_Sans',sans-serif] shadow-xl border-r border-white/10 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 z-50 w-64 bg-white text-[#141414] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:w-64 p-4 shrink-0 select-none border-r border-stone-200 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
             }`}
         >
           <div className="flex flex-col h-full space-y-4">
-            {/* Header: Cinépolos Brand */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <Link href="/" className="inline-flex items-center gap-2.5 group">
-                <div className="w-8 h-8 rounded-lg bg-white/12 border border-white/15 flex items-center justify-center text-white shrink-0 group-hover:bg-white/20 transition-colors">
-                  <IconFilm className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-base font-black tracking-tight text-white block leading-tight">
-                    {BRAND.brandPrefix}
-                    <span className="text-amber-300">{BRAND.brandAccent}</span>
-                  </span>
-                  <span className="text-[10px] tabular-nums tracking-wider uppercase text-emerald-200/75 font-semibold block mt-0.5">
-                    {isAdmin ? "Superadmin" : isCinemaOfficer ? "Gate Hub" : "POS Outlet"}
-                  </span>
-                </div>
+            {/* Header: Studyholic Logo */}
+            <div className="flex items-center justify-between pb-3.5 border-b border-stone-200/80">
+              <Link href="/" className="inline-flex flex-col gap-1 group">
+                <img src="/logo_studyholic.svg" alt="Studyholic" className="h-7 w-auto" />
+                <span className="text-[10px] tabular-nums tracking-[0.14em] uppercase text-[#D94E32] font-bold block">
+                  {isAdmin ? "Admin Panel" : isCinemaOfficer ? "Operasional Hub" : "Kasir Resepsionis"}
+                </span>
               </Link>
 
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="lg:hidden p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition"
+                className="lg:hidden p-1.5 rounded-lg text-stone-500 hover:text-[#141414] hover:bg-stone-100 transition"
                 aria-label="Tutup menu"
               >
                 <IconClose className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Navigation with Animated Category Sections */}
+            {/* Navigation with Category Sections */}
             <nav className="space-y-1 flex-1 overflow-y-auto pr-1">
               {navItems.map((item, idx) => {
                 const active = activeTab === item.id;
@@ -2781,7 +2773,7 @@ export default function AdminDashboardPage() {
                 return (
                   <div key={item.id} className="space-y-0.5">
                     {showCategoryHeader && item.category && (
-                      <div className="text-[9px] tabular-nums font-bold tracking-[0.16em] uppercase text-emerald-300/60 px-3 pt-2.5 pb-1 select-none">
+                      <div className="text-[10px] tabular-nums font-bold tracking-[0.14em] uppercase text-stone-400 px-3 pt-3 pb-1 select-none">
                         {item.category}
                       </div>
                     )}
@@ -2790,16 +2782,16 @@ export default function AdminDashboardPage() {
                         setActiveTab(item.id);
                         setSidebarOpen(false);
                       }}
-                      className={`group relative flex items-center justify-between w-full px-3 py-2 rounded-xl text-left transition-all duration-200 ease-out hover:translate-x-1 ${active
-                        ? "bg-white/15 border border-white/20 text-white font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.15)] backdrop-blur-md"
-                        : "border border-transparent text-white/70 hover:text-white hover:bg-white/10 font-medium"
+                      className={`group relative flex items-center justify-between w-full px-3 py-2 rounded-xl text-left transition-all duration-150 cursor-pointer ${active
+                        ? "bg-[#D94E32] text-white font-bold shadow-xs"
+                        : "text-stone-600 hover:text-[#141414] hover:bg-[#FDF8F3] font-medium"
                         }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${active
-                            ? "bg-emerald-400/25 text-white shadow-xs border border-emerald-400/40"
-                            : "bg-white/5 text-white/70 group-hover:bg-white/15 group-hover:text-white group-hover:scale-110"
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active
+                            ? "bg-white/20 text-white"
+                            : "bg-stone-100 text-stone-600 group-hover:bg-stone-200/70 group-hover:text-[#141414]"
                             }`}
                         >
                           {renderIcon()}
@@ -2813,9 +2805,9 @@ export default function AdminDashboardPage() {
             </nav>
 
             {/* Bottom Account & Logout */}
-            <div className="pt-3 border-t border-white/10 space-y-2.5">
-              <div className="px-3 py-2 rounded-xl bg-white/8 border border-white/10 flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-white/15 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+            <div className="pt-3 border-t border-stone-200/80 space-y-2.5">
+              <div className="px-3 py-2.5 rounded-xl bg-[#FDF8F3] border border-stone-200 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#141414] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                   {(currentUser?.fullName || "ST")
                     .split(" ")
                     .slice(0, 2)
@@ -2824,68 +2816,72 @@ export default function AdminDashboardPage() {
                     .toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[11px] font-semibold text-white block truncate leading-tight">
+                  <span className="text-xs font-bold text-[#141414] block truncate leading-tight">
                     {currentUser?.fullName || "Staff Aktif"}
                   </span>
-                  <span className="text-[10px] text-emerald-200/80 block truncate">
-                    {isAdmin ? "Admin Pusat" : isCinemaOfficer ? "Petugas Bioskop" : "Admin Outlet"}
+                  <span className="text-[10px] text-stone-500 block truncate">
+                    {isAdmin ? "Admin Pusat" : isCinemaOfficer ? "Petugas Hub" : "Kasir Lokasi"}
                   </span>
                 </div>
               </div>
 
               <button
                 onClick={handleLogout}
-                className="w-full py-2 px-4 rounded-xl border border-white/15 bg-white/10 hover:bg-rose-500/20 hover:border-rose-300/40 text-white hover:text-rose-100 font-semibold text-xs flex items-center justify-center gap-2 transition-colors active:scale-95"
+                className="w-full py-2.5 px-4 rounded-xl border border-stone-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-stone-700 hover:text-rose-700 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <IconLogout className="w-3.5 h-3.5" />
-                <span>Logout</span>
+                <span>Keluar</span>
               </button>
             </div>
           </div>
         </aside>
 
         {/* Main Workspace */}
-        <div className="flex-1 min-w-0 flex flex-col bg-[#F7FAF8] overflow-y-auto">
-          {/* Topbar Header matching reference */}
-          <header className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4 border-b border-[#E1ECE5] bg-[#F7FAF8] sticky top-0 z-30">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#FDF8F3]">
+          {/* Topbar Header */}
+          <header className="px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4 border-b border-stone-200/80 bg-[#FDF8F3]/95 backdrop-blur-xs sticky top-0 z-30">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-1.5 -ml-1 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                className="lg:hidden p-1.5 -ml-1 text-stone-600 hover:text-[#141414] rounded-lg hover:bg-stone-200/60 transition"
                 aria-label="Buka menu"
               >
                 <IconMenu className="w-4 h-4" />
               </button>
 
-              {/* Search Bar Pill matching reference */}
-              <div className="relative w-full max-w-sm">
+              {/* Search Bar Pill */}
+              <div className="relative w-full max-w-md">
                 <input
                   type="text"
                   value={globalSearch}
                   onChange={(e) => setGlobalSearch(e.target.value)}
-                  placeholder="Search film, jadwal, atau booking..."
-                  className="w-full pl-9 pr-4 py-2 rounded-full border border-slate-200/90 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary-dark)]/20 focus:border-[var(--brand-primary-dark)]"
+                  placeholder="Cari kursi, lantai, tamu, atau kode booking..."
+                  className="w-full pl-9 pr-4 py-2 rounded-full border border-stone-200 bg-white text-xs text-[#141414] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#D94E32]/20 focus:border-[#D94E32]"
                 />
-                <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <IconSearch className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
               </div>
             </div>
 
-            {/* Right Controls: Avatar */}
+            {/* Right Controls */}
             <div className="flex items-center gap-2.5 shrink-0">
-              {/* User Avatar Pill matching [ YN ] in reference */}
-              <div className="flex items-center gap-2 pl-1">
-                <div
-                  className="w-8 h-8 rounded-full bg-[var(--brand-primary-dark)] text-white font-bold text-xs flex items-center justify-center shadow-xs tabular-nums"
-                  title={`${currentUser?.fullName || "Staff"} (${currentUser?.role})`}
-                >
-                  {(currentUser?.fullName || "YN").slice(0, 2).toUpperCase()}
-                </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("floor-layout")}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#141414] hover:border-[#D94E32] hover:text-[#D94E32] transition cursor-pointer"
+              >
+                Denah Lantai
+              </button>
+              <div
+                className="w-8 h-8 rounded-full bg-[#141414] text-white font-bold text-xs flex items-center justify-center tabular-nums"
+                title={`${currentUser?.fullName || "Staff"} (${currentUser?.role})`}
+              >
+                {(currentUser?.fullName || "AD").slice(0, 2).toUpperCase()}
               </div>
             </div>
           </header>
 
           {/* Content Area */}
-          <main className="flex-1 p-4 sm:p-6 space-y-4">
+          <main className="flex-1 p-5 sm:p-8 space-y-6 max-w-[1400px] w-full mx-auto">
             {errorMessage && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex justify-between items-center">
                 <span>{errorMessage}</span>
@@ -2897,20 +2893,88 @@ export default function AdminDashboardPage() {
 
             {/* TAB: DASHBOARD (REAL DB EXECUTIVE ANALYTICS) */}
             {activeTab === "dashboard" && dashboardData && (
+              <div className="space-y-6">
+                {/* Editorial Welcome + 4 KPI Strip */}
+                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D94E32]">
+                      Studyholic Operations
+                    </p>
+                    <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#141414]">
+                      Ringkasan Performa Hub
+                    </h1>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("floor-layout")}
+                      className="rounded-full bg-[#141414] px-4 py-2 text-xs font-bold text-white hover:bg-stone-800 transition cursor-pointer"
+                    >
+                      Atur Denah Lantai
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("scanner")}
+                      className="rounded-full bg-[#D94E32] px-4 py-2 text-xs font-bold text-white hover:bg-[#c44228] transition cursor-pointer"
+                    >
+                      Scan Check-In QR
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-2xl bg-white p-5 border border-stone-200 shadow-2xs">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Total Omzet</span>
+                    <div className="mt-2 text-2xl font-extrabold text-[#141414] tabular-nums">
+                      Rp {Number(metrics.totalRevenue || 0).toLocaleString("id-ID")}
+                    </div>
+                    <span className="mt-1 inline-block text-[11px] font-semibold text-emerald-700">
+                      {metrics.paidBookings || 0} transaksi lunas
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-white p-5 border border-stone-200 shadow-2xs">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Kursi / Unit Terpesan</span>
+                    <div className="mt-2 text-2xl font-extrabold text-[#141414] tabular-nums">
+                      {Number(metrics.totalTicketsSold || 0).toLocaleString("id-ID")}
+                    </div>
+                    <span className="mt-1 inline-block text-[11px] font-semibold text-stone-500">
+                      dari {metrics.totalBookings || 0} total booking
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-white p-5 border border-stone-200 shadow-2xs">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Tingkat Check-In</span>
+                    <div className="mt-2 text-2xl font-extrabold text-[#D94E32] tabular-nums">
+                      {metrics.totalTicketsSold > 0 ? Math.round((metrics.checkedInCount / metrics.totalTicketsSold) * 100) : 0}%
+                    </div>
+                    <span className="mt-1 inline-block text-[11px] font-semibold text-stone-500">
+                      {metrics.checkedInCount || 0} unit sudah check-in
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-white p-5 border border-stone-200 shadow-2xs">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Total Member</span>
+                    <div className="mt-2 text-2xl font-extrabold text-[#141414] tabular-nums">
+                      {Number(metrics.totalUsers || 0).toLocaleString("id-ID")}
+                    </div>
+                    <span className="mt-1 inline-block text-[11px] font-semibold text-stone-500">
+                      {metrics.totalStudios || 1} lantai / zona aktif
+                    </span>
+                  </div>
+                </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 {/* Left Column (2/3 width on desktop) */}
                 <div className="lg:col-span-2 space-y-5">
                   {/* 1. Analytics Bar Chart Card */}
-                  <div className="rounded-2xl bg-white p-5 border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-4">
+                  <div className="rounded-2xl bg-white p-5 border border-stone-200 shadow-2xs space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">Analytics</h2>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[11px] font-sans font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 tabular-nums">
+                        <h2 className="text-sm font-extrabold text-[#141414]">Grafik Pendapatan</h2>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 tabular-nums">
                             Rp {Number(analyticsChart.totalRev).toLocaleString("id-ID")}
                           </span>
-                          <span className="text-[10px] text-slate-400 tabular-nums tabular-nums">
-                            {analyticsChart.totalTix} Tiket Terjual
+                          <span className="text-[11px] text-stone-500 tabular-nums">
+                            {analyticsChart.totalTix} Kursi Terpesan
                           </span>
                         </div>
                       </div>
@@ -2920,7 +2984,7 @@ export default function AdminDashboardPage() {
                         <select
                           value={analyticsPeriod}
                           onChange={(e) => setAnalyticsPeriod(e.target.value)}
-                          className="appearance-none bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white text-[11px] font-semibold pl-7 pr-7 py-1.5 rounded-lg shadow-2xs cursor-pointer focus:outline-none transition"
+                          className="appearance-none bg-[#141414] hover:bg-stone-800 text-white text-[11px] font-semibold pl-7 pr-7 py-1.5 rounded-lg cursor-pointer focus:outline-none transition"
                         >
                           <option value="3_MONTHS">3 Months</option>
                           <option value="30_DAYS">30 Days</option>
@@ -2933,8 +2997,8 @@ export default function AdminDashboardPage() {
                     {/* Bar Chart Area */}
                     <div className="relative pt-6 pb-2">
                       {/* Target Threshold Dotted Line */}
-                      <div className="absolute top-10 left-0 right-0 border-b-2 border-dashed border-[var(--brand-accent-light)]/60 z-0 flex justify-end">
-                        <span className="text-[9px] tabular-nums text-[var(--brand-accent)] bg-amber-50 px-1.5 py-0.2 rounded -mt-2.5 font-bold">
+                      <div className="absolute top-10 left-0 right-0 border-b-2 border-dashed border-[#D94E32]/30 z-0 flex justify-end">
+                        <span className="text-[9px] tabular-nums text-[#D94E32] bg-[#FDF8F3] px-1.5 py-0.2 rounded -mt-2.5 font-bold">
                           Target 80%
                         </span>
                       </div>
@@ -2954,26 +3018,26 @@ export default function AdminDashboardPage() {
                               return (
                                 <div
                                   key={bar.label || bIdx}
-                                  className={`w-3 sm:w-4 rounded-t-sm transition-all duration-300 cursor-pointer ${bar.revenue > 0
+                                  className={`w-3 sm:w-4 rounded-t-md transition-all duration-300 cursor-pointer ${bar.revenue > 0
                                     ? bIdx % 2 === 0
-                                      ? "bg-[var(--brand-primary-muted)] hover:bg-[var(--brand-primary-dark)]"
-                                      : "bg-[var(--brand-primary-mid)] hover:bg-[var(--brand-primary-dark)]"
-                                    : "bg-slate-200/70 hover:bg-slate-300"
+                                      ? "bg-[#D94E32] hover:bg-[#c44228]"
+                                      : "bg-[#141414] hover:bg-stone-700"
+                                    : "bg-stone-200/80 hover:bg-stone-300"
                                     }`}
                                   style={{ height: `${pct}%` }}
-                                  title={`${bar.label}: Rp ${Number(bar.revenue).toLocaleString("id-ID")} (${bar.tickets} tiket)`}
+                                  title={`${bar.label}: Rp ${Number(bar.revenue).toLocaleString("id-ID")} (${bar.tickets} kursi)`}
                                 />
                               );
                             })}
                             {gIdx < analyticsChart.groups.length - 1 && (
-                              <div className="w-px h-36 bg-slate-100 ml-1 hidden sm:block" />
+                              <div className="w-px h-36 bg-stone-100 ml-1 hidden sm:block" />
                             )}
                           </div>
                         ))}
                       </div>
 
                       {/* Period Labels */}
-                      <div className="flex justify-between gap-2 sm:gap-3 px-2 text-center text-[11px] font-semibold text-slate-500 pt-2 border-t border-slate-100">
+                      <div className="flex justify-between gap-2 sm:gap-3 px-2 text-center text-[11px] font-semibold text-stone-500 pt-2 border-t border-stone-100">
                         {analyticsChart.groups.map((g) => (
                           <span
                             key={g.label}
@@ -3211,6 +3275,7 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
                 </div>
+              </div>
               </div>
             )}
 
