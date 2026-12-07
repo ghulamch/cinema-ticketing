@@ -160,6 +160,13 @@ export async function POST(request) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) || !/^\d{2}:\d{2}$/.test(startHour) || !/^\d{2}:\d{2}$/.test(endHour) || startHour >= endHour) {
         return NextResponse.json({ success: false, error: "Tanggal dan rentang jam tidak valid." }, { status: 400 });
       }
+      const requestedStartDt = new Date(`${bookingDate}T${startHour}:00+07:00`);
+      if (!Number.isNaN(requestedStartDt.getTime()) && requestedStartDt.getTime() <= Date.now()) {
+        return NextResponse.json(
+          { success: false, error: "Jam booking yang dipilih sudah lewat. Silakan pilih jam atau tanggal berikutnya." },
+          { status: 400 }
+        );
+      }
       if (!floorId || numericDeskIds.length === 0) {
         return NextResponse.json({ success: false, error: "Pilih minimal 1 meja/kursi pada denah lantai." }, { status: 400 });
       }

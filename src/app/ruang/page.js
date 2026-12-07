@@ -68,6 +68,8 @@ export default function UserBookingDashboardPage() {
 
   const [bookingDate, setBookingDate] = useState("");
   const [minDate, setMinDate] = useState("");
+  const [todayStr, setTodayStr] = useState("");
+  const [currentHourNow, setCurrentHourNow] = useState(null);
   const [startHour, setStartHour] = useState("09:00");
   const [endHour, setEndHour] = useState("11:00");
 
@@ -81,8 +83,23 @@ export default function UserBookingDashboardPage() {
 
   useEffect(() => {
     const today = getLocalDateStr(0);
-    setMinDate(today);
-    setBookingDate(today);
+    const nowHour = new Date().getHours();
+    setTodayStr(today);
+    setCurrentHourNow(nowHour);
+
+    if (nowHour >= 21) {
+      const tomorrow = getLocalDateStr(1);
+      setMinDate(tomorrow);
+      setBookingDate(tomorrow);
+      setStartHour("09:00");
+      setEndHour("11:00");
+    } else {
+      setMinDate(today);
+      setBookingDate(today);
+      const nextH = Math.max(8, nowHour + 1);
+      setStartHour(`${String(nextH).padStart(2, "0")}:00`);
+      setEndHour(`${String(Math.min(22, nextH + 1)).padStart(2, "0")}:00`);
+    }
 
     if (typeof window !== "undefined") {
       const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
@@ -160,6 +177,25 @@ export default function UserBookingDashboardPage() {
       cancelled = true;
     };
   }, [bookingDate, startHour, endHour]);
+
+  const isTodaySelected = Boolean(todayStr && bookingDate === todayStr && currentHourNow !== null);
+
+  const isStartHourPast = (h) => {
+    if (!isTodaySelected) return false;
+    return Number(h.split(":")[0]) <= currentHourNow;
+  };
+
+  const handleDateChange = (val) => {
+    setBookingDate(val);
+    if (val === todayStr && currentHourNow !== null) {
+      const curStart = Number(startHour.split(":")[0]);
+      if (curStart <= currentHourNow) {
+        const nextH = Math.min(21, Math.max(8, currentHourNow + 1));
+        setStartHour(`${String(nextH).padStart(2, "0")}:00`);
+        setEndHour(`${String(Math.min(22, nextH + 1)).padStart(2, "0")}:00`);
+      }
+    }
+  };
 
   const handleStartHourChange = (val) => {
     setStartHour(val);
@@ -355,7 +391,7 @@ export default function UserBookingDashboardPage() {
                 type="date"
                 min={minDate}
                 value={bookingDate}
-                onChange={(e) => setBookingDate(e.target.value)}
+                onChange={(e) => handleDateChange(e.target.value)}
                 className="w-full rounded-xl border border-stone-200 bg-[#FDF8F3]/60 px-3.5 py-2.5 text-sm font-semibold text-[#141414] outline-none focus:border-[#D94E32]"
               />
             </div>
@@ -369,11 +405,14 @@ export default function UserBookingDashboardPage() {
                 onChange={(e) => handleStartHourChange(e.target.value)}
                 className="w-full rounded-xl border border-stone-200 bg-[#FDF8F3]/60 px-3.5 py-2.5 text-sm font-semibold text-[#141414] outline-none focus:border-[#D94E32]"
               >
-                {START_HOURS.map((h) => (
-                  <option key={h} value={h}>
-                    {h} WIB
-                  </option>
-                ))}
+                {START_HOURS.map((h) => {
+                  const past = isStartHourPast(h);
+                  return (
+                    <option key={h} value={h} disabled={past}>
+                      {h} WIB{past ? " (Lewat)" : ""}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
