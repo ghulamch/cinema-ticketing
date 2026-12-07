@@ -139,7 +139,8 @@ export default function UserBookingDashboardPage() {
       .then((r) => r.json())
       .then((pmRes) => {
         if (pmRes.success) {
-          const active = (pmRes.methods || []).filter((m) => m.is_active !== false);
+          const list = pmRes.paymentMethods || pmRes.methods || [];
+          const active = list.filter((m) => m.is_active !== false);
           setPaymentMethods(active);
           if (active.length > 0) setSelectedPmId(active[0].id);
         }
