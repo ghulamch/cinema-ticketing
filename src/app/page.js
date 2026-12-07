@@ -72,12 +72,12 @@ function FacilityIcon({ name, className = "h-6 w-6" }) {
           <path d="M9 3v2M13 3v2" />
         </svg>
       );
-    case "smoking":
+    case "power":
       return (
         <svg {...props}>
-          <path d="M2 15h15v3H2z" />
-          <path d="M20 15v3" />
-          <path d="M18 11c0-1.5 1.5-2 1.5-3.5S18 5.5 18 4" />
+          <path d="M12 2v5M8 7v3a4 4 0 0 0 8 0V7" />
+          <path d="M6 7h12" />
+          <path d="M12 14v8" />
         </svg>
       );
     case "nosmoking":
@@ -137,10 +137,10 @@ const FACILITIES = [
     acBadge: false,
   },
   {
-    icon: "smoking",
-    title: "Smoking Indoor",
-    desc: "Area khusus ber-AC untuk Anda yang bekerja sambil merokok dengan nyaman.",
-    acBadge: true,
+    icon: "power",
+    title: "Power Outlet",
+    desc: "Stopkontak listrik dan port pengisian daya tersedia di setiap meja kerja.",
+    acBadge: false,
   },
   {
     icon: "nosmoking",
