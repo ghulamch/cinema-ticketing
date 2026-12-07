@@ -484,16 +484,25 @@ export default function AdminFloorLayoutTab() {
                           gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
                           gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
                         }}
-                        className={`rounded-xl border-2 p-1.5 flex flex-col items-center justify-center text-center transition cursor-pointer ${
-                          meta.bg
-                        } ${isSelected ? "ring-2 ring-[#D94E32] shadow-md" : "hover:brightness-95"}`}
+                        className={`p-1 flex flex-col items-center justify-center text-center transition cursor-pointer rounded-xl ${
+                          isSelected
+                            ? "ring-2 ring-[#D94E32] bg-[#D94E32]/5"
+                            : "hover:scale-105"
+                        }`}
                       >
-                        <DeskChairVisual category={occ.space_category} />
-                        <span className="text-[11px] font-extrabold leading-tight mt-0.5">{occ.desk_number}</span>
+                        <DeskChairVisual
+                          category={occ.space_category}
+                          label={occ.desk_number}
+                          selected={isSelected}
+                        />
                         {!isFacilityCategory(occ.space_category) ? (
-                          <span className="text-[9px] font-semibold opacity-80">{formatRupiah(occ.hourly_price)}/j</span>
+                          <span className="text-[9px] font-semibold text-slate-600 mt-0.5">
+                            {formatRupiah(occ.hourly_price)}/j
+                          </span>
                         ) : (
-                          <span className="text-[8px] font-bold uppercase opacity-70">FASILITAS</span>
+                          <span className="text-[9px] font-bold text-slate-600 mt-0.5">
+                            {occ.desk_number}
+                          </span>
                         )}
                       </button>
                     );

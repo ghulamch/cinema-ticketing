@@ -505,7 +505,6 @@ export default function UserBookingDashboardPage() {
                               gridColumn: `${x + 1} / span 1`,
                               gridRow: `${y + 1} / span 1`,
                             }}
-                            className="rounded-xl border border-stone-200/40 bg-white/30"
                           />
                         );
                       }
@@ -518,7 +517,7 @@ export default function UserBookingDashboardPage() {
                               gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
                               gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
                             }}
-                            className="rounded-xl border border-dashed border-stone-300 bg-stone-100/80 p-1.5 flex flex-col items-center justify-center text-center text-stone-700 select-none"
+                            className="p-1 flex flex-col items-center justify-center text-center text-stone-600 select-none"
                             title={occ.desk_number}
                           >
                             <DeskChairVisual category={occ.space_category} />
@@ -544,25 +543,31 @@ export default function UserBookingDashboardPage() {
                             gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
                             gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
                           }}
-                          className={`rounded-xl border-2 p-1.5 flex flex-col items-center justify-center text-center transition ${
+                          className={`p-1 flex flex-col items-center justify-center text-center transition ${
                             occ.isBooked
-                              ? "border-stone-200 bg-stone-200/80 text-stone-400 cursor-not-allowed"
+                              ? "opacity-55 cursor-not-allowed"
                               : isSelected
-                                ? "border-[#D94E32] bg-[#D94E32] text-white shadow-md scale-[1.02] cursor-pointer"
-                                : `${meta.badge} hover:shadow-sm cursor-pointer`
-                          } ${dimmed ? "opacity-35" : ""}`}
+                                ? "scale-105 cursor-pointer"
+                                : "hover:scale-105 cursor-pointer"
+                          } ${dimmed ? "opacity-30" : ""}`}
                           title={`${occ.desk_number} • ${meta.label} • ${formatRupiah(occ.hourly_price)}/jam`}
                         >
                           <DeskChairVisual
                             category={occ.space_category}
+                            label={occ.desk_number}
                             selected={isSelected}
                             booked={occ.isBooked}
                           />
-                          <span className="text-[11px] font-extrabold leading-tight mt-0.5">
-                            {occ.desk_number}
-                          </span>
-                          <span className="text-[9px] font-semibold opacity-85">
-                            {occ.isBooked ? "TERISI" : `${formatRupiah(occ.hourly_price)}/j`}
+                          <span
+                            className={`text-[9px] font-semibold mt-0.5 ${
+                              occ.isBooked
+                                ? "text-stone-400"
+                                : isSelected
+                                  ? "text-[#D94E32] font-bold"
+                                  : "text-stone-600"
+                            }`}
+                          >
+                            {occ.isBooked ? "Terisi" : `${formatRupiah(occ.hourly_price)}/j`}
                           </span>
                         </button>
                       );

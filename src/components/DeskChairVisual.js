@@ -14,144 +14,168 @@ export function isFacilityCategory(category) {
   return FACILITY_CATEGORIES.has(String(category || "").toUpperCase());
 }
 
-export function DeskChairVisual({ category = "INDIVIDUAL_DESK", selected = false, booked = false }) {
+const CAT_PALETTE = {
+  INDIVIDUAL_DESK: { fill: "#E0F2FE", stroke: "#0284C7", chair: "#BAE6FD", text: "#0C4A6E" },
+  GROUP_DESK: { fill: "#FEF3C7", stroke: "#D97706", chair: "#FDE68A", text: "#78350F" },
+  STUDY_ROOM: { fill: "#D1FAE5", stroke: "#059669", chair: "#A7F3D0", text: "#064E3B" },
+  COLLABORATE_ROOM: { fill: "#FFE4E6", stroke: "#E11D48", chair: "#FECDD3", text: "#881337" },
+};
+
+export function DeskChairVisual({
+  category = "INDIVIDUAL_DESK",
+  label = "",
+  selected = false,
+  booked = false,
+}) {
   const cat = String(category || "INDIVIDUAL_DESK").toUpperCase();
 
   if (cat === "TOILET") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <circle cx="11" cy="7" r="2.2" />
-        <path d="M8 12h6l-1 8h-1v7h-2v-7h-1l-1-8z" strokeLinejoin="round" />
-        <line x1="18" y1="6" x2="18" y2="27" strokeDasharray="2 2" />
-        <circle cx="25" cy="7" r="2.2" />
-        <path d="M22 12h6l-1.5 9h-1v6h-1v-6h-1L22 12z" strokeLinejoin="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <circle cx="13" cy="9" r="2.6" />
+        <path d="M9.5 14h7l-1.2 9.5H14v8.5h-2v-8.5h-1.3L9.5 14z" strokeLinejoin="round" />
+        <line x1="22" y1="6" x2="22" y2="33" strokeDasharray="2.5 2.5" className="text-slate-400" />
+        <circle cx="31" cy="9" r="2.6" />
+        <path d="M27.5 14h7l-1.8 10.5H32v7.5h-2v-7.5h-.7L27.5 14z" strokeLinejoin="round" />
       </svg>
     );
   }
 
   if (cat === "STAIRS") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <path d="M5 26h6v-5h6v-5h6v-5h8" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M24 6l5 0v5" strokeLinecap="round" strokeLinejoin="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M6 32h8v-6h8v-6h8v-6h8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M29 7h7v7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
 
   if (cat === "ELEVATOR") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <rect x="6" y="4" width="24" height="24" rx="3" />
-        <line x1="18" y1="4" x2="18" y2="28" />
-        <path d="M11 13l2-2 2 2M11 19l2 2 2-2" strokeLinecap="round" strokeLinejoin="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <rect x="8" y="5" width="28" height="30" rx="4" />
+        <line x1="22" y1="5" x2="22" y2="35" />
+        <path d="M13 17l2.5-3 2.5 3M13 24l2.5 3 2.5-3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
 
   if (cat === "ENTRANCE") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-slate-700" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <path d="M15 5h12v22H15" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M6 16h14m0 0l-4-4m4 4l-4 4" strokeLinecap="round" strokeLinejoin="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-stone-700" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M19 6h15v28H19" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 20h17m0 0l-5-5m5 5l-5 5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
 
   if (cat === "PANTRY") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-amber-700" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <path d="M8 12h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5v-8z" />
-        <path d="M22 14h2.5a2.5 2.5 0 010 5H22" />
-        <path d="M12 6v3M16 5v4" strokeLinecap="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-amber-700" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M9 15h18v10a6 6 0 01-6 6h-6a6 6 0 01-6-6V15z" />
+        <path d="M27 17h3.5a3.5 3.5 0 010 7H27" />
+        <path d="M14 7v4M20 6v5" strokeLinecap="round" />
       </svg>
     );
   }
 
   if (cat === "MUSHOLLA") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <path d="M18 5c-4 3-7 6-7 10v11h14V15c0-4-3-7-7-10z" strokeLinejoin="round" />
-        <path d="M6 26h24" strokeLinecap="round" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M22 6c-5 4-9 8-9 13v13h18V19c0-5-4-9-9-13z" strokeLinejoin="round" />
+        <path d="M7 32h30" strokeLinecap="round" />
       </svg>
     );
   }
 
   if (cat === "PRINTER") {
     return (
-      <svg viewBox="0 0 36 32" className="w-7 h-5 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <path d="M10 11V6h16v5" />
-        <rect x="6" y="11" width="24" height="10" rx="2" />
-        <rect x="10" y="18" width="16" height="8" fill="white" />
+      <svg viewBox="0 0 44 40" className="w-10 h-9 shrink-0 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M13 13V7h18v6" />
+        <rect x="7" y="13" width="30" height="13" rx="3" />
+        <rect x="13" y="22" width="18" height="10" fill="white" />
       </svg>
     );
   }
 
-  const stroke = booked
-    ? "#a8a29e"
-    : selected
-      ? "#ffffff"
-      : cat === "INDIVIDUAL_DESK"
-        ? "#0369a1"
-        : cat === "GROUP_DESK"
-          ? "#b45309"
-          : cat === "STUDY_ROOM"
-            ? "#047857"
-            : "#be123c";
-
-  const fill = booked
-    ? "#e7e5e4"
-    : selected
-      ? "rgba(255,255,255,0.22)"
-      : cat === "INDIVIDUAL_DESK"
-        ? "#e0f2fe"
-        : cat === "GROUP_DESK"
-          ? "#fef3c7"
-          : cat === "STUDY_ROOM"
-            ? "#d1fae5"
-            : "#ffe4e6";
+  const base = CAT_PALETTE[cat] || CAT_PALETTE.INDIVIDUAL_DESK;
+  const deskFill = booked ? "#E7E5E4" : selected ? "#D94E32" : base.fill;
+  const chairFill = booked ? "#D6D3D1" : selected ? "#B93B22" : base.chair;
+  const stroke = booked ? "#A8A29E" : selected ? "#992B15" : base.stroke;
+  const textColor = booked ? "#78716C" : selected ? "#FFFFFF" : base.text;
 
   if (cat === "GROUP_DESK") {
     return (
-      <svg viewBox="0 0 48 34" className="w-9 h-6 shrink-0" fill="none" aria-hidden="true">
-        <rect x="11" y="2" width="9" height="4.5" rx="2" fill={fill} stroke={stroke} strokeWidth="1.6" />
-        <rect x="28" y="2" width="9" height="4.5" rx="2" fill={fill} stroke={stroke} strokeWidth="1.6" />
-        <rect x="7" y="9" width="34" height="16" rx="3.5" fill={fill} stroke={stroke} strokeWidth="1.8" />
-        <rect x="11" y="27.5" width="9" height="4.5" rx="2" fill={fill} stroke={stroke} strokeWidth="1.6" />
-        <rect x="28" y="27.5" width="9" height="4.5" rx="2" fill={fill} stroke={stroke} strokeWidth="1.6" />
+      <svg viewBox="0 0 64 48" className="w-14 h-11 shrink-0" fill="none" aria-hidden="true">
+        {/* Top 2 chairs */}
+        <rect x="14" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        <rect x="38" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        {/* Table */}
+        <rect x="6" y="11" width="52" height="24" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        {/* Bottom 2 chairs */}
+        <rect x="14" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        <rect x="38" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        {label && (
+          <text x="32" y="27" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
+            {label}
+          </text>
+        )}
       </svg>
     );
   }
 
   if (cat === "STUDY_ROOM") {
     return (
-      <svg viewBox="0 0 48 34" className="w-9 h-6 shrink-0" fill="none" aria-hidden="true">
-        <rect x="3" y="2" width="42" height="30" rx="4" stroke={stroke} strokeWidth="1.6" strokeDasharray="3 2" />
-        <rect x="12" y="9" width="24" height="11" rx="2.5" fill={fill} stroke={stroke} strokeWidth="1.8" />
-        <rect x="18" y="23" width="12" height="5" rx="2.5" fill={fill} stroke={stroke} strokeWidth="1.6" />
+      <svg viewBox="0 0 64 48" className="w-14 h-11 shrink-0" fill="none" aria-hidden="true">
+        {/* Enclosed study booth */}
+        <rect x="4" y="3" width="56" height="42" rx="6" stroke={stroke} strokeWidth="1.8" strokeDasharray="4 2.5" />
+        {/* Desk */}
+        <rect x="12" y="10" width="40" height="19" rx="4" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        {/* Chair */}
+        <rect x="22" y="32" width="20" height="8" rx="4" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        {label && (
+          <text x="32" y="23.5" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
+            {label}
+          </text>
+        )}
       </svg>
     );
   }
 
   if (cat === "COLLABORATE_ROOM") {
     return (
-      <svg viewBox="0 0 52 34" className="w-10 h-6 shrink-0" fill="none" aria-hidden="true">
-        <rect x="13" y="2" width="8" height="4" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="31" y="2" width="8" height="4" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="13" y="28" width="8" height="4" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="31" y="28" width="8" height="4" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="2" y="13" width="4" height="8" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="46" y="13" width="4" height="8" rx="2" fill={fill} stroke={stroke} strokeWidth="1.5" />
-        <rect x="9" y="8" width="34" height="18" rx="5" fill={fill} stroke={stroke} strokeWidth="1.8" />
+      <svg viewBox="0 0 68 48" className="w-15 h-11 shrink-0" fill="none" aria-hidden="true">
+        {/* Chairs around conference table */}
+        <rect x="17" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        <rect x="40" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        <rect x="17" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        <rect x="40" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        <rect x="3" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        <rect x="59.5" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+        {/* Conference table */}
+        <rect x="11" y="11" width="46" height="26" rx="7" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        {label && (
+          <text x="34" y="28" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
+            {label}
+          </text>
+        )}
       </svg>
     );
   }
 
+  // INDIVIDUAL_DESK: Sculpted top-down desk + ergonomic chair with seat code inside desk
   return (
-    <svg viewBox="0 0 40 34" className="w-8 h-6 shrink-0" fill="none" aria-hidden="true">
-      <rect x="6" y="4" width="28" height="14" rx="3" fill={fill} stroke={stroke} strokeWidth="1.8" />
-      <line x1="15" y1="8.5" x2="25" y2="8.5" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" />
-      <rect x="13" y="21.5" width="14" height="7" rx="3.5" fill={fill} stroke={stroke} strokeWidth="1.7" />
-      <path d="M15 29.5C15 29.5 17 31 20 31C23 31 25 29.5 25 29.5" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" />
+    <svg viewBox="0 0 54 48" className="w-12 h-11 shrink-0" fill="none" aria-hidden="true">
+      {/* Desk surface */}
+      <rect x="5" y="4" width="44" height="22" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
+      {/* Chair cushion + curved backrest */}
+      <rect x="16" y="29" width="22" height="10" rx="5" fill={chairFill} stroke={stroke} strokeWidth="1.9" />
+      <path d="M18 42.5C21 44.5 33 44.5 36 42.5" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+      {label && (
+        <text x="27" y="19" textAnchor="middle" fill={textColor} fontSize="11.5" fontWeight="800" fontFamily="sans-serif">
+          {label}
+        </text>
+      )}
     </svg>
   );
 }
