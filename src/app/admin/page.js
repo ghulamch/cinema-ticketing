@@ -2652,29 +2652,19 @@ export default function AdminDashboardPage() {
     if (isCinemaOfficer) {
       return [
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
-        { id: "pos", label: "Kasir Resepsionis", icon: "transactions", category: "GATE" },
-        { id: "schedules", label: "Sesi Waktu", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
+        { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
         { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
         { id: "scanner", label: "Check-In QR", icon: "scanner", category: "GATE" },
-        { id: "movies", label: "Katalog Ruang", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
-        { id: "studios", label: "Zona & Meja", count: displayedStudios.length, icon: "studios", category: "OPERASIONAL" },
-        { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
-        { id: "pricing", label: "Harga Lokasi", icon: "transactions", category: "OPERASIONAL" },
         { id: "users", label: "Kasir Lokasi", icon: "users", category: "OPERASIONAL" },
       ];
     }
     return [
       { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
-      { id: "schedules", label: "Sesi Waktu", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
+      { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
       { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
       { id: "scanner", label: "Check-In QR", icon: "scanner", category: "OPERASIONAL" },
-      { id: "movies", label: "Katalog Ruang", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
       { id: "cinemas", label: "Profil Lokasi", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
-      { id: "studios", label: "Zona & Meja", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
-      { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
-      { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
       { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
-      { id: "pricing", label: "Harga & Layanan", icon: "transactions", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
       { id: "brand", label: "Branding Web", icon: "settings", category: "KONTROL" },
       { id: "audit", label: "Audit Log", icon: "audit", category: "KONTROL" },

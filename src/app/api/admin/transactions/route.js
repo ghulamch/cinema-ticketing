@@ -44,7 +44,7 @@ export async function GET(request) {
         LOWER(b.booking_code) LIKE $${pIdx} OR
         LOWER(u.name) LIKE $${pIdx} OR
         LOWER(u.phone_number) LIKE $${pIdx} OR
-        LOWER(sp.title) LIKE $${pIdx}
+        LOWER(COALESCE(sp.title, fl.name, 'Booking Ruang')) LIKE $${pIdx}
       )`);
     }
 
@@ -65,17 +65,17 @@ export async function GET(request) {
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS transaction_date,
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS transaction_time,
         ts.id AS slot_id,
-        sp.title AS space_title,
-        sp.category AS space_category,
-        rm.id AS room_id,
-        rm.name AS room_name,
-        rm.room_type,
-        v.id AS venue_id,
-        v.name AS venue_name,
-        v.city AS venue_city,
-        TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
-        TO_CHAR(ts.start_time, 'HH24:MI') AS start_time,
-        TO_CHAR(ts.end_time, 'HH24:MI') AS end_time,
+        COALESCE(sp.title, 'Coworking Hourly Booking') AS space_title,
+        COALESCE(sp.category, 'HOURLY') AS space_category,
+        COALESCE(rm.id, fl.id) AS room_id,
+        COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
+        COALESCE(rm.room_type, fl.room_type, 'FLOOR') AS room_type,
+        COALESCE(v.id, fv.id, 1) AS venue_id,
+        COALESCE(v.name, fv.name, 'Studyholic Hub') AS venue_name,
+        COALESCE(v.city, fv.city, 'JAKARTA') AS venue_city,
+        COALESCE(TO_CHAR(b.booking_date, 'YYYY-MM-DD'), TO_CHAR(ts.slot_date, 'YYYY-MM-DD')) AS slot_date,
+        COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS start_time,
+        COALESCE(TO_CHAR(b.end_time, 'HH24:MI'), TO_CHAR(ts.end_time, 'HH24:MI')) AS end_time,
         ts.base_price,
         p.id AS payment_id,
         COALESCE(p.payment_method, 'QRIS') AS payment_method,
@@ -86,10 +86,12 @@ export async function GET(request) {
         COALESCE(bd_info.total_desks, 1) AS total_desks
       FROM public.bookings b
       LEFT JOIN public.users u ON b.user_id = u.id
-      JOIN public.time_slots ts ON b.slot_id = ts.id
-      JOIN public.spaces sp ON ts.space_id = sp.id
-      JOIN public.rooms rm ON ts.room_id = rm.id
-      JOIN public.venues v ON rm.venue_id = v.id
+      LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
+      LEFT JOIN public.spaces sp ON ts.space_id = sp.id
+      LEFT JOIN public.rooms rm ON ts.room_id = rm.id
+      LEFT JOIN public.venues v ON rm.venue_id = v.id
+      LEFT JOIN public.rooms fl ON b.floor_id = fl.id
+      LEFT JOIN public.venues fv ON fl.venue_id = fv.id
       LEFT JOIN public.payments p ON p.booking_id = b.id
       LEFT JOIN LATERAL (
         SELECT

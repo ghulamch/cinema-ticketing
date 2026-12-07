@@ -177,16 +177,17 @@ export async function GET(request) {
           b.created_at,
           COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
           COALESCE(u.phone_number, '-') AS customer_phone,
-          sp.title AS space_title,
-          rm.name AS room_name,
+          COALESCE(sp.title, CONCAT('Booking ', COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), ''), '–', COALESCE(TO_CHAR(b.end_time, 'HH24:MI'), ''))) AS space_title,
+          COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
           COUNT(bd.id)::int AS desk_count
         FROM public.bookings b
         LEFT JOIN public.users u ON b.user_id = u.id
-        JOIN public.time_slots ts ON b.slot_id = ts.id
-        JOIN public.spaces sp ON ts.space_id = sp.id
-        JOIN public.rooms rm ON ts.room_id = rm.id
+        LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
+        LEFT JOIN public.spaces sp ON ts.space_id = sp.id
+        LEFT JOIN public.rooms rm ON ts.room_id = rm.id
+        LEFT JOIN public.rooms fl ON b.floor_id = fl.id
         LEFT JOIN public.booking_desks bd ON bd.booking_id = b.id
-        GROUP BY b.id, u.name, u.phone_number, sp.title, rm.name
+        GROUP BY b.id, u.name, u.phone_number, sp.title, rm.name, fl.name
         ORDER BY b.created_at DESC
         LIMIT 10
       `),

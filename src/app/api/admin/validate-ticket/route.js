@@ -30,20 +30,21 @@ export async function POST(request) {
         COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
         COALESCE(u.phone_number, '-') AS customer_phone,
         COALESCE(u.email, '-') AS customer_email,
-        sp.title AS space_title,
-        sp.category,
-        sp.capacity_label,
-        TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
-        ts.start_time,
-        ts.end_time,
-        rm.name AS room_name,
-        rm.room_type
+        COALESCE(sp.title, 'Coworking Hourly Booking') AS space_title,
+        COALESCE(sp.category, 'HOURLY') AS category,
+        COALESCE(sp.capacity_label, 'Per Jam') AS capacity_label,
+        COALESCE(TO_CHAR(b.booking_date, 'YYYY-MM-DD'), TO_CHAR(ts.slot_date, 'YYYY-MM-DD')) AS slot_date,
+        COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS start_time,
+        COALESCE(TO_CHAR(b.end_time, 'HH24:MI'), TO_CHAR(ts.end_time, 'HH24:MI')) AS end_time,
+        COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
+        COALESCE(rm.room_type, fl.room_type, 'FLOOR') AS room_type
       FROM public.bookings b
       LEFT JOIN public.users u ON b.user_id = u.id
-      JOIN public.time_slots ts ON b.slot_id = ts.id
-      JOIN public.spaces sp ON ts.space_id = sp.id
-      JOIN public.rooms rm ON ts.room_id = rm.id
-      WHERE b.booking_code = $1 OR EXISTS (
+      LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
+      LEFT JOIN public.spaces sp ON ts.space_id = sp.id
+      LEFT JOIN public.rooms rm ON ts.room_id = rm.id
+      LEFT JOIN public.rooms fl ON b.floor_id = fl.id
+      WHERE UPPER(b.booking_code) = UPPER($1) OR EXISTS (
         SELECT 1 FROM public.booking_desks bd WHERE bd.booking_id = b.id AND bd.qr_token = $1
       )
       LIMIT 1`,
