@@ -120,20 +120,38 @@ export async function initDatabase({ force = false } = {}) {
         CONSTRAINT fk_rooms_venue_id_venues FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE
       );
     `);
+    await query(`ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS floor_number INTEGER DEFAULT 1`);
+    await query(`ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS grid_cols INTEGER DEFAULT 10`);
+    await query(`ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS grid_rows INTEGER DEFAULT 8`);
 
-    // 4. Table desks (Desks / Pods / Workstations inside rooms)
+    // 4. Table desks (Desks / Pods / Workstations inside rooms/floors)
     await query(`
       CREATE TABLE IF NOT EXISTS public.desks (
         id SERIAL PRIMARY KEY,
         room_id INTEGER NOT NULL,
         row_label VARCHAR(2) NOT NULL,
-        desk_number INTEGER NOT NULL,
+        desk_number VARCHAR(20) NOT NULL,
+        seat_number INTEGER DEFAULT 1,
         desk_tier VARCHAR(50) DEFAULT 'STANDARD',
         price_multiplier DECIMAL(4,2) DEFAULT 1.00,
+        pos_x INTEGER DEFAULT 0,
+        pos_y INTEGER DEFAULT 0,
+        width_cells INTEGER DEFAULT 1,
+        height_cells INTEGER DEFAULT 1,
+        space_category VARCHAR(50) DEFAULT 'INDIVIDUAL_DESK',
+        hourly_price INTEGER DEFAULT 25000,
+        is_active BOOLEAN DEFAULT TRUE,
         CONSTRAINT fk_desks_room_id_rooms FOREIGN KEY (room_id) REFERENCES public.rooms(id) ON DELETE CASCADE,
         CONSTRAINT uq_physical_desk UNIQUE (room_id, row_label, desk_number)
       );
     `);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS pos_x INTEGER DEFAULT 0`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS pos_y INTEGER DEFAULT 0`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS width_cells INTEGER DEFAULT 1`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS height_cells INTEGER DEFAULT 1`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS space_category VARCHAR(50) DEFAULT 'INDIVIDUAL_DESK'`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS hourly_price INTEGER DEFAULT 25000`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE`);
 
     // 5. Table spaces (Working Space Catalog & Packages)
     await query(`
@@ -192,24 +210,36 @@ export async function initDatabase({ force = false } = {}) {
       );
     `);
     await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS booking_scope VARCHAR(30) DEFAULT 'DESK'`);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS booking_date DATE`);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS start_time TIME`);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS end_time TIME`);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS duration_hours INTEGER DEFAULT 1`);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS floor_id INTEGER`);
+    await query(`ALTER TABLE public.bookings ALTER COLUMN slot_id DROP NOT NULL`);
 
     // 8. Table booking_desks
     await query(`
       CREATE TABLE IF NOT EXISTS public.booking_desks (
         id BIGSERIAL PRIMARY KEY,
         booking_id BIGINT NOT NULL,
-        slot_id BIGINT NOT NULL,
+        slot_id BIGINT,
         desk_id INTEGER NOT NULL,
         final_price DECIMAL(10,2) NOT NULL,
         desk_status VARCHAR(50) DEFAULT 'LOCKED',
         qr_token VARCHAR(255) NOT NULL UNIQUE,
         checked_in_at TIMESTAMP WITH TIME ZONE,
+        booking_date DATE,
+        start_time TIME,
+        end_time TIME,
         CONSTRAINT fk_booking_desks_booking_id_bookings FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE,
-        CONSTRAINT fk_booking_desks_slot_id_time_slots FOREIGN KEY (slot_id) REFERENCES public.time_slots(id) ON DELETE RESTRICT,
-        CONSTRAINT fk_booking_desks_desk_id_desks FOREIGN KEY (desk_id) REFERENCES public.desks(id) ON DELETE RESTRICT,
-        CONSTRAINT uq_slot_desk UNIQUE (slot_id, desk_id)
+        CONSTRAINT fk_booking_desks_desk_id_desks FOREIGN KEY (desk_id) REFERENCES public.desks(id) ON DELETE RESTRICT
       );
     `);
+    await query(`ALTER TABLE public.booking_desks ALTER COLUMN slot_id DROP NOT NULL`);
+    await query(`ALTER TABLE public.booking_desks ADD COLUMN IF NOT EXISTS booking_date DATE`);
+    await query(`ALTER TABLE public.booking_desks ADD COLUMN IF NOT EXISTS start_time TIME`);
+    await query(`ALTER TABLE public.booking_desks ADD COLUMN IF NOT EXISTS end_time TIME`);
+    await query(`ALTER TABLE public.booking_desks DROP CONSTRAINT IF EXISTS uq_slot_desk`);
 
     // 9. Table desk_locks (10-minute temporary desk hold)
     await query(`

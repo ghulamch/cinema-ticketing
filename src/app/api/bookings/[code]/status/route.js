@@ -7,6 +7,7 @@ import {
   simulatePaybridgeTransaction,
 } from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
+import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
 
 async function loadAuthorizedBooking(code, user) {
   await ensurePaymentMethodsTable();
@@ -48,6 +49,7 @@ export async function GET(request, context) {
               `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
               [nextStatus, booking.id]
             );
+            sendBookingInvoiceEmail(booking.booking_code).catch(() => {});
           } else {
             await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [nextStatus, booking.id]);
           }
@@ -106,6 +108,7 @@ export async function POST(request, context) {
         `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
         [validStatus, booking.id]
       );
+      sendBookingInvoiceEmail(booking.booking_code).catch(() => {});
     } else {
       await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.id]);
     }

@@ -8,6 +8,7 @@ import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
 import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
+import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
 
 const MAX_DESKS_PER_BOOKING = 8;
 
@@ -28,17 +29,18 @@ export async function GET(request) {
            b.status,
            b.expires_at,
            b.created_at,
-           sp.title AS space_title,
-           sp.title AS movie_title,
+           COALESCE(b.duration_hours, 1)::int AS duration_hours,
+           COALESCE(sp.title, 'Coworking Hourly Booking') AS space_title,
+           COALESCE(sp.title, 'Coworking Hourly Booking') AS movie_title,
            sp.poster_src,
            sp.booking_mode,
-           rm.name AS room_name,
-           rm.name AS studio_name,
-           v.name AS venue_name,
-           v.name AS cinema_name,
-           ts.start_time AS show_time,
-           ts.end_time,
-           TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS show_date,
+           COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
+           COALESCE(rm.name, fl.name, 'Lantai 1') AS studio_name,
+           COALESCE(v.name, fv.name, 'Studyholic Hub') AS venue_name,
+           COALESCE(v.name, fv.name, 'Studyholic Hub') AS cinema_name,
+           COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS show_time,
+           COALESCE(TO_CHAR(b.end_time, 'HH24:MI'), TO_CHAR(ts.end_time, 'HH24:MI')) AS end_time,
+           COALESCE(TO_CHAR(b.booking_date, 'YYYY-MM-DD'), TO_CHAR(ts.slot_date, 'YYYY-MM-DD')) AS show_date,
            COALESCE(sp.base_price, ts.base_price, 35000) AS ticket_price,
            COALESCE(rm.weekday_price, 35000) AS weekday_price,
            COALESCE(rm.weekday_surcharge, 0) AS weekday_surcharge,
@@ -89,11 +91,13 @@ export async function GET(request) {
          LEFT JOIN public.spaces sp ON ts.space_id = sp.id
          LEFT JOIN public.rooms rm ON ts.room_id = rm.id
          LEFT JOIN public.venues v ON rm.venue_id = v.id
+         LEFT JOIN public.rooms fl ON b.floor_id = fl.id
+         LEFT JOIN public.venues fv ON fl.venue_id = fv.id
          LEFT JOIN public.payments p ON p.booking_id = b.id
          LEFT JOIN public.booking_desks bd ON bd.booking_id = b.id
          LEFT JOIN public.desks dk ON bd.desk_id = dk.id
          WHERE b.user_id = $1
-         GROUP BY b.id, sp.title, sp.poster_src, sp.base_price, sp.booking_mode, rm.name, v.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
+         GROUP BY b.id, sp.title, sp.poster_src, sp.base_price, sp.booking_mode, rm.name, fl.name, v.name, fv.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]
@@ -144,6 +148,220 @@ export async function POST(request) {
     const customerDisplayName = auth.user.name || `Member ${BRAND.brandName}`;
 
     const body = await request.json();
+
+    // Direct Hourly Floor Booking flow
+    if (body.bookingDate && body.startHour && body.endHour && body.floorId) {
+      const bookingDate = String(body.bookingDate).slice(0, 10);
+      const startHour = String(body.startHour).slice(0, 5);
+      const endHour = String(body.endHour).slice(0, 5);
+      const floorId = Number(body.floorId);
+      const numericDeskIds = [...new Set((body.deskIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) || !/^\d{2}:\d{2}$/.test(startHour) || !/^\d{2}:\d{2}$/.test(endHour) || startHour >= endHour) {
+        return NextResponse.json({ success: false, error: "Tanggal dan rentang jam tidak valid." }, { status: 400 });
+      }
+      if (!floorId || numericDeskIds.length === 0) {
+        return NextResponse.json({ success: false, error: "Pilih minimal 1 meja/kursi pada denah lantai." }, { status: 400 });
+      }
+      if (numericDeskIds.length > MAX_DESKS_PER_BOOKING) {
+        return NextResponse.json({ success: false, error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja/kursi per transaksi.` }, { status: 400 });
+      }
+
+      const startH = Number(startHour.split(":")[0]);
+      const endH = Number(endHour.split(":")[0]);
+      const durationHours = Math.max(1, endH - startH);
+
+      try { await initDatabase(); } catch {}
+      await ensurePaymentMethodsTable();
+
+      client = await pool.connect();
+      await client.query("BEGIN");
+
+      const floorRes = await client.query(`SELECT id, name FROM public.rooms WHERE id = $1`, [floorId]);
+      if (floorRes.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ success: false, error: "Lantai tidak ditemukan." }, { status: 404 });
+      }
+      const floorName = floorRes.rows[0].name;
+
+      const desksRes = await client.query(
+        `SELECT id, desk_number, row_label, seat_number,
+                COALESCE(space_category, 'INDIVIDUAL_DESK') AS space_category,
+                COALESCE(hourly_price, 25000)::int AS hourly_price
+         FROM public.desks
+         WHERE room_id = $1 AND id = ANY($2::int[]) AND COALESCE(is_active, TRUE) = TRUE
+         FOR UPDATE`,
+        [floorId, numericDeskIds]
+      );
+
+      if (desksRes.rows.length !== numericDeskIds.length) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ success: false, error: "Sebagian meja/kursi tidak ditemukan atau nonaktif." }, { status: 400 });
+      }
+
+      const overlapRes = await client.query(
+        `SELECT bd.desk_id
+         FROM public.booking_desks bd
+         JOIN public.bookings b ON b.id = bd.booking_id
+         LEFT JOIN public.time_slots ts ON ts.id = bd.slot_id
+         WHERE bd.desk_id = ANY($1::int[])
+           AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')
+           AND (b.status = 'PAID' OR b.expires_at > NOW())
+           AND COALESCE(bd.booking_date, b.booking_date, ts.slot_date) = $2::date
+           AND COALESCE(bd.start_time, b.start_time, ts.start_time) < $4::time
+           AND COALESCE(bd.end_time, b.end_time, ts.end_time) > $3::time`,
+        [numericDeskIds, bookingDate, `${startHour}:00`, `${endHour}:00`]
+      );
+
+      if (overlapRes.rows.length > 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { success: false, error: "Sebagian meja sudah dipesan pada jam tersebut. Silakan pilih meja lain." },
+          { status: 409 }
+        );
+      }
+
+      let verifiedPaymentMethod = "QRIS";
+      let paymentChannelCode = "qris";
+      let channelFee = 0;
+      let isCashPayment = false;
+
+      if (body.paymentMethodId) {
+        const pmRes = await client.query(
+          `SELECT id, name, code, fee, is_active FROM payment_methods WHERE id = $1 LIMIT 1`,
+          [Number(body.paymentMethodId)]
+        );
+        if (pmRes.rows.length > 0 && pmRes.rows[0].is_active) {
+          verifiedPaymentMethod = pmRes.rows[0].name;
+          paymentChannelCode = String(pmRes.rows[0].code || "qris").toLowerCase();
+          channelFee = Number(pmRes.rows[0].fee) || 0;
+          isCashPayment = paymentChannelCode === "cash" || verifiedPaymentMethod.toLowerCase().includes("tunai");
+        }
+      }
+
+      const deskItems = desksRes.rows.map((d) => ({
+        ...d,
+        finalPrice: Number(d.hourly_price) * durationHours,
+      }));
+      const subtotal = deskItems.reduce((acc, d) => acc + d.finalPrice, 0);
+      const serverTotalAmount = Math.max(0, subtotal + channelFee);
+
+      const randomCode = "STD-" + randomInt(100000, 1000000);
+      let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+      let initialBookingStatus = "PAID";
+      let gatewayData = null;
+
+      const gwConfig = await getPaybridgeConfig();
+      if (!isCashPayment && gwConfig.isConfigured) {
+        let callbackUrl = process.env.PAYBRIDGE_CALLBACK_URL || "";
+        if (!callbackUrl) {
+          const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+          if (origin && /^https?:\/\//i.test(origin)) {
+            callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
+          }
+        }
+        const deskSummary = deskItems.map((d) => d.desk_number).join(", ");
+        const gwRes = await createPaybridgeTransaction({
+          orderId: randomCode,
+          amount: Math.max(1000, serverTotalAmount),
+          paymentMethod: paymentChannelCode,
+          callbackUrl,
+          customerName: customerDisplayName,
+          customerEmail: auth.user.email || undefined,
+          description: `Booking ${floorName} (${deskSummary}) ${startHour}-${endHour}`,
+          config: gwConfig,
+        });
+        gatewayData = gwRes?.data || null;
+        if (!gatewayData?.reference) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ success: false, error: "Gagal membuat transaksi di Payment Gateway." }, { status: 502 });
+        }
+        initialBookingStatus = String(gatewayData.status || "PENDING").toUpperCase();
+        if (gatewayData.expired_at) {
+          const parsedExp = new Date(gatewayData.expired_at);
+          if (!Number.isNaN(parsedExp.getTime())) expiresAt = parsedExp;
+        }
+      }
+
+      const bookingRes = await client.query(
+        `INSERT INTO public.bookings
+           (booking_code, user_id, slot_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, status, expires_at)
+         VALUES ($1, $2, NULL, $3, $4::date, $5::time, $6::time, $7, 'HOURLY', $8, $9, $10)
+         RETURNING id, booking_code, user_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, status, expires_at, created_at`,
+        [randomCode, userId, floorId, bookingDate, `${startHour}:00`, `${endHour}:00`, durationHours, serverTotalAmount, initialBookingStatus, expiresAt]
+      );
+      const bookingId = bookingRes.rows[0].id;
+
+      for (const d of deskItems) {
+        const qrToken = `QR-${randomCode}-${d.desk_number}-${randomUUID().slice(0, 8)}`;
+        await client.query(
+          `INSERT INTO public.booking_desks
+             (booking_id, slot_id, desk_id, booking_date, start_time, end_time, final_price, desk_status, qr_token)
+           VALUES ($1, NULL, $2, $3::date, $4::time, $5::time, $6, 'BOOKED', $7)`,
+          [bookingId, d.id, bookingDate, `${startHour}:00`, `${endHour}:00`, d.finalPrice, qrToken]
+        );
+      }
+
+      const paidAt = initialBookingStatus === "PAID" ? new Date() : null;
+      await client.query(
+        `INSERT INTO payments (
+           booking_id, payer_name, payment_method, amount_paid, payment_status, paid_at,
+           gateway_reference, merchant_order_id, payment_type, va_number, bank_code,
+           checkout_url, qr_string, qr_code_url, qr_data_uri, expired_at, channel_fee
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+        [
+          bookingId,
+          customerDisplayName,
+          verifiedPaymentMethod,
+          serverTotalAmount,
+          initialBookingStatus,
+          paidAt,
+          gatewayData?.reference || null,
+          gatewayData?.merchant_order_id || null,
+          gatewayData?.payment_type || null,
+          gatewayData?.va_number || null,
+          gatewayData?.bank_code || null,
+          gatewayData?.checkout_url || null,
+          gatewayData?.qr_string || null,
+          gatewayData?.qr_code_url || null,
+          gatewayData?.qr_data_uri || null,
+          expiresAt,
+          channelFee,
+        ]
+      );
+
+      await client.query("COMMIT");
+
+      if (initialBookingStatus === "PAID") {
+        sendBookingInvoiceEmail(randomCode).catch(() => {});
+      }
+
+      return NextResponse.json({
+        success: true,
+        message:
+          initialBookingStatus === "PAID"
+            ? "Booking berhasil & invoice telah dikirim ke email Anda!"
+            : "Pesanan dibuat! Silakan selesaikan pembayaran.",
+        booking: bookingRes.rows[0],
+        payment: gatewayData
+          ? {
+              reference: gatewayData.reference,
+              merchant_order_id: gatewayData.merchant_order_id,
+              payment_type: gatewayData.payment_type || null,
+              va_number: gatewayData.va_number || null,
+              bank_code: gatewayData.bank_code || null,
+              checkout_url: gatewayData.checkout_url,
+              qr_string: gatewayData.qr_string,
+              qr_code_url: gatewayData.qr_code_url,
+              qr_data_uri: gatewayData.qr_data_uri,
+              expired_at: expiresAt.toISOString(),
+              status: initialBookingStatus,
+            }
+          : null,
+      });
+    }
+
     const {
       spaceTitle,
       movieTitle,
@@ -648,6 +866,10 @@ export async function POST(request) {
     );
 
     await client.query("COMMIT");
+
+    if (initialBookingStatus === "PAID") {
+      sendBookingInvoiceEmail(randomCode).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,

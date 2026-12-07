@@ -1,0 +1,527 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+const CATEGORY_META = {
+  INDIVIDUAL_DESK: {
+    label: "Individual Desk",
+    short: "IND",
+    defaultPrice: 25000,
+    bg: "bg-sky-50 border-sky-400 text-sky-950",
+    dot: "bg-sky-500",
+    prefix: "A",
+  },
+  GROUP_DESK: {
+    label: "Group Desk",
+    short: "GRP",
+    defaultPrice: 45000,
+    bg: "bg-amber-50 border-amber-400 text-amber-950",
+    dot: "bg-amber-500",
+    prefix: "G",
+  },
+  STUDY_ROOM: {
+    label: "Study Room",
+    short: "STD",
+    defaultPrice: 85000,
+    bg: "bg-emerald-50 border-emerald-400 text-emerald-950",
+    dot: "bg-emerald-500",
+    prefix: "SR",
+  },
+  COLLABORATE_ROOM: {
+    label: "Collaborate Room",
+    short: "COL",
+    defaultPrice: 150000,
+    bg: "bg-rose-50 border-rose-400 text-rose-950",
+    dot: "bg-rose-500",
+    prefix: "CR",
+  },
+};
+
+function formatRupiah(num) {
+  return "Rp" + Number(num || 0).toLocaleString("id-ID");
+}
+
+export default function AdminFloorLayoutTab() {
+  const [floors, setFloors] = useState([]);
+  const [selectedFloorId, setSelectedFloorId] = useState(null);
+  const [desks, setDesks] = useState([]);
+  const [gridCols, setGridCols] = useState(10);
+  const [gridRows, setGridRows] = useState(8);
+  const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "ERASER" or "SELECT"
+  const [selectedDeskKey, setSelectedDeskKey] = useState(null);
+
+  const [newFloorName, setNewFloorName] = useState("");
+  const [newFloorNumber, setNewFloorNumber] = useState(2);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState({ type: "", text: "" });
+
+  const loadFloors = async (keepFloorId = null) => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/floors", { cache: "no-store" }).then((r) => r.json());
+      if (res.success) {
+        const list = res.floors || [];
+        setFloors(list);
+        const target =
+          list.find((f) => Number(f.id) === Number(keepFloorId || selectedFloorId)) || list[0] || null;
+        if (target) {
+          setSelectedFloorId(target.id);
+          setGridCols(Number(target.grid_cols) || 10);
+          setGridRows(Number(target.grid_rows) || 8);
+          setDesks(
+            (target.desks || []).map((d) => ({
+              ...d,
+              _key: `d-${d.id}`,
+            }))
+          );
+        }
+      }
+    } catch {
+      setToast({ type: "error", text: "Gagal memuat data lantai." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFloors();
+  }, []);
+
+  const currentFloor = useMemo(
+    () => floors.find((f) => Number(f.id) === Number(selectedFloorId)) || null,
+    [floors, selectedFloorId]
+  );
+
+  const handleSelectFloor = (floor) => {
+    setSelectedFloorId(floor.id);
+    setGridCols(Number(floor.grid_cols) || 10);
+    setGridRows(Number(floor.grid_rows) || 8);
+    setDesks((floor.desks || []).map((d) => ({ ...d, _key: `d-${d.id}` })));
+    setSelectedDeskKey(null);
+  };
+
+  const handleAddFloor = async (e) => {
+    e.preventDefault();
+    if (!newFloorName.trim()) return;
+    setSaving(true);
+    setToast({ type: "", text: "" });
+    try {
+      const res = await fetch("/api/admin/floors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newFloorName.trim(),
+          floorNumber: Number(newFloorNumber) || floors.length + 1,
+          gridCols: 10,
+          gridRows: 8,
+        }),
+      }).then((r) => r.json());
+      if (!res.success) throw new Error(res.error || "Gagal menambah lantai");
+      setNewFloorName("");
+      setNewFloorNumber(floors.length + 2);
+      setToast({ type: "ok", text: `Lantai "${res.floor.name}" berhasil ditambahkan.` });
+      await loadFloors(res.floor.id);
+    } catch (err) {
+      setToast({ type: "error", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const occupiedMap = useMemo(() => {
+    const map = new Map();
+    for (const d of desks) {
+      const w = Number(d.width_cells) || 1;
+      const h = Number(d.height_cells) || 1;
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          map.set(`${Number(d.pos_x) + dx},${Number(d.pos_y) + dy}`, d);
+        }
+      }
+    }
+    return map;
+  }, [desks]);
+
+  const nextDeskCode = (category) => {
+    const prefix = CATEGORY_META[category]?.prefix || "M";
+    const used = new Set(desks.map((d) => String(d.desk_number).toUpperCase()));
+    let n = 1;
+    while (used.has(`${prefix}${n}`)) n++;
+    return `${prefix}${n}`;
+  };
+
+  const handleCellClick = (x, y) => {
+    const existing = occupiedMap.get(`${x},${y}`);
+    if (existing) {
+      if (activeTool === "ERASER") {
+        setDesks((prev) => prev.filter((d) => d._key !== existing._key));
+        if (selectedDeskKey === existing._key) setSelectedDeskKey(null);
+      } else {
+        setSelectedDeskKey(existing._key);
+      }
+      return;
+    }
+
+    if (activeTool === "ERASER" || activeTool === "SELECT") return;
+
+    const meta = CATEGORY_META[activeTool] || CATEGORY_META.INDIVIDUAL_DESK;
+    const newKey = `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newDesk = {
+      _key: newKey,
+      desk_number: nextDeskCode(activeTool),
+      pos_x: x,
+      pos_y: y,
+      width_cells: 1,
+      height_cells: 1,
+      space_category: activeTool,
+      hourly_price: meta.defaultPrice,
+    };
+    setDesks((prev) => [...prev, newDesk]);
+    setSelectedDeskKey(newKey);
+  };
+
+  const selectedDesk = useMemo(
+    () => desks.find((d) => d._key === selectedDeskKey) || null,
+    [desks, selectedDeskKey]
+  );
+
+  const updateSelectedDesk = (patch) => {
+    if (!selectedDeskKey) return;
+    setDesks((prev) =>
+      prev.map((d) => (d._key === selectedDeskKey ? { ...d, ...patch } : d))
+    );
+  };
+
+  const handleSaveLayout = async () => {
+    if (!selectedFloorId) return;
+    setSaving(true);
+    setToast({ type: "", text: "" });
+    try {
+      const res = await fetch("/api/admin/floors", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          floorId: selectedFloorId,
+          gridCols,
+          gridRows,
+          desks: desks.map((d) => ({
+            id: d.id || undefined,
+            desk_number: d.desk_number,
+            pos_x: Number(d.pos_x),
+            pos_y: Number(d.pos_y),
+            width_cells: Number(d.width_cells) || 1,
+            height_cells: Number(d.height_cells) || 1,
+            space_category: d.space_category,
+            hourly_price: Number(d.hourly_price) || 25000,
+          })),
+        }),
+      }).then((r) => r.json());
+      if (!res.success) throw new Error(res.error || "Gagal menyimpan denah lantai.");
+      setToast({ type: "ok", text: "Denah lantai berhasil disimpan ke database!" });
+      await loadFloors(selectedFloorId);
+    } catch (err) {
+      setToast({ type: "error", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8 text-center text-sm text-slate-500">Memuat builder denah lantai...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">Builder Denah Lantai & Posisi Meja</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Gambar posisi meja/ruangan per lantai secara manual, tentukan nomor kursi, kategori, dan harga per jam.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSaveLayout}
+          disabled={saving || !selectedFloorId}
+          className="rounded-xl bg-[#D94E32] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c44228] disabled:opacity-50 transition cursor-pointer"
+        >
+          {saving ? "Menyimpan..." : "Simpan Denah Lantai"}
+        </button>
+      </div>
+
+      {toast.text && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+            toast.type === "error"
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-emerald-200 bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
+
+      {/* Floor Selector + Add Floor */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {floors.map((fl) => (
+            <button
+              key={fl.id}
+              type="button"
+              onClick={() => handleSelectFloor(fl)}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                Number(fl.id) === Number(selectedFloorId)
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {fl.name} ({fl.desks?.length || 0} unit)
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddFloor} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={newFloorName}
+            onChange={(e) => setNewFloorName(e.target.value)}
+            placeholder="Tambah lantai (mis: Lantai 2)"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 w-48"
+          />
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={newFloorNumber}
+            onChange={(e) => setNewFloorNumber(e.target.value)}
+            className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-800 w-16"
+            title="Nomor Lantai"
+          />
+          <button
+            type="submit"
+            disabled={saving || !newFloorName.trim()}
+            className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
+          >
+            + Tambah Lantai
+          </button>
+        </form>
+      </div>
+
+      {/* Tools Palette */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex flex-wrap items-center gap-2">
+              {Object.entries(CATEGORY_META).map(([key, meta]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTool(key)}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    activeTool === key
+                      ? `${meta.bg} ring-2 ring-slate-900/20`
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
+                  {meta.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setActiveTool("ERASER")}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  activeTool === "ERASER"
+                    ? "border-rose-500 bg-rose-50 text-rose-700"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                Hapus Unit
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <span>Grid:</span>
+              <input
+                type="number"
+                min={4}
+                max={18}
+                value={gridCols}
+                onChange={(e) => setGridCols(Math.max(4, Math.min(18, Number(e.target.value) || 10)))}
+                className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
+              />
+              <span>×</span>
+              <input
+                type="number"
+                min={4}
+                max={14}
+                value={gridRows}
+                onChange={(e) => setGridRows(Math.max(4, Math.min(14, Number(e.target.value) || 8)))}
+                className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
+              />
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-500">
+            Klik kotak kosong untuk menempatkan meja/ruang sesuai kategori aktif. Klik meja yang sudah ada untuk mengedit kode kursi, kategori, ukuran, atau harga per jam.
+          </p>
+
+          {/* 2D Grid Canvas */}
+          <div className="overflow-x-auto pb-2">
+            <div
+              className="grid gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 min-w-[640px]"
+              style={{
+                gridTemplateColumns: `repeat(${gridCols}, minmax(52px, 1fr))`,
+                gridTemplateRows: `repeat(${gridRows}, 56px)`,
+              }}
+            >
+              {Array.from({ length: gridRows }).map((_, y) =>
+                Array.from({ length: gridCols }).map((__, x) => {
+                  const occ = occupiedMap.get(`${x},${y}`);
+                  if (occ && (Number(occ.pos_x) !== x || Number(occ.pos_y) !== y)) {
+                    return null;
+                  }
+                  if (occ) {
+                    const meta = CATEGORY_META[occ.space_category] || CATEGORY_META.INDIVIDUAL_DESK;
+                    const isSelected = occ._key === selectedDeskKey;
+                    return (
+                      <button
+                        key={`${x}-${y}`}
+                        type="button"
+                        onClick={() => handleCellClick(x, y)}
+                        style={{
+                          gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
+                          gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
+                        }}
+                        className={`rounded-xl border-2 p-1.5 flex flex-col items-center justify-center text-center transition cursor-pointer ${
+                          meta.bg
+                        } ${isSelected ? "ring-2 ring-[#D94E32] shadow-md" : "hover:brightness-95"}`}
+                      >
+                        <span className="text-xs font-extrabold leading-tight">{occ.desk_number}</span>
+                        <span className="text-[9px] font-bold uppercase opacity-75">{meta.short}</span>
+                        <span className="text-[9px] font-semibold opacity-80">{formatRupiah(occ.hourly_price)}/j</span>
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={`${x}-${y}`}
+                      type="button"
+                      onClick={() => handleCellClick(x, y)}
+                      style={{
+                        gridColumn: `${x + 1} / span 1`,
+                        gridRow: `${y + 1} / span 1`,
+                      }}
+                      className="rounded-xl border border-dashed border-slate-200 bg-white/70 hover:bg-white hover:border-slate-400 transition text-[10px] text-slate-300 hover:text-slate-500 cursor-pointer"
+                      title={`Baris ${y + 1}, Kolom ${x + 1}`}
+                    >
+                      +
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Selected Desk Inspector */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+          <h3 className="text-sm font-extrabold text-slate-900">
+            {currentFloor ? `Properti Unit (${currentFloor.name})` : "Properti Unit"}
+          </h3>
+
+          {!selectedDesk ? (
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Pilih salah satu meja/ruang di denah untuk mengubah kode kursi, kategori, ukuran cell, atau harga per jam.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Nomor / Kode Kursi</label>
+                <input
+                  type="text"
+                  value={selectedDesk.desk_number}
+                  onChange={(e) => updateSelectedDesk({ desk_number: e.target.value.toUpperCase() })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Kategori Ruang</label>
+                <select
+                  value={selectedDesk.space_category}
+                  onChange={(e) => {
+                    const cat = e.target.value;
+                    updateSelectedDesk({
+                      space_category: cat,
+                      hourly_price: CATEGORY_META[cat]?.defaultPrice || selectedDesk.hourly_price,
+                    });
+                  }}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800"
+                >
+                  {Object.entries(CATEGORY_META).map(([k, m]) => (
+                    <option key={k} value={k}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Harga per Jam (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={selectedDesk.hourly_price}
+                  onChange={(e) => updateSelectedDesk({ hourly_price: Number(e.target.value) || 0 })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700">Lebar (Cell)</label>
+                  <select
+                    value={selectedDesk.width_cells || 1}
+                    onChange={(e) => updateSelectedDesk({ width_cells: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
+                  >
+                    <option value={1}>1 Cell</option>
+                    <option value={2}>2 Cell</option>
+                    <option value={3}>3 Cell</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700">Tinggi (Cell)</label>
+                  <select
+                    value={selectedDesk.height_cells || 1}
+                    onChange={(e) => updateSelectedDesk({ height_cells: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
+                  >
+                    <option value={1}>1 Cell</option>
+                    <option value={2}>2 Cell</option>
+                    <option value={3}>3 Cell</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDesks((prev) => prev.filter((d) => d._key !== selectedDesk._key));
+                  setSelectedDeskKey(null);
+                }}
+                className="w-full rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+              >
+                Hapus Meja Ini
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

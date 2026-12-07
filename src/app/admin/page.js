@@ -22,6 +22,7 @@ import { convertToWebpFile } from "@/lib/webp-upload";
 import { QuickScheduleModal } from "@/components/QuickScheduleModal";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { AdminPricingTab } from "@/components/AdminPricingTab";
+import AdminFloorLayoutTab from "@/components/AdminFloorLayoutTab";
 import PaginationBar from "@/components/PaginationBar";
 import { BRAND, BRAND_SLUG, BRAND_CSS_VARS } from "@/lib/brand";
 
@@ -2657,6 +2658,7 @@ export default function AdminDashboardPage() {
         { id: "scanner", label: "Check-In QR", icon: "scanner", category: "GATE" },
         { id: "movies", label: "Katalog Ruang", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
         { id: "studios", label: "Zona & Meja", count: displayedStudios.length, icon: "studios", category: "OPERASIONAL" },
+        { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
         { id: "pricing", label: "Harga Lokasi", icon: "transactions", category: "OPERASIONAL" },
         { id: "users", label: "Kasir Lokasi", icon: "users", category: "OPERASIONAL" },
       ];
@@ -2670,6 +2672,7 @@ export default function AdminDashboardPage() {
       { id: "cinemas", label: "Profil Lokasi", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
       { id: "studios", label: "Zona & Meja", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
       { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
+      { id: "floor-layout", label: "Denah Lantai", icon: "studios", category: "OPERASIONAL" },
       { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
       { id: "pricing", label: "Harga & Layanan", icon: "transactions", category: "OPERASIONAL" },
       { id: "users", label: "Pengguna", count: metrics.totalUsers, icon: "users", category: "KONTROL" },
@@ -5832,6 +5835,9 @@ export default function AdminDashboardPage() {
 
             {/* TAB: PEMBAYARAN */}
             {activeTab === "payments" && <AdminPaymentsTab showToast={showToast} />}
+
+            {/* TAB: DENAH LANTAI MANUAL */}
+            {activeTab === "floor-layout" && <AdminFloorLayoutTab />}
 
             {/* TAB: HARGA & LAYANAN */}
             {activeTab === "pricing" && (

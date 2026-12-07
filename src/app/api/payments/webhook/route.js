@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
 import { getPaybridgeConfig, verifyPaybridgeWebhookSignature } from "@/lib/paybridge";
+import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
 
 export async function POST(request) {
   try {
@@ -61,6 +62,7 @@ export async function POST(request) {
         `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
         [validStatus, booking.booking_id]
       );
+      sendBookingInvoiceEmail(booking.booking_code).catch(() => {});
     } else {
       await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.booking_id]);
     }

@@ -189,8 +189,8 @@ function TicketDetailContent() {
               {/* Top Movie Header */}
               <div className="p-5 sm:p-6 flex items-start gap-4 border-b border-slate-100">
                 <img
-                  src={booking.poster_src || "/poster-hunger-games.jpg"}
-                  alt={booking.movie_title || "Film"}
+                  src={booking.poster_src || "/spaces/hot-desk.jpg"}
+                  alt={booking.space_title || booking.movie_title || BRAND.brandName}
                   className="w-24 sm:w-28 aspect-[2/3] rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-200/70"
                 />
                 <div className="min-w-0 space-y-2">
@@ -210,14 +210,14 @@ function TicketDetailContent() {
                       : isPendingPayment
                       ? isId ? "Menunggu Pembayaran" : "Awaiting Payment"
                       : expired
-                      ? isId ? "Sudah Tayang • Tidak Dapat Diredeem" : "Ended • Cannot Redeem"
-                      : isId ? "Tiket Aktif • Siap Dipindai" : "Active • Ready to Scan"}
+                      ? isId ? "Sesi Berakhir" : "Ended"
+                      : isId ? "Booking Aktif • Siap Check-In" : "Active • Ready to Check-In"}
                   </span>
                   <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                    {booking.movie_title || `Film ${BRAND.brandName}`}
+                    {booking.space_title || booking.movie_title || `${BRAND.brandName} Space`}
                   </h2>
                   <p className="text-xs font-semibold text-slate-700">
-                    {booking.cinema_name || BRAND.brandName} • {booking.studio_name || "Studio 1"}
+                    {booking.venue_name || booking.cinema_name || BRAND.brandName} • {booking.room_name || booking.studio_name || "Lantai 1"}
                   </p>
                   <p className="text-xs text-slate-500 tabular-nums">
                     {booking.show_date
@@ -228,7 +228,11 @@ function TicketDetailContent() {
                           year: "numeric",
                         })
                       : "-"}{" "}
-                    • {booking.show_time ? `${String(booking.show_time).slice(0, 5)} WIB` : "-"}
+                    • {booking.show_time
+                      ? booking.end_time
+                        ? `${String(booking.show_time).slice(0, 5)} – ${String(booking.end_time).slice(0, 5)} WIB`
+                        : `${String(booking.show_time).slice(0, 5)} WIB`
+                      : "-"}
                   </p>
                 </div>
               </div>
