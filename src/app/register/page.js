@@ -34,8 +34,17 @@ export default function RegisterPage() {
       );
       return;
     }
-    if (password.length < 6) {
-      setErrorMsg(isId ? "Password minimal terdiri dari 6 karakter." : "Password must be at least 6 characters.");
+    const hasMinLen = password.length >= 6;
+    const hasUpper = /[A-Z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecial = /[^A-Za-z0-9\s]/.test(password);
+
+    if (!hasMinLen || !hasUpper || !hasNumber || !hasSpecial) {
+      setErrorMsg(
+        isId
+          ? "Password minimal 6 karakter dan wajib mengandung 1 huruf besar, 1 angka, serta 1 karakter spesial."
+          : "Password must be at least 6 characters with 1 uppercase letter, 1 number, and 1 special character."
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -168,9 +177,27 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={isId ? "Minimal 6 karakter" : "Minimum 6 characters"}
+                placeholder={
+                  isId
+                    ? "Min. 6 karakter, huruf besar, angka & simbol"
+                    : "Min. 6 chars, uppercase, number & symbol"
+                }
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-2.5 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
+              <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                <span className={password.length >= 6 ? "font-semibold text-emerald-700" : "text-stone-500"}>
+                  {password.length >= 6 ? "✓" : "•"} {isId ? "Min. 6 karakter" : "Min. 6 characters"}
+                </span>
+                <span className={/[A-Z]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
+                  {/[A-Z]/.test(password) ? "✓" : "•"} {isId ? "1 huruf besar (A-Z)" : "1 uppercase (A-Z)"}
+                </span>
+                <span className={/[0-9]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
+                  {/[0-9]/.test(password) ? "✓" : "•"} {isId ? "1 angka (0-9)" : "1 number (0-9)"}
+                </span>
+                <span className={/[^A-Za-z0-9\s]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
+                  {/[^A-Za-z0-9\s]/.test(password) ? "✓" : "•"} {isId ? "1 karakter spesial" : "1 special char"}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-1.5">

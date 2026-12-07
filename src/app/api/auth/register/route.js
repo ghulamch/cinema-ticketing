@@ -26,9 +26,18 @@ export async function POST(request) {
       );
     }
 
-    if (password.length < 6) {
+    if (
+      password.length < 6 ||
+      !/[A-Z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[^A-Za-z0-9\s]/.test(password)
+    ) {
       return NextResponse.json(
-        { success: false, error: "Password minimal terdiri dari 6 karakter." },
+        {
+          success: false,
+          error:
+            "Password minimal 6 karakter dan harus mengandung minimal 1 huruf besar, 1 angka, dan 1 karakter spesial.",
+        },
         { status: 400 }
       );
     }
