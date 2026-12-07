@@ -7,6 +7,7 @@ import { useLang } from "@/lib/i18n";
 import wilayahData from "@/data/wilayah.json";
 import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
+import { UserAccountMenu } from "@/components/UserAccountMenu";
 
 function SearchableDropdown({ label, value, options, onChange, placeholder = "Cari..." }) {
   const [open, setOpen] = useState(false);
@@ -265,9 +266,10 @@ export default function ProfileHubPage() {
             </Link>
           </nav>
 
-          <span className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414]">
-            {fullName?.split(" ")[0] || "Member"}
-          </span>
+          <UserAccountMenu
+            user={{ fullName, email }}
+            pointsBalance={pointsBalance}
+          />
         </div>
       </header>
 

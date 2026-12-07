@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { UserAccountMenu } from "@/components/UserAccountMenu";
 import { useLang } from "@/lib/i18n";
 import { BRAND, getFooterBrandDisplay } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
@@ -374,22 +375,15 @@ export default function CoworkingLandingPage() {
 
           <div className="flex items-center gap-3">
             {currentUser ? (
-              <>
-                <Link
-                  href={localePath("/profil")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
-                  title="Saldo Poin Saya (1 Poin = Rp1)"
-                >
-                  <span>Poin Saya:</span>
-                  <span className="tabular-nums">{formatRupiah(userPoints)}</span>
-                </Link>
+              <div className="flex items-center gap-2.5">
                 <Link
                   href={localePath("/pesanan")}
                   className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition"
                 >
                   {t.myOrders}
                 </Link>
-              </>
+                <UserAccountMenu user={currentUser} pointsBalance={userPoints} />
+              </div>
             ) : (
               <Link
                 href={localePath("/login")}

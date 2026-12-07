@@ -7,6 +7,7 @@ import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
 import { DeskChairVisual, isFacilityCategory } from "@/components/DeskChairVisual";
+import { UserAccountMenu } from "@/components/UserAccountMenu";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -355,22 +356,7 @@ export default function UserBookingDashboardPage() {
 
           <div className="flex items-center gap-2.5">
             {currentUser ? (
-              <>
-                <Link
-                  href={localePath("/profil")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
-                  title="Saldo Poin Saya (1 Poin = Rp1)"
-                >
-                  <span>Poin Saya:</span>
-                  <span className="tabular-nums">{formatRupiah(userPoints)}</span>
-                </Link>
-                <Link
-                  href={localePath("/profil")}
-                  className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
-                >
-                  {currentUser.fullName?.split(" ")[0] || "Member"}
-                </Link>
-              </>
+              <UserAccountMenu user={currentUser} pointsBalance={userPoints} />
             ) : (
               <Link
                 href={localePath("/login?next=/ruang")}
