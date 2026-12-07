@@ -202,12 +202,7 @@ function TicketDetailContent() {
             {/* Left 2 Columns: Ticket Info & Cost Breakdown */}
             <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs">
               {/* Top Movie Header */}
-              <div className="p-5 sm:p-6 flex items-start gap-4 border-b border-slate-100">
-                <img
-                  src={booking.poster_src || "/spaces/hot-desk.jpg"}
-                  alt={booking.space_title || booking.movie_title || BRAND.brandName}
-                  className="w-24 sm:w-28 aspect-[2/3] rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-200/70"
-                />
+              <div className="p-5 sm:p-6 border-b border-stone-100">
                 <div className="min-w-0 space-y-2">
                   <span
                     className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
@@ -231,8 +226,8 @@ function TicketDetailContent() {
                   <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
                     {booking.space_title || booking.movie_title || `${BRAND.brandName} Space`}
                   </h2>
-                  <p className="text-xs font-semibold text-slate-700">
-                    {booking.venue_name || booking.cinema_name || BRAND.brandName} • {booking.room_name || booking.studio_name || "Lantai 1"}
+                  <p className="text-xs font-semibold text-stone-700">
+                    {String(booking.venue_name || booking.cinema_name || brandDisplay).replace(/cin[eé]mora|workmora/gi, "Studyholic")} • {booking.room_name || booking.studio_name || "Lantai 1"}
                   </p>
                   <p className="text-xs text-slate-500 tabular-nums">
                     {booking.show_date
