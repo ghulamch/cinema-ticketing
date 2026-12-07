@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
 import { getPaybridgeConfig, verifyPaybridgeWebhookSignature } from "@/lib/paybridge";
 import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
+import { settleBookingPoints, refundBookingPoints } from "@/lib/points";
 
 export async function POST(request) {
   try {
@@ -62,11 +63,13 @@ export async function POST(request) {
         `UPDATE payments SET payment_status = $1, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP) WHERE booking_id = $2`,
         [validStatus, booking.booking_id]
       );
+      await settleBookingPoints(booking.booking_id);
       sendBookingInvoiceEmail(booking.booking_code).catch(() => {});
     } else {
       await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.booking_id]);
     }
     if (["FAILED", "EXPIRED", "CANCELLED"].includes(validStatus)) {
+      await refundBookingPoints(booking.booking_id);
       await query(`DELETE FROM public.booking_desks WHERE booking_id = $1`, [booking.booking_id]);
     }
 

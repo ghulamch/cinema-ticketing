@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { hashSecret, verifySecret } from "@/lib/password";
 import { attachSessionCookie } from "@/lib/session";
 import { initDatabase } from "@/lib/init-db";
+import { ensurePointsSchema } from "@/lib/points";
 import { BRAND } from "@/lib/brand";
 
 async function ensureLoginAttemptsTable() {
@@ -58,8 +59,9 @@ export async function POST(request) {
       }
     }
 
+    await ensurePointsSchema();
     const res = await query(
-      "SELECT id, name, phone_number, email, password_hash, role, venue_id FROM public.users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      "SELECT id, name, phone_number, email, password_hash, role, venue_id, COALESCE(points_balance, 0)::int AS points_balance FROM public.users WHERE LOWER(email) = LOWER($1) LIMIT 1",
       [email]
     );
 
@@ -148,6 +150,7 @@ export async function POST(request) {
         role: user.role,
         venueId: user.venue_id || null,
         cinemaId: user.venue_id || null,
+        pointsBalance: Number(user.points_balance || 0),
       },
     });
     return attachSessionCookie(resObj, user, request);

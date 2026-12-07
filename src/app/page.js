@@ -256,6 +256,7 @@ export default function CoworkingLandingPage() {
   const footerBrand = getFooterBrandDisplay(liveBrand);
 
   const [currentUser, setCurrentUser] = useState(null);
+  const [userPoints, setUserPoints] = useState(0);
   const [venue, setVenue] = useState(null);
   const [availableSpaces, setAvailableSpaces] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -266,7 +267,17 @@ export default function CoworkingLandingPage() {
       const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
       if (raw) {
         try {
-          setCurrentUser(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          setCurrentUser(parsed);
+          setUserPoints(Number(parsed?.pointsBalance || 0));
+          fetch("/api/auth/profile", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((prof) => {
+              if (prof?.success && prof?.profile) {
+                setUserPoints(Number(prof.profile.points_balance || 0));
+              }
+            })
+            .catch(() => {});
         } catch {
           // Ignore malformed local storage user payload
         }
@@ -363,12 +374,22 @@ export default function CoworkingLandingPage() {
 
           <div className="flex items-center gap-3">
             {currentUser ? (
-              <Link
-                href={localePath("/pesanan")}
-                className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition"
-              >
-                {t.myOrders}
-              </Link>
+              <>
+                <Link
+                  href={localePath("/profil")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
+                  title="Saldo Poin Saya (1 Poin = Rp1)"
+                >
+                  <span>Poin Saya:</span>
+                  <span className="tabular-nums">{formatRupiah(userPoints)}</span>
+                </Link>
+                <Link
+                  href={localePath("/pesanan")}
+                  className="hidden sm:inline-flex items-center rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#141414] hover:border-stone-500 transition"
+                >
+                  {t.myOrders}
+                </Link>
+              </>
             ) : (
               <Link
                 href={localePath("/login")}
@@ -550,33 +571,31 @@ export default function CoworkingLandingPage() {
               <div className="relative space-y-2">
                 <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#141414]" />
                 <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-xs font-bold text-stone-800 tabular-nums">
-                  14.00 - 21.00 WIB
+                  Setiap Pembayaran Lunas
                 </span>
                 <h3 className="text-base font-extrabold tracking-wide text-[#141414]">
-                  Kumpulkan Poin
+                  Kumpulkan Poin (Dalam Rupiah)
                 </h3>
                 <p className="text-base font-extrabold text-[#141414] tabular-nums">
-                  10% Cashback Point
+                  10% Cashback Poin
                 </p>
                 <p className="text-sm text-stone-700 leading-relaxed max-w-md">
-                  Dapatkan cashback poin sebesar 10% dari setiap transaksi yang kamu lakukan. Makin sering
-                  nugas, makin banyak tabungan poinmu.
+                  Setiap pembayaran non-poin otomatis memberi poin senilai 10% dalam Rupiah. Misalnya
+                  bayar Rp2.000 pakai metode lain, kamu langsung dapat Rp200 poin.
                 </p>
               </div>
 
               <div className="relative space-y-2">
                 <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#D94E32]" />
                 <span className="inline-block rounded bg-white/80 px-2.5 py-0.5 text-xs font-bold text-[#D94E32] tabular-nums">
-                  10.00 - 14.00 WIB
+                  Fleksibel Saat Checkout
                 </span>
                 <h3 className="text-base font-extrabold tracking-wide text-[#D94E32]">
-                  Tukar Poin
+                  Tukar Poin Jadi Sewa Meja
                 </h3>
                 <p className="text-sm text-stone-700 leading-relaxed max-w-md">
-                  Gunakan akumulasi poinmu untuk diskon pembayaran di sesi pagi hingga siang.
-                </p>
-                <p className="text-xs font-semibold text-stone-800">
-                  Poin ditambahkan dan dipotong otomatis oleh sistem. Voucher berlaku selama 7 hari.
+                  Aktifkan opsi <strong>Pakai Poin Saya</strong> saat pembayaran untuk memotong total
+                  sewa, atau bayar penuh pakai poin jika saldomu sudah cukup.
                 </p>
               </div>
             </div>

@@ -9,6 +9,7 @@ import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge"
 import { requireAuth } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
 import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
+import { ensurePointsSchema, calculatePointsEarned } from "@/lib/points";
 
 const MAX_DESKS_PER_BOOKING = 8;
 
@@ -18,6 +19,7 @@ export async function GET(request) {
     if (auth.error) return auth.error;
 
     await ensurePaymentMethodsTable();
+    await ensurePointsSchema();
 
     const [res, pricingSettings] = await Promise.all([
       query(
@@ -26,6 +28,8 @@ export async function GET(request) {
            b.booking_code,
            b.booking_scope,
            b.total_amount,
+           COALESCE(b.points_used, 0)::int AS points_used,
+           COALESCE(b.points_earned, 0)::int AS points_earned,
            b.status,
            b.expires_at,
            b.created_at,
@@ -180,6 +184,7 @@ export async function POST(request) {
 
       try { await initDatabase(); } catch {}
       await ensurePaymentMethodsTable();
+      await ensurePointsSchema();
 
       client = await pool.connect();
       await client.query("BEGIN");
@@ -257,7 +262,34 @@ export async function POST(request) {
         finalPrice: Number(d.hourly_price) * durationHours,
       }));
       const subtotal = deskItems.reduce((acc, d) => acc + d.finalPrice, 0);
-      const serverTotalAmount = Math.max(0, subtotal + channelFee);
+
+      const usePoints = Boolean(body.usePoints);
+      const userPtsRes = await client.query(
+        `SELECT COALESCE(points_balance, 0)::int AS points_balance FROM public.users WHERE id = $1 FOR UPDATE`,
+        [userId]
+      );
+      let currentPointsBalance = Number(userPtsRes.rows[0]?.points_balance || 0);
+      let pointsUsed = 0;
+      let isFullPoints = false;
+
+      if (usePoints && currentPointsBalance > 0) {
+        if (currentPointsBalance >= subtotal) {
+          pointsUsed = subtotal;
+          channelFee = 0;
+          isFullPoints = true;
+          verifiedPaymentMethod = "Poin Studyholic";
+        } else {
+          pointsUsed = Math.min(currentPointsBalance, subtotal + channelFee);
+        }
+        await client.query(
+          `UPDATE public.users SET points_balance = COALESCE(points_balance, 0) - $1 WHERE id = $2`,
+          [pointsUsed, userId]
+        );
+        currentPointsBalance -= pointsUsed;
+      }
+
+      const serverTotalAmount = isFullPoints ? 0 : Math.max(0, subtotal + channelFee - pointsUsed);
+      const pointsEarned = isFullPoints ? 0 : calculatePointsEarned(serverTotalAmount);
 
       const randomCode = "STD-" + randomInt(100000, 1000000);
       let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -265,7 +297,7 @@ export async function POST(request) {
       let gatewayData = null;
 
       const gwConfig = await getPaybridgeConfig();
-      if (!isCashPayment && gwConfig.isConfigured) {
+      if (!isFullPoints && !isCashPayment && gwConfig.isConfigured) {
         let callbackUrl = process.env.PAYBRIDGE_CALLBACK_URL || "";
         if (!callbackUrl) {
           const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
@@ -296,12 +328,35 @@ export async function POST(request) {
         }
       }
 
+      const pointsSettledNow = initialBookingStatus === "PAID";
+      if (pointsSettledNow && pointsEarned > 0) {
+        await client.query(
+          `UPDATE public.users SET points_balance = COALESCE(points_balance, 0) + $1 WHERE id = $2`,
+          [pointsEarned, userId]
+        );
+        currentPointsBalance += pointsEarned;
+      }
+
       const bookingRes = await client.query(
         `INSERT INTO public.bookings
-           (booking_code, user_id, slot_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, status, expires_at)
-         VALUES ($1, $2, NULL, $3, $4::date, $5::time, $6::time, $7, 'HOURLY', $8, $9, $10)
-         RETURNING id, booking_code, user_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, status, expires_at, created_at`,
-        [randomCode, userId, floorId, bookingDate, `${startHour}:00`, `${endHour}:00`, durationHours, serverTotalAmount, initialBookingStatus, expiresAt]
+           (booking_code, user_id, slot_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, points_used, points_earned, points_settled, status, expires_at)
+         VALUES ($1, $2, NULL, $3, $4::date, $5::time, $6::time, $7, 'HOURLY', $8, $9, $10, $11, $12, $13)
+         RETURNING id, booking_code, user_id, floor_id, booking_date, start_time, end_time, duration_hours, booking_scope, total_amount, points_used, points_earned, status, expires_at, created_at`,
+        [
+          randomCode,
+          userId,
+          floorId,
+          bookingDate,
+          `${startHour}:00`,
+          `${endHour}:00`,
+          durationHours,
+          serverTotalAmount,
+          pointsUsed,
+          pointsEarned,
+          pointsSettledNow,
+          initialBookingStatus,
+          expiresAt,
+        ]
       );
       const bookingId = bookingRes.rows[0].id;
 
@@ -357,6 +412,7 @@ export async function POST(request) {
             ? "Booking berhasil & invoice telah dikirim ke email Anda!"
             : "Pesanan dibuat! Silakan selesaikan pembayaran.",
         booking: bookingRes.rows[0],
+        pointsBalance: currentPointsBalance,
         payment: gatewayData
           ? {
               reference: gatewayData.reference,

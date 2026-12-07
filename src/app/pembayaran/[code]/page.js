@@ -170,7 +170,9 @@ function PaymentPageContent() {
   const totalPaid = Number(booking?.total_amount ?? subtotal);
   const serviceFeeTotal = seatCount * serviceFeePerTicket;
   const channelFeeTotal = Number(booking?.channel_fee || 0);
-  const discountAmount = Math.max(0, subtotal + serviceFeeTotal + channelFeeTotal - totalPaid);
+  const pointsUsed = Number(booking?.points_used || 0);
+  const pointsEarned = Number(booking?.points_earned || 0);
+  const discountAmount = Math.max(0, subtotal + serviceFeeTotal + channelFeeTotal - pointsUsed - totalPaid);
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
@@ -495,6 +497,12 @@ function PaymentPageContent() {
                     <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(channelFeeTotal)}</span>
                   </div>
                 )}
+                {pointsUsed > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>{isId ? "Potongan Poin Saya" : "Points Redeemed"}</span>
+                    <span className="tabular-nums">-{formatRupiah(pointsUsed)}</span>
+                  </div>
+                )}
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-[var(--brand-primary)]">
                     <span>{isId ? "Potongan Promo" : "Promo Discount"}</span>
@@ -505,6 +513,12 @@ function PaymentPageContent() {
                   <span>{isId ? "Total" : "Total"}</span>
                   <span className="tabular-nums">{formatRupiah(totalPaid)}</span>
                 </div>
+                {pointsEarned > 0 && (
+                  <div className="rounded-lg bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 flex items-center justify-between text-[11px] font-semibold text-emerald-800">
+                    <span>{isId ? "Bonus Poin (10%)" : "Points Earned (10%)"}</span>
+                    <span className="font-bold tabular-nums">+{formatRupiah(pointsEarned)}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

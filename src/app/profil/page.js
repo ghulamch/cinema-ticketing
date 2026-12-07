@@ -126,6 +126,7 @@ export default function ProfileHubPage() {
   const [profileError, setProfileError] = useState("");
   const [showNewPin, setShowNewPin] = useState(false);
   const [showConfirmPin, setShowConfirmPin] = useState(false);
+  const [pointsBalance, setPointsBalance] = useState(0);
 
   const availableCitiesForProvince = useMemo(() => {
     const found = wilayahData.find((p) => p.name === province);
@@ -148,6 +149,7 @@ export default function ProfileHubPage() {
       setUserId(parsed.id);
       setFullName(parsed.fullName || "");
       setPhoneNumber(parsed.phoneNumber || "");
+      setPointsBalance(Number(parsed.pointsBalance || 0));
       setEmail(parsed.email || "");
       const applyDomicile = (cityName) => {
         if (!cityName) return;
@@ -180,6 +182,7 @@ export default function ProfileHubPage() {
               if (p.address) setAddress(p.address);
               if (p.province) setProvince(p.province);
               if (p.city) setCity(p.city);
+              setPointsBalance(Number(p.points_balance || 0));
             }
           })
           .catch(() => {});
@@ -316,6 +319,29 @@ export default function ProfileHubPage() {
               >
                 {lang === "id" ? "Ubah Profil" : "Edit Profile"}
               </button>
+            </div>
+
+            {/* Poin Saya Card */}
+            <div className="rounded-2xl border border-[#D94E32]/25 bg-white p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
+                  {lang === "id" ? "Poin Saya" : "My Points"}
+                </p>
+                <p className="font-['Playfair_Display',Georgia,serif] text-3xl font-bold text-[#141414] tabular-nums">
+                  Rp{Number(pointsBalance || 0).toLocaleString("id-ID")}
+                </p>
+                <p className="text-xs text-stone-500">
+                  {lang === "id"
+                    ? "10% dari setiap pembayaran non-poin masuk sebagai saldo poin Rupiah dan bisa langsung dipakai saat booking meja."
+                    : "Earn 10% of non-point payments as Rupiah points and redeem directly at desk checkout."}
+                </p>
+              </div>
+              <Link
+                href={localePath("/ruang")}
+                className="shrink-0 inline-flex items-center justify-center rounded-full bg-[#D94E32] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c44228] transition"
+              >
+                {lang === "id" ? "Gunakan Poin" : "Redeem Points"}
+              </Link>
             </div>
 
             {/* Pengaturan */}

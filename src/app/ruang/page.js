@@ -76,6 +76,8 @@ export default function UserBookingDashboardPage() {
   const [selectedDeskIds, setSelectedDeskIds] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [selectedPmId, setSelectedPmId] = useState(null);
+  const [userPoints, setUserPoints] = useState(0);
+  const [usePoints, setUsePoints] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -108,7 +110,9 @@ export default function UserBookingDashboardPage() {
         return;
       }
       try {
-        setCurrentUser(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        setCurrentUser(parsed);
+        setUserPoints(Number(parsed?.pointsBalance || 0));
       } catch {
         localStorage.removeItem("cinepolos_user");
         localStorage.removeItem("mtixx_user");
@@ -116,11 +120,16 @@ export default function UserBookingDashboardPage() {
         return;
       }
       fetch("/api/auth/profile", { cache: "no-store" })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401) {
             localStorage.removeItem("cinepolos_user");
             localStorage.removeItem("mtixx_user");
             router.replace(localePath("/login?next=/ruang"));
+            return;
+          }
+          const prof = await res.json().catch(() => null);
+          if (prof?.success && prof?.profile) {
+            setUserPoints(Number(prof.profile.points_balance || 0));
           }
         })
         .catch(() => {});
@@ -266,8 +275,14 @@ export default function UserBookingDashboardPage() {
     () => selectedDesks.reduce((acc, d) => acc + Number(d.hourly_price || 25000) * durationHours, 0),
     [selectedDesks, durationHours]
   );
-  const channelFee = Number(selectedPm?.fee || 0);
-  const totalAmount = subtotal + channelFee;
+  const rawChannelFee = Number(selectedPm?.fee || 0);
+  const isFullPoints = Boolean(usePoints && userPoints > 0 && subtotal > 0 && userPoints >= subtotal);
+  const pointsUsed = usePoints && userPoints > 0 && subtotal > 0
+    ? (isFullPoints ? subtotal : Math.min(userPoints, subtotal + rawChannelFee))
+    : 0;
+  const channelFee = isFullPoints ? 0 : rawChannelFee;
+  const totalAmount = isFullPoints ? 0 : Math.max(0, subtotal + channelFee - pointsUsed);
+  const estimatedPointsEarned = isFullPoints ? 0 : Math.floor(totalAmount * 0.1);
 
   const handleConfirmBooking = async () => {
     if (!currentUser) {
@@ -292,7 +307,8 @@ export default function UserBookingDashboardPage() {
           endHour,
           floorId: currentFloor.id,
           deskIds: selectedDesks.map((d) => d.id),
-          paymentMethodId: selectedPm?.id || null,
+          paymentMethodId: isFullPoints ? null : (selectedPm?.id || null),
+          usePoints: Boolean(usePoints && pointsUsed > 0),
         }),
       });
       const data = await res.json();
@@ -338,12 +354,22 @@ export default function UserBookingDashboardPage() {
 
           <div className="flex items-center gap-2.5">
             {currentUser ? (
-              <Link
-                href={localePath("/profil")}
-                className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
-              >
-                {currentUser.fullName?.split(" ")[0] || "Member"}
-              </Link>
+              <>
+                <Link
+                  href={localePath("/profil")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
+                  title="Saldo Poin Saya (1 Poin = Rp1)"
+                >
+                  <span>Poin Saya:</span>
+                  <span className="tabular-nums">{formatRupiah(userPoints)}</span>
+                </Link>
+                <Link
+                  href={localePath("/profil")}
+                  className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
+                >
+                  {currentUser.fullName?.split(" ")[0] || "Member"}
+                </Link>
+              </>
             ) : (
               <Link
                 href={localePath("/login?next=/ruang")}
@@ -665,31 +691,76 @@ export default function UserBookingDashboardPage() {
                     <span>{formatRupiah(channelFee)}</span>
                   </div>
                 )}
+                {pointsUsed > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Potongan Poin Saya</span>
+                    <span>-{formatRupiah(pointsUsed)}</span>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="space-y-2 border-t border-stone-100 pt-3">
-              <label className="block text-xs font-bold text-[#141414]">Metode Pembayaran</label>
-              <div className="grid grid-cols-1 gap-2">
-                {paymentMethods.map((pm) => (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setSelectedPmId(pm.id)}
-                    className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold flex items-center justify-between transition cursor-pointer ${
-                      Number(selectedPmId) === Number(pm.id)
-                        ? "border-[#D94E32] bg-[#D94E32]/5 text-[#141414]"
-                        : "border-stone-200 text-stone-700 hover:bg-stone-50"
+            {/* Tukar Poin Saya */}
+            <div className="rounded-xl border border-[#D94E32]/25 bg-[#FDF8F3] p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-[#141414]">Pakai Poin Saya</p>
+                  <p className="text-[11px] text-stone-500">
+                    Saldo tersedia:{" "}
+                    <strong className="text-[#D94E32] tabular-nums">{formatRupiah(userPoints)}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={userPoints <= 0 || selectedDesks.length === 0}
+                  onClick={() => setUsePoints((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    usePoints && userPoints > 0 ? "bg-[#D94E32]" : "bg-stone-300"
+                  }`}
+                  aria-label="Gunakan Poin Saya"
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+                      usePoints && userPoints > 0 ? "translate-x-6" : "translate-x-1"
                     }`}
-                  >
-                    <span>{pm.name}</span>
-                    <span className="text-stone-500">
-                      {Number(pm.fee || 0) > 0 ? `+${formatRupiah(pm.fee)}` : "Gratis"}
-                    </span>
-                  </button>
-                ))}
+                  />
+                </button>
               </div>
+              {usePoints && pointsUsed > 0 && (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  {isFullPoints
+                    ? `Total sewa dibayar penuh dengan ${formatRupiah(pointsUsed)} Poin.`
+                    : `Memotong ${formatRupiah(pointsUsed)} — sisa ${formatRupiah(totalAmount)} dibayar metode lain.`}
+                </p>
+              )}
             </div>
+
+            {!isFullPoints && (
+              <div className="space-y-2 border-t border-stone-100 pt-3">
+                <label className="block text-xs font-bold text-[#141414]">
+                  {pointsUsed > 0 ? "Metode Pembayaran Sisa" : "Metode Pembayaran"}
+                </label>
+                <div className="grid grid-cols-1 gap-2">
+                  {paymentMethods.map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setSelectedPmId(pm.id)}
+                      className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold flex items-center justify-between transition cursor-pointer ${
+                        Number(selectedPmId) === Number(pm.id)
+                          ? "border-[#D94E32] bg-[#D94E32]/5 text-[#141414]"
+                          : "border-stone-200 text-stone-700 hover:bg-stone-50"
+                      }`}
+                    >
+                      <span>{pm.name}</span>
+                      <span className="text-stone-500">
+                        {Number(pm.fee || 0) > 0 ? `+${formatRupiah(pm.fee)}` : "Gratis"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {errorMsg && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
@@ -704,6 +775,12 @@ export default function UserBookingDashboardPage() {
                   {formatRupiah(totalAmount)}
                 </span>
               </div>
+              {selectedDesks.length > 0 && (
+                <div className="flex items-center justify-between rounded-lg bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 text-[11px] font-semibold text-emerald-800">
+                  <span>Bonus Poin (10% pembayaran non-poin)</span>
+                  <span className="font-bold tabular-nums">+{formatRupiah(estimatedPointsEarned)}</span>
+                </div>
+              )}
 
               <button
                 type="button"

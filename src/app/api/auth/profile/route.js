@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
+import { ensurePointsSchema } from "@/lib/points";
 
 async function ensureProfileColumns() {
   if (globalThis.__userProfileColumnsReady) return;
@@ -21,8 +22,9 @@ export async function GET(request) {
     if (error) return error;
 
     await ensureProfileColumns();
+    await ensurePointsSchema();
     const res = await query(
-      `SELECT id, name, phone_number, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city
+      `SELECT id, name, phone_number, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city, COALESCE(points_balance, 0)::int AS points_balance
        FROM users WHERE id = $1 LIMIT 1`,
       [user.id]
     );
@@ -81,7 +83,7 @@ export async function PUT(request) {
            province = $6,
            city = $7
        WHERE id = $8
-       RETURNING id, name, phone_number, email, role, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city`,
+       RETURNING id, name, phone_number, email, role, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city, COALESCE(points_balance, 0)::int AS points_balance`,
       [
         fullName.trim(),
         cleanEmail,
@@ -112,6 +114,7 @@ export async function PUT(request) {
         address: u.address,
         province: u.province,
         city: u.city,
+        pointsBalance: Number(u.points_balance || 0),
       },
     });
   } catch (error) {
