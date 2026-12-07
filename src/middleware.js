@@ -15,6 +15,14 @@ export function middleware(request) {
   if (match) {
     const locale = match[1];
     const rest = match[2] || "/";
+
+    if ((rest === "/ruang" || rest.startsWith("/ruang/")) && !request.cookies.get("cinepolos_session")?.value) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = `/${locale}/login`;
+      loginUrl.search = `?next=${encodeURIComponent(rest + search)}`;
+      return NextResponse.redirect(loginUrl);
+    }
+
     const url = request.nextUrl.clone();
     url.pathname = rest;
 
@@ -27,6 +35,11 @@ export function middleware(request) {
   const savedCookie = request.cookies.get("cinepolos_lang")?.value;
   const defaultLocale = savedCookie === "en" ? "en" : "id";
   const redirectUrl = request.nextUrl.clone();
+  if ((pathname === "/ruang" || pathname.startsWith("/ruang/")) && !request.cookies.get("cinepolos_session")?.value) {
+    redirectUrl.pathname = `/${defaultLocale}/login`;
+    redirectUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
+    return NextResponse.redirect(redirectUrl);
+  }
   redirectUrl.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
   redirectUrl.search = search;
   return NextResponse.redirect(redirectUrl);

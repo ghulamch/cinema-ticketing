@@ -99,14 +99,29 @@ function SpaceDetailContent() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      const nextTarget = `/ruang/${spaceIdParam || ""}`;
       const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
-      if (raw) {
-        try {
-          setCurrentUser(JSON.parse(raw));
-        } catch {
-          // Ignore
-        }
+      if (!raw) {
+        router.replace(localePath(`/login?next=${encodeURIComponent(nextTarget)}`));
+        return;
       }
+      try {
+        setCurrentUser(JSON.parse(raw));
+      } catch {
+        localStorage.removeItem("cinepolos_user");
+        localStorage.removeItem("mtixx_user");
+        router.replace(localePath(`/login?next=${encodeURIComponent(nextTarget)}`));
+        return;
+      }
+      fetch("/api/auth/profile", { cache: "no-store" })
+        .then((res) => {
+          if (res.status === 401) {
+            localStorage.removeItem("cinepolos_user");
+            localStorage.removeItem("mtixx_user");
+            router.replace(localePath(`/login?next=${encodeURIComponent(nextTarget)}`));
+          }
+        })
+        .catch(() => {});
     }
 
     Promise.all([
@@ -235,7 +250,7 @@ function SpaceDetailContent() {
 
   const handleOpenSlot = async (slot) => {
     if (!currentUser) {
-      router.push(localePath("/login"));
+      router.push(localePath(`/login?next=${encodeURIComponent(`/ruang/${spaceIdParam || ""}`)}`));
       return;
     }
     setActiveSlot(slot);

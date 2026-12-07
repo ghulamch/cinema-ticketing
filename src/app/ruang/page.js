@@ -104,13 +104,27 @@ export default function UserBookingDashboardPage() {
 
     if (typeof window !== "undefined") {
       const raw = localStorage.getItem("cinepolos_user") || localStorage.getItem("mtixx_user");
-      if (raw) {
-        try {
-          setCurrentUser(JSON.parse(raw));
-        } catch {
-          // Ignore malformed local user
-        }
+      if (!raw) {
+        router.replace(localePath("/login?next=/ruang"));
+        return;
       }
+      try {
+        setCurrentUser(JSON.parse(raw));
+      } catch {
+        localStorage.removeItem("cinepolos_user");
+        localStorage.removeItem("mtixx_user");
+        router.replace(localePath("/login?next=/ruang"));
+        return;
+      }
+      fetch("/api/auth/profile", { cache: "no-store" })
+        .then((res) => {
+          if (res.status === 401) {
+            localStorage.removeItem("cinepolos_user");
+            localStorage.removeItem("mtixx_user");
+            router.replace(localePath("/login?next=/ruang"));
+          }
+        })
+        .catch(() => {});
     }
 
     async function loadDashboard() {
