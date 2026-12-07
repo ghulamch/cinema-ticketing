@@ -21,7 +21,7 @@ async function loadAuthorizedBooking(code, user) {
   );
   if (res.rows.length === 0) return { error: NextResponse.json({ success: false, error: "Booking tidak ditemukan." }, { status: 404 }) };
   const booking = res.rows[0];
-  const isStaff = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(user.role);
+  const isStaff = ["ADMIN", "OFFICER", "KASIR"].includes(user.role);
   if (!isStaff && Number(booking.user_id) !== Number(user.id)) {
     return { error: NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 }) };
   }

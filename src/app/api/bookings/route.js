@@ -227,7 +227,7 @@ export async function POST(request) {
       );
     }
 
-    const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(auth.user.role);
+    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(auth.user.role);
     if (schedule.has_started && !isStaffUser) {
       await client.query("ROLLBACK");
       return NextResponse.json(

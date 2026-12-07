@@ -27,18 +27,18 @@ export async function initDatabase({ force = false } = {}) {
         // Table doesn't exist yet, proceed with full initialization
       }
     }
-  // 1. Enum user_role & Table users
+  // 1. Enum user_role & Table users (ADMIN, OFFICER, KASIR, USER)
   await query(`
     DO $$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
-        CREATE TYPE user_role AS ENUM ('ADMIN', 'PETUGAS_BIOSKOP', 'PETUGAS_OUTLET', 'OFFICER', 'USER');
+        CREATE TYPE user_role AS ENUM ('ADMIN', 'OFFICER', 'KASIR', 'USER');
       END IF;
     END $$;
   `);
 
   await query(`
-    CREATE TABLE IF NOT EXISTS users (
+    CREATE TABLE IF NOT EXISTS public.users (
       id BIGSERIAL PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(255) NOT NULL UNIQUE,
@@ -49,35 +49,58 @@ export async function initDatabase({ force = false } = {}) {
     );
   `);
 
-  // Idempotent migration: unify CUSTOMER -> USER and convert varchar role -> user_role ENUM
+  // Idempotent migration: standardize role ENUM cleanly to ('ADMIN', 'OFFICER', 'KASIR', 'USER')
   await query(`
     DO $$
     DECLARE
       col_udt TEXT;
+      has_legacy BOOLEAN;
     BEGIN
       SELECT udt_name INTO col_udt
       FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'role';
 
+      SELECT EXISTS (
+        SELECT 1
+        FROM pg_enum e
+        JOIN pg_type t ON e.enumtypid = t.oid
+        WHERE t.typname = 'user_role'
+          AND e.enumlabel IN ('PETUGAS_BIOSKOP', 'PETUGAS_OUTLET')
+      ) INTO has_legacy;
+
       IF col_udt IS NOT NULL AND col_udt <> 'user_role' THEN
-        UPDATE users
+        UPDATE public.users
         SET role = 'USER'
         WHERE role IS NULL OR UPPER(TRIM(role::text)) IN ('CUSTOMER', '');
 
-        ALTER TABLE users ALTER COLUMN role DROP DEFAULT;
-        ALTER TABLE users
+        ALTER TABLE public.users ALTER COLUMN role DROP DEFAULT;
+        ALTER TABLE public.users
           ALTER COLUMN role TYPE user_role USING (
             CASE
               WHEN UPPER(TRIM(role::text)) = 'ADMIN' THEN 'ADMIN'::user_role
-              WHEN UPPER(TRIM(role::text)) = 'PETUGAS_BIOSKOP' THEN 'PETUGAS_BIOSKOP'::user_role
-              WHEN UPPER(TRIM(role::text)) = 'PETUGAS_OUTLET' THEN 'PETUGAS_OUTLET'::user_role
-              WHEN UPPER(TRIM(role::text)) = 'OFFICER' THEN 'OFFICER'::user_role
+              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_BIOSKOP', 'OFFICER') THEN 'OFFICER'::user_role
+              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_OUTLET', 'KASIR') THEN 'KASIR'::user_role
               ELSE 'USER'::user_role
             END
           );
-        ALTER TABLE users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
+        ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
+      ELSIF has_legacy THEN
+        CREATE TYPE user_role_v2 AS ENUM ('ADMIN', 'OFFICER', 'KASIR', 'USER');
+        ALTER TABLE public.users ALTER COLUMN role DROP DEFAULT;
+        ALTER TABLE public.users
+          ALTER COLUMN role TYPE user_role_v2 USING (
+            CASE
+              WHEN UPPER(TRIM(role::text)) = 'ADMIN' THEN 'ADMIN'::user_role_v2
+              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_BIOSKOP', 'OFFICER') THEN 'OFFICER'::user_role_v2
+              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_OUTLET', 'KASIR') THEN 'KASIR'::user_role_v2
+              ELSE 'USER'::user_role_v2
+            END
+          );
+        DROP TYPE user_role;
+        ALTER TYPE user_role_v2 RENAME TO user_role;
+        ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
       ELSE
-        UPDATE users SET role = 'USER'::user_role WHERE role IS NULL;
+        UPDATE public.users SET role = 'USER'::user_role WHERE role IS NULL;
       END IF;
     END $$;
   `);
@@ -481,14 +504,14 @@ export async function initDatabase({ force = false } = {}) {
         email: "petugas@cinepolos.id",
         phone: "08111999888",
         pin: "petugas123",
-        role: "PETUGAS_BIOSKOP",
+        role: "OFFICER",
       },
       {
         name: "Petugas Outlet & Gate Scanner",
         email: "outlet@cinepolos.id",
         phone: "08111555666",
         pin: "outlet123",
-        role: "PETUGAS_OUTLET",
+        role: "KASIR",
       },
       {
         name: `Member Club ${BRAND_NAME}`,

@@ -35,7 +35,7 @@ export async function POST(request, context) {
         { status: 400 }
       );
     }
-    const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(auth.user.role);
+    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(auth.user.role);
     if (action === "LOCK" && schedRes.rows[0].has_started && !isStaffUser) {
       return NextResponse.json(
         { success: false, error: "Jadwal tayang ini sudah dimulai." },

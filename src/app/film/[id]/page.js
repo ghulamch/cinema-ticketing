@@ -1449,7 +1449,7 @@ function MovieDetailContent() {
                               <div className="flex flex-wrap gap-2.5">
                                 {grp.items.map((st) => {
                                   const started = hasShowtimeStarted(st.show_date || selectedDate, st.start_time);
-                                  const isStaffUser = ["ADMIN", "PETUGAS_OUTLET", "PETUGAS_BIOSKOP", "OFFICER"].includes(
+                                  const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(
                                     currentUser?.role
                                   );
                                   const isDisabled = started && !isStaffUser;

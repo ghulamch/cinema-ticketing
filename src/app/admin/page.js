@@ -471,7 +471,7 @@ export default function AdminDashboardPage() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersPage, setUsersPage] = useState(1);
   const [usersPagination, setUsersPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
-  const [usersRoleCounts, setUsersRoleCounts] = useState({ ALL: 0, ADMIN: 0, PETUGAS_BIOSKOP: 0, PETUGAS_OUTLET: 0, USER: 0 });
+  const [usersRoleCounts, setUsersRoleCounts] = useState({ ALL: 0, ADMIN: 0, OFFICER: 0, KASIR: 0, USER: 0 });
 
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
@@ -486,7 +486,7 @@ export default function AdminDashboardPage() {
     email: "",
     phoneNumber: "",
     password: "",
-    role: "PETUGAS_BIOSKOP",
+    role: "OFFICER",
     cinemaId: "",
   });
   const [isSubmittingUser, setIsSubmittingUser] = useState(false);
@@ -525,8 +525,8 @@ export default function AdminDashboardPage() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
 
   const isAdmin = currentUser?.role === "ADMIN";
-  const isCinemaOfficer = currentUser?.role === "PETUGAS_BIOSKOP" || currentUser?.role === "OFFICER";
-  const isOutletStaff = currentUser?.role === "PETUGAS_OUTLET";
+  const isCinemaOfficer = currentUser?.role === "OFFICER";
+  const isOutletStaff = currentUser?.role === "KASIR";
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -534,7 +534,7 @@ export default function AdminDashboardPage() {
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          const validStaffRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
+          const validStaffRoles = ["ADMIN", "OFFICER", "KASIR"];
           if (validStaffRoles.includes(parsed.role)) {
             setCurrentUser(parsed);
           } else {
@@ -679,7 +679,7 @@ export default function AdminDashboardPage() {
       const params = new URLSearchParams({
         page: String(pageOverride),
         limit: String(PAGE_SIZE),
-        role: isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter,
+        role: isCinemaOfficer ? "KASIR" : userRoleFilter,
         creatorRole: currentUser?.role || "",
       });
       if (currentUser?.cinemaId) params.set("creatorCinemaId", String(currentUser.cinemaId));
@@ -901,7 +901,7 @@ export default function AdminDashboardPage() {
 
   const handleExportUsers = async () => {
     try {
-      const effectiveRole = isCinemaOfficer ? "PETUGAS_OUTLET" : userRoleFilter;
+      const effectiveRole = isCinemaOfficer ? "KASIR" : userRoleFilter;
       const params = new URLSearchParams({
         export: "1",
         role: effectiveRole,
@@ -918,8 +918,8 @@ export default function AdminDashboardPage() {
       const roleLabels = {
         ALL: "Semua Role",
         ADMIN: "Admin Pusat",
-        PETUGAS_BIOSKOP: "Admin Cabang",
-        PETUGAS_OUTLET: isCinemaOfficer ? `Kasir (${currentUser?.cinemaName || "Cabang"})` : "Kasir",
+        OFFICER: "Admin Cabang",
+        KASIR: isCinemaOfficer ? `Kasir (${currentUser?.cinemaName || "Cabang"})` : "Kasir",
         USER: "Member",
       };
       const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xlsx`;
@@ -1915,7 +1915,7 @@ export default function AdminDashboardPage() {
       email: "",
       phoneNumber: "",
       password: "",
-      role: isCinemaOfficer ? "PETUGAS_OUTLET" : "PETUGAS_BIOSKOP",
+      role: isCinemaOfficer ? "KASIR" : "OFFICER",
       cinemaId: defaultCinemaId,
     });
     setUserModalOpen(true);
@@ -1923,7 +1923,6 @@ export default function AdminDashboardPage() {
 
   const openEditUserModal = (targetUser) => {
     setEditingUserId(targetUser.id);
-    const normalizedRole = targetUser.role === "OFFICER" ? "PETUGAS_BIOSKOP" : targetUser.role;
     const defaultCinemaId = isCinemaOfficer
       ? String(currentUser?.cinemaId || targetUser.cinema_id || dashboardData?.cinemas?.[0]?.id || "")
       : String(targetUser.cinema_id || dashboardData?.cinemas?.[0]?.id || "");
@@ -1932,7 +1931,7 @@ export default function AdminDashboardPage() {
       email: targetUser.email || "",
       phoneNumber: targetUser.phone_number || "",
       password: "",
-      role: normalizedRole || "PETUGAS_OUTLET",
+      role: targetUser.role || "KASIR",
       cinemaId: defaultCinemaId,
     });
     setUserModalOpen(true);
@@ -1978,7 +1977,7 @@ export default function AdminDashboardPage() {
           isEdit ? "Akun Diperbarui" : "Akun Berhasil Dibuat",
           isEdit
             ? `Data akun ${data.user.name}${userForm.password.trim() ? " & password baru" : ""} berhasil disimpan.`
-            : `${data.user.name} (${data.user.role === "PETUGAS_BIOSKOP" ? "Admin Cabang" : data.user.role === "PETUGAS_OUTLET" ? "Kasir" : "Admin Pusat"}) siap digunakan.`
+            : `${data.user.name} (${data.user.role === "OFFICER" ? "Admin Cabang" : data.user.role === "KASIR" ? "Kasir" : "Admin Pusat"}) siap digunakan.`
         );
         fetchUsers(usersPage);
         fetchDashboardData({ silent: true });
@@ -5517,15 +5516,15 @@ export default function AdminDashboardPage() {
                         Admin Pusat
                       </button>
                       <button
-                        onClick={() => setUserRoleFilter("PETUGAS_BIOSKOP")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "PETUGAS_BIOSKOP" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                        onClick={() => setUserRoleFilter("OFFICER")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "OFFICER" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
                           }`}
                       >
                         Admin Cabang
                       </button>
                       <button
-                        onClick={() => setUserRoleFilter("PETUGAS_OUTLET")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "PETUGAS_OUTLET" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                        onClick={() => setUserRoleFilter("KASIR")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "KASIR" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
                           }`}
                       >
                         Kasir
@@ -5607,13 +5606,13 @@ export default function AdminDashboardPage() {
                           const canEdit =
                             isAdmin ||
                             (isCinemaOfficer &&
-                              u.role === "PETUGAS_OUTLET" &&
+                              u.role === "KASIR" &&
                               (!currentUser?.cinemaId || Number(u.cinema_id) === Number(currentUser.cinemaId)));
                           const canDelete =
                             Number(u.id) !== Number(currentUser?.id) &&
                             ((isAdmin && u.role !== "USER") ||
                               (isCinemaOfficer &&
-                                u.role === "PETUGAS_OUTLET" &&
+                                u.role === "KASIR" &&
                                 (!currentUser?.cinemaId || Number(u.cinema_id) === Number(currentUser.cinemaId))));
                           return (
                             <tr key={u.id} className="hover:bg-zinc-50/70 transition">
@@ -5626,18 +5625,18 @@ export default function AdminDashboardPage() {
                                 <span
                                   className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${u.role === "ADMIN"
                                     ? "border-purple-200 bg-purple-50 text-purple-800"
-                                    : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
+                                    : u.role === "OFFICER"
                                       ? "border-amber-200 bg-amber-50 text-amber-800"
-                                      : u.role === "PETUGAS_OUTLET"
+                                      : u.role === "KASIR"
                                         ? "border-blue-200 bg-blue-50 text-blue-800"
                                         : "border-zinc-200 bg-zinc-50 text-zinc-700"
                                     }`}
                                 >
                                   {u.role === "ADMIN"
                                     ? "Admin Pusat"
-                                    : u.role === "PETUGAS_BIOSKOP" || u.role === "OFFICER"
+                                    : u.role === "OFFICER"
                                       ? "Admin Cabang"
-                                      : u.role === "PETUGAS_OUTLET"
+                                      : u.role === "KASIR"
                                         ? "Kasir"
                                         : "Member"}
                                 </span>
@@ -6285,8 +6284,8 @@ export default function AdminDashboardPage() {
                             onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
                             className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           >
-                            <option value="PETUGAS_BIOSKOP">Admin Cabang</option>
-                            <option value="PETUGAS_OUTLET">Kasir Cabang</option>
+                            <option value="OFFICER">Admin Cabang</option>
+                            <option value="KASIR">Kasir Cabang</option>
                             <option value="ADMIN">Admin Pusat</option>
                             {editingUserId && userForm.role === "USER" && <option value="USER">Member</option>}
                           </select>

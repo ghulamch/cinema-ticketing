@@ -7,7 +7,6 @@ export async function GET(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;
@@ -48,7 +47,6 @@ export async function PUT(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;

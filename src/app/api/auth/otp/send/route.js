@@ -242,7 +242,7 @@ export async function POST(request) {
 
     const user = userRes.rows[0];
 
-    const staffRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
+    const staffRoles = ["ADMIN", "OFFICER", "KASIR"];
     if (purpose === "pin_change") {
       const sessionUser = await getSessionUser(request);
       if (!sessionUser || sessionUser.id !== Number(user.id)) {

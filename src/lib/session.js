@@ -148,7 +148,7 @@ export async function requireAuth(request) {
 
 export async function requireStaff(
   request,
-  allowedRoles = ["ADMIN", "OFFICER", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"]
+  allowedRoles = ["ADMIN", "OFFICER", "KASIR"]
 ) {
   const { user, error } = await requireAuth(request);
   if (error) return { error };

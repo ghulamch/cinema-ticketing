@@ -74,9 +74,8 @@ const STATUS_STYLES = {
   BATAL: { fill: "FFFFF1F2", font: "FF9F1239", label: "BATAL" },
   CLOSED: { fill: "FFFFF1F2", font: "FF9F1239", label: "CLOSED" },
   ADMIN: { fill: "FFF5F3FF", font: "FF5B21B6", label: "Admin Pusat" },
-  PETUGAS_BIOSKOP: { fill: "FFFFFBEB", font: "FF92400E", label: "Admin Cabang" },
   OFFICER: { fill: "FFFFFBEB", font: "FF92400E", label: "Admin Cabang" },
-  PETUGAS_OUTLET: { fill: "FFEFF6FF", font: "FF1D4ED8", label: "Kasir" },
+  KASIR: { fill: "FFEFF6FF", font: "FF1D4ED8", label: "Kasir" },
   USER: { fill: "FFF1F5F9", font: "FF334155", label: "Member" },
 };
 

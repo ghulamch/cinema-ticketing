@@ -84,7 +84,7 @@ function addDaysToDateStr(dateStr, days) {
 // POST /api/admin/schedules (with Collision Detection, Repeat Days & Copy Week)
 export async function POST(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const body = await request.json();
@@ -318,7 +318,7 @@ export async function POST(request) {
 // DELETE /api/admin/schedules
 export async function DELETE(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(request.url);
@@ -378,7 +378,7 @@ export async function DELETE(request) {
 // PATCH /api/admin/schedules (Reschedule / Pindahkan slot jadwal secara realtime)
 export async function PATCH(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const body = await request.json();

@@ -22,9 +22,8 @@ export async function POST(request) {
   try {
     const auth = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
-      "PETUGAS_OUTLET",
+      "KASIR",
     ]);
     if (auth.error) return auth.error;
 

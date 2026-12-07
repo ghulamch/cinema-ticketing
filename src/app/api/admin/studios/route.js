@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/session";
 
 export async function GET(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(request.url);
@@ -47,7 +47,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const body = await request.json();
@@ -125,7 +125,7 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    const auth = await requireStaff(request, ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER"]);
+    const auth = await requireStaff(request, ["ADMIN", "OFFICER"]);
     if (auth.error) return auth.error;
 
     const body = await request.json();

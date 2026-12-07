@@ -7,7 +7,6 @@ export async function GET(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;
@@ -33,12 +32,8 @@ export async function GET(request) {
     }
 
     if (roleFilter !== "ALL") {
-      if (roleFilter === "PETUGAS_BIOSKOP") {
-        conditions.push(`u.role IN ('PETUGAS_BIOSKOP', 'OFFICER')`);
-      } else {
-        params.push(roleFilter);
-        conditions.push(`u.role = $${params.length}`);
-      }
+      params.push(roleFilter);
+      conditions.push(`u.role = $${params.length}`);
     }
 
     if (search) {
@@ -73,8 +68,8 @@ export async function GET(request) {
         `SELECT
            COUNT(*)::int AS all_count,
            COUNT(*) FILTER (WHERE u.role = 'ADMIN')::int AS admin_count,
-           COUNT(*) FILTER (WHERE u.role IN ('PETUGAS_BIOSKOP', 'OFFICER'))::int AS branch_admin_count,
-           COUNT(*) FILTER (WHERE u.role = 'PETUGAS_OUTLET')::int AS cashier_count,
+           COUNT(*) FILTER (WHERE u.role = 'OFFICER')::int AS branch_admin_count,
+           COUNT(*) FILTER (WHERE u.role = 'KASIR')::int AS cashier_count,
            COUNT(*) FILTER (WHERE u.role = 'USER')::int AS member_count
          FROM public.users u
          ${countBaseWhere}`,
@@ -92,8 +87,8 @@ export async function GET(request) {
       roleCounts: {
         ALL: Number(rc.all_count || 0),
         ADMIN: Number(rc.admin_count || 0),
-        PETUGAS_BIOSKOP: Number(rc.branch_admin_count || 0),
-        PETUGAS_OUTLET: Number(rc.cashier_count || 0),
+        OFFICER: Number(rc.branch_admin_count || 0),
+        KASIR: Number(rc.cashier_count || 0),
         USER: Number(rc.member_count || 0),
       },
       pagination: {
@@ -116,7 +111,6 @@ export async function POST(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;
@@ -142,7 +136,7 @@ export async function POST(request) {
     }
 
     const isCreatorAdmin = creatorRole === "ADMIN";
-    const isCreatorBranchAdmin = creatorRole === "PETUGAS_BIOSKOP" || creatorRole === "OFFICER";
+    const isCreatorBranchAdmin = creatorRole === "OFFICER";
 
     if (!isCreatorAdmin && !isCreatorBranchAdmin) {
       return NextResponse.json(
@@ -155,8 +149,8 @@ export async function POST(request) {
     let finalCinemaId = cinemaId ? Number(cinemaId) : null;
 
     if (isCreatorBranchAdmin) {
-      // Admin cabang hanya boleh membuat akun kasir (PETUGAS_OUTLET) untuk cabangnya sendiri
-      if (role !== "PETUGAS_OUTLET") {
+      // Admin cabang hanya boleh membuat akun kasir (KASIR) untuk cabangnya sendiri
+      if (role !== "KASIR") {
         return NextResponse.json(
           { success: false, error: "Admin Cabang hanya dapat menambahkan akun Kasir." },
           { status: 403 }
@@ -168,10 +162,10 @@ export async function POST(request) {
           { status: 403 }
         );
       }
-      finalRole = "PETUGAS_OUTLET";
+      finalRole = "KASIR";
       finalCinemaId = Number(creatorCinemaId);
     } else {
-      const allowedForAdmin = ["ADMIN", "PETUGAS_BIOSKOP", "PETUGAS_OUTLET"];
+      const allowedForAdmin = ["ADMIN", "OFFICER", "KASIR"];
       if (!allowedForAdmin.includes(finalRole)) {
         return NextResponse.json(
           { success: false, error: "Role akun tidak valid." },
@@ -240,7 +234,6 @@ export async function PUT(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;
@@ -278,8 +271,7 @@ export async function PUT(request) {
     const target = targetRes.rows[0];
 
     const isCreatorAdmin = sessionUser.role === "ADMIN";
-    const isCreatorBranchAdmin =
-      sessionUser.role === "PETUGAS_BIOSKOP" || sessionUser.role === "OFFICER";
+    const isCreatorBranchAdmin = sessionUser.role === "OFFICER";
     const creatorCinemaId = sessionUser.cinemaId;
     const operatorName = sessionUser.name || "Admin";
 
@@ -287,7 +279,7 @@ export async function PUT(request) {
     let finalCinemaId = target.cinema_id;
 
     if (isCreatorBranchAdmin) {
-      if (target.role !== "PETUGAS_OUTLET") {
+      if (target.role !== "KASIR") {
         return NextResponse.json(
           { success: false, error: "Admin Cabang hanya dapat mengedit akun Kasir." },
           { status: 403 }
@@ -299,11 +291,11 @@ export async function PUT(request) {
           { status: 403 }
         );
       }
-      finalRole = "PETUGAS_OUTLET";
+      finalRole = "KASIR";
       finalCinemaId = Number(creatorCinemaId);
     } else if (isCreatorAdmin) {
       if (requestedRole) {
-        const allowedRoles = ["ADMIN", "PETUGAS_BIOSKOP", "OFFICER", "PETUGAS_OUTLET", "USER"];
+        const allowedRoles = ["ADMIN", "OFFICER", "KASIR", "USER"];
         if (!allowedRoles.includes(requestedRole)) {
           return NextResponse.json({ success: false, error: "Role akun tidak valid." }, { status: 400 });
         }
@@ -398,7 +390,6 @@ export async function DELETE(request) {
   try {
     const { user: sessionUser, error } = await requireStaff(request, [
       "ADMIN",
-      "PETUGAS_BIOSKOP",
       "OFFICER",
     ]);
     if (error) return error;
@@ -420,7 +411,7 @@ export async function DELETE(request) {
     }
 
     const isCreatorAdmin = creatorRole === "ADMIN";
-    const isCreatorBranchAdmin = creatorRole === "PETUGAS_BIOSKOP" || creatorRole === "OFFICER";
+    const isCreatorBranchAdmin = creatorRole === "OFFICER";
 
     if (!isCreatorAdmin && !isCreatorBranchAdmin) {
       return NextResponse.json({ success: false, error: "Akses ditolak." }, { status: 403 });
@@ -437,7 +428,7 @@ export async function DELETE(request) {
     const target = targetRes.rows[0];
 
     if (isCreatorBranchAdmin) {
-      if (target.role !== "PETUGAS_OUTLET") {
+      if (target.role !== "KASIR") {
         return NextResponse.json(
           { success: false, error: "Admin Cabang hanya dapat menghapus akun Kasir." },
           { status: 403 }
