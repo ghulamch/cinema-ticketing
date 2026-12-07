@@ -3,8 +3,8 @@ import { BRAND, BRAND_CSS_VARS } from "@/lib/brand";
 import { BrandStyleSync } from "@/components/BrandStyleSync";
 
 export const metadata = {
-  title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Pesan Tiket Bioskop & ${BRAND.snackBrand}`,
-  description: `Situs resmi ${BRAND.brandName} Cinemas Indonesia. Cek jadwal tayang film, pesan tiket bioskop, serta pesan camilan ${BRAND.snackBrand} online.`,
+  title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Booking Working Space & Ruang Meeting`,
+  description: `Platform resmi reservasi working space ${BRAND.brandName}. Pesan hot desk, focus pod, dan ruang meeting dalam satu lokasi utama dengan kunci kursi real-time & QR check-in.`,
 };
 
 export default function RootLayout({ children }) {
@@ -14,7 +14,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap"
           rel="stylesheet"
         />
         <link
@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
           href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] font-['Plus_Jakarta_Sans',sans-serif]">
+      <body className="min-h-full flex flex-col bg-[#FDF8F3] text-[#141414] font-['Plus_Jakarta_Sans',sans-serif]">
         <BrandStyleSync />
         {children}
       </body>
