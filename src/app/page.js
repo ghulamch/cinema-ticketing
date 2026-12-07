@@ -267,7 +267,6 @@ export default function CoworkingLandingPage() {
   const [currentUser, setCurrentUser] = useState(null);
   const [venue, setVenue] = useState(null);
   const [availableSpaces, setAvailableSpaces] = useState([]);
-  const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
@@ -286,18 +285,14 @@ export default function CoworkingLandingPage() {
     Promise.all([
       fetch("/api/spaces?limit=24", { cache: "no-store" }).then((r) => r.json()),
       fetch("/api/venue", { cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/promos", { cache: "no-store" }).then((r) => r.json()),
     ])
-      .then(([spacesRes, venueRes, promosRes]) => {
+      .then(([spacesRes, venueRes]) => {
         if (spacesRes.success && spacesRes.data) {
           setVenue(spacesRes.data.venue || null);
           setAvailableSpaces(spacesRes.data.availableSpaces || []);
         }
         if (venueRes.success && venueRes.venue) {
           setVenue(venueRes.venue);
-        }
-        if (promosRes.success) {
-          setPromos((promosRes.promos || []).slice(0, 4));
         }
       })
       .catch(() => {})
@@ -424,16 +419,9 @@ export default function CoworkingLandingPage() {
                 onClick={() => router.push(localePath("/ruang"))}
                 className="inline-flex items-center gap-2.5 rounded-full bg-[#141414] px-6 py-3 text-xs sm:text-sm font-bold text-white hover:bg-[#292524] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
               >
-                <span>Pilih Meja atau Ruangan</span>
+                <span>Booking Sekarang</span>
                 <span aria-hidden="true">→</span>
               </button>
-
-              <Link
-                href={localePath("/lokasi")}
-                className="text-[11px] font-medium text-stone-600 hover:text-[#141414] transition tabular-nums"
-              >
-                {venueTitle} • {venue?.open_hours || "08:00 - 22:00 WIB"}
-              </Link>
             </div>
           </div>
 
@@ -628,34 +616,6 @@ export default function CoworkingLandingPage() {
               })}
             </div>
           </section>
-
-          {promos.length > 0 && (
-            <section className="space-y-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#141414]">
-                  Promo &amp; Paket Hemat
-                </h2>
-                <Link href={localePath("/promo")} className="text-xs font-bold text-[#D94E32] hover:underline">
-                  {t.viewAll} →
-                </Link>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {promos.map((pr) => (
-                  <Link
-                    key={pr.id}
-                    href={localePath(`/promo/${pr.slug || pr.id}`)}
-                    className="rounded-lg bg-white border border-stone-200 p-4 hover:border-[#141414] transition space-y-2"
-                  >
-                    <span className="inline-block rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      {pr.discount_label || pr.category}
-                    </span>
-                    <h3 className="text-xs font-bold text-[#141414] line-clamp-1">{pr.title}</h3>
-                    <p className="text-[11px] text-stone-600 line-clamp-2">{pr.subtitle}</p>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
 
           <footer className="border-t border-stone-200 pt-8 pb-4 text-xs text-stone-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
