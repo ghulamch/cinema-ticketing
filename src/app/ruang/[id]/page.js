@@ -463,7 +463,7 @@ function SpaceDetailContent() {
             {/* Hero Space Card */}
             <section className="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row gap-6">
               <img
-                src={space.poster_src || "/poster-hotdesk.jpg"}
+                src={space.poster_src && !space.poster_src.includes("poster-hotdesk") ? space.poster_src : "/spaces/hot-desk.jpg"}
                 alt={space.title}
                 className="h-56 sm:h-64 w-full sm:w-52 rounded-2xl object-cover shrink-0 bg-slate-100"
               />

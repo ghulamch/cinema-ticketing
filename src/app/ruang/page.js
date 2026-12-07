@@ -167,7 +167,7 @@ export default function RuangListPage() {
               >
                 <div className="relative h-44 bg-slate-100 overflow-hidden">
                   <img
-                    src={sp.posterSrc || "/poster-hotdesk.jpg"}
+                    src={sp.posterSrc && !sp.posterSrc.includes("poster-hotdesk") ? sp.posterSrc : "/spaces/hot-desk.jpg"}
                     alt={sp.title}
                     className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                   />
@@ -207,7 +207,7 @@ export default function RuangListPage() {
                 className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs hover:shadow-md transition"
               >
                 <img
-                  src={sp.posterSrc || "/poster-hotdesk.jpg"}
+                  src={sp.posterSrc && !sp.posterSrc.includes("poster-hotdesk") ? sp.posterSrc : "/spaces/hot-desk.jpg"}
                   alt={sp.title}
                   className="h-20 w-24 rounded-xl object-cover shrink-0 bg-slate-100"
                 />
