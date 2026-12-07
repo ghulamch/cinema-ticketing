@@ -78,7 +78,16 @@ export async function POST(request) {
       [booking.booking_id]
     );
 
-    const deskList = desksRes.rows;
+    const deskList = desksRes.rows.map((d) => ({
+      ...d,
+      booking_seat_id: d.booking_desk_id,
+      seat_status: d.desk_status,
+    }));
+    const bookingWithAliases = {
+      ...booking,
+      movie_title: booking.space_title,
+      studio_name: booking.room_name,
+    };
 
     if (action === "CHECK_IN") {
       if (booking.booking_status !== "PAID" && booking.booking_status !== "CONFIRMED") {
@@ -99,8 +108,9 @@ export async function POST(request) {
           success: true,
           alreadyCheckedIn: true,
           message: "Reservasi ini sudah pernah di-check in sebelumnya.",
-          booking,
+          booking: bookingWithAliases,
           desks: deskList,
+          seats: deskList,
         });
       }
 
@@ -141,19 +151,27 @@ export async function POST(request) {
         [booking.booking_id]
       );
 
+      const updatedList = updatedDesks.rows.map((d) => ({
+        ...d,
+        booking_seat_id: d.booking_desk_id,
+        seat_status: d.desk_status,
+      }));
+
       return NextResponse.json({
         success: true,
         message: "Check-in berhasil! Member dipersilakan masuk ke area kerja.",
-        booking,
-        desks: updatedDesks.rows,
+        booking: bookingWithAliases,
+        desks: updatedList,
+        seats: updatedList,
       });
     }
 
     return NextResponse.json({
       success: true,
       message: "Reservasi valid.",
-      booking,
+      booking: bookingWithAliases,
       desks: deskList,
+      seats: deskList,
     });
   } catch (error) {
     console.error("Validate reservation error:", error.message);

@@ -5133,103 +5133,104 @@ export default function AdminDashboardPage() {
 
                 {/* Right Column: Ticket Verification Detail & Check-In */}
                 <div className="lg:col-span-6">
-                  {verifiedTicket?.booking ? (
-                    <div className="rounded-2xl bg-white border border-[var(--brand-primary-border)] shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] p-5 space-y-4">
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  {verifiedTicket?.booking ? (() => {
+                    const ticketUnits = verifiedTicket.desks || verifiedTicket.seats || [];
+                    const allCheckedIn =
+                      ticketUnits.length > 0 &&
+                      ticketUnits.every((s) => (s.desk_status || s.seat_status) === "CHECKED_IN");
+                    return (
+                    <div className="rounded-2xl bg-white border border-stone-200 shadow-2xs p-5 space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                         <div>
-                          <span className="text-[10px] tabular-nums text-slate-400 uppercase tracking-wider block">
+                          <span className="text-[10px] tabular-nums text-stone-400 uppercase tracking-wider block">
                             KODE BOOKING
                           </span>
-                          <span className="text-xl font-black tabular-nums text-slate-900">
+                          <span className="text-xl font-black tabular-nums text-[#141414]">
                             {verifiedTicket.booking.booking_code}
                           </span>
                         </div>
                         <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-bold tabular-nums ${verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
+                          className={`px-3 py-1 rounded-full text-[10px] font-bold tabular-nums ${allCheckedIn
                             ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                             : "bg-amber-50 text-amber-800 border border-amber-200"
                             }`}
                         >
-                          {verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
-                            ? "SUDAH CHECK-IN"
-                            : "SIAP MASUK"}
+                          {allCheckedIn ? "SUDAH CHECK-IN" : "SIAP MASUK"}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4 text-xs">
                         <div>
-                          <span className="text-[10px] tabular-nums text-slate-400 block uppercase">Film</span>
-                          <span className="font-bold text-slate-900 text-sm block">
-                            {verifiedTicket.booking.movie_title}
+                          <span className="text-[10px] tabular-nums text-stone-400 block uppercase">Layanan</span>
+                          <span className="font-bold text-[#141414] text-sm block">
+                            {verifiedTicket.booking.space_title || verifiedTicket.booking.movie_title || "Coworking Hourly"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] tabular-nums text-slate-400 block uppercase">Auditorium</span>
-                          <span className="font-bold text-[var(--brand-primary-dark)] text-sm block">
-                            {verifiedTicket.booking.studio_name}
+                          <span className="text-[10px] tabular-nums text-stone-400 block uppercase">Lantai</span>
+                          <span className="font-bold text-[#D94E32] text-sm block">
+                            {verifiedTicket.booking.room_name || verifiedTicket.booking.studio_name || "Lantai 1"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] tabular-nums text-slate-400 block uppercase">Jam Tayang</span>
-                          <span className="font-bold tabular-nums text-slate-900">
-                            {verifiedTicket.booking.start_time?.slice(0, 5)} WIB
+                          <span className="text-[10px] tabular-nums text-stone-400 block uppercase">Jam Sewa</span>
+                          <span className="font-bold tabular-nums text-[#141414]">
+                            {verifiedTicket.booking.start_time?.slice(0, 5)}
+                            {verifiedTicket.booking.end_time ? ` – ${verifiedTicket.booking.end_time.slice(0, 5)}` : ""} WIB
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] tabular-nums text-slate-400 block uppercase">Pemesan</span>
-                          <span className="font-bold text-slate-900 truncate block">
+                          <span className="text-[10px] tabular-nums text-stone-400 block uppercase">Pemesan</span>
+                          <span className="font-bold text-[#141414] truncate block">
                             {verifiedTicket.booking.customer_name}
                           </span>
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100">
-                        <span className="text-[10px] tabular-nums text-slate-400 block uppercase mb-2">Kursi</span>
+                      <div className="pt-3 border-t border-stone-100">
+                        <span className="text-[10px] tabular-nums text-stone-400 block uppercase mb-2">Kursi / Meja</span>
                         <div className="flex flex-wrap gap-2">
-                          {verifiedTicket.seats.map((seat) => (
+                          {ticketUnits.map((unit, idx) => {
+                            const checked = (unit.desk_status || unit.seat_status) === "CHECKED_IN";
+                            return (
                             <div
-                              key={seat.booking_seat_id}
-                              className={`px-3 py-1.5 rounded-xl border tabular-nums font-bold text-xs flex items-center gap-1.5 ${seat.seat_status === "CHECKED_IN"
+                              key={unit.booking_desk_id || unit.booking_seat_id || idx}
+                              className={`px-3 py-1.5 rounded-xl border tabular-nums font-bold text-xs flex items-center gap-1.5 ${checked
                                 ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                                : "bg-slate-50 border-slate-200 text-slate-900"
+                                : "bg-[#FDF8F3] border-stone-200 text-[#141414]"
                                 }`}
                             >
-                              {seat.seat_status === "CHECKED_IN" && (
-                                <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
-                              )}
-                              <span>{seat.row_label}{seat.seat_number}</span>
+                              {checked && <IconCheck className="w-3.5 h-3.5 text-emerald-600" />}
+                              <span>{unit.desk_number || `${unit.row_label || ""}${unit.seat_number || ""}`}</span>
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-2">
                         <button
                           onClick={handleCheckInTicket}
-                          disabled={
-                            scannerLoading ||
-                            verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
-                          }
-                          className="flex-1 py-3 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2"
+                          disabled={scannerLoading || allCheckedIn}
+                          className="flex-1 py-3 bg-[#D94E32] hover:bg-[#c44228] text-white rounded-xl font-bold text-xs disabled:opacity-40 transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                         >
                           <IconCheck className="w-4 h-4" />
                           <span>
-                            {verifiedTicket.seats.every((s) => s.seat_status === "CHECKED_IN")
-                              ? "Tiket Sudah Digunakan"
-                              : "Check-in & Cetak Tiket (Enter)"}
+                            {allCheckedIn ? "Sudah Check-In" : "Check-in & Konfirmasi (Enter)"}
                           </span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => printPhysicalTicket(verifiedTicket)}
-                          className="px-4 py-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2"
+                          className="px-4 py-3 bg-white hover:bg-stone-50 border border-stone-300 text-[#141414] rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                         >
-                          <span>🖨 Cetak Tiket</span>
+                          <span>🖨 Cetak Bukti</span>
                         </button>
                       </div>
                     </div>
-                  ) : (
+                    );
+                  })() : (
                     <div className="rounded-2xl bg-white border border-dashed border-[var(--brand-primary-border)] p-10 text-center flex flex-col items-center justify-center space-y-2">
                       <div className="w-10 h-10 rounded-xl bg-[var(--brand-primary-soft)] text-[var(--brand-primary-dark)] flex items-center justify-center">
                         <IconBarcode className="w-5 h-5" />
