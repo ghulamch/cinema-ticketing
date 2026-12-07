@@ -36,15 +36,19 @@ export default function RegisterPage() {
     setErrorMsg("");
 
     if (!fullName.trim() || !email.trim() || !password) {
-      setErrorMsg("Nama lengkap, email, dan password wajib diisi.");
+      setErrorMsg(
+        isId
+          ? "Nama lengkap, email, dan password wajib diisi."
+          : "Full name, email, and password are required."
+      );
       return;
     }
     if (password.length < 6) {
-      setErrorMsg("Password minimal terdiri dari 6 karakter.");
+      setErrorMsg(isId ? "Password minimal terdiri dari 6 karakter." : "Password must be at least 6 characters.");
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg("Konfirmasi password tidak cocok.");
+      setErrorMsg(isId ? "Konfirmasi password tidak cocok." : "Password confirmation does not match.");
       return;
     }
 
@@ -119,7 +123,7 @@ export default function RegisterPage() {
 
             <div className="space-y-1.5">
               <label htmlFor="reg-name" className="block text-sm font-bold text-[#141414]">
-                Nama Lengkap
+                {isId ? "Nama Lengkap" : "Full Name"}
               </label>
               <input
                 id="reg-name"
@@ -127,7 +131,7 @@ export default function RegisterPage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Nama sesuai identitas"
+                placeholder={isId ? "Nama sesuai identitas" : "Your full name"}
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-2.5 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
             </div>
@@ -143,14 +147,15 @@ export default function RegisterPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@email.com"
+                placeholder={isId ? "nama@email.com" : "name@email.com"}
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-2.5 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="reg-phone" className="block text-sm font-bold text-[#141414]">
-                Nomor WhatsApp <span className="font-normal text-stone-400">(opsional)</span>
+                {isId ? "Nomor WhatsApp" : "WhatsApp Number"}{" "}
+                <span className="font-normal text-stone-400">({isId ? "opsional" : "optional"})</span>
               </label>
               <input
                 id="reg-phone"
@@ -173,14 +178,14 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 6 karakter"
+                placeholder={isId ? "Minimal 6 karakter" : "Minimum 6 characters"}
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-2.5 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="reg-confirm" className="block text-sm font-bold text-[#141414]">
-                Konfirmasi Password
+                {isId ? "Konfirmasi Password" : "Confirm Password"}
               </label>
               <input
                 id="reg-confirm"
@@ -189,7 +194,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi password"
+                placeholder={isId ? "Ulangi password" : "Repeat password"}
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-2.5 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
             </div>
@@ -199,7 +204,9 @@ export default function RegisterPage() {
               disabled={loading}
               className="w-full rounded-full bg-[#D94E32] py-3.5 text-sm font-bold text-white hover:bg-[#c44228] transition disabled:opacity-50"
             >
-              {loading ? "Mendaftarkan..." : "Buat Akun"}
+              {loading
+                ? isId ? "Mendaftarkan..." : "Creating account..."
+                : isId ? "Buat Akun" : "Create Account"}
             </button>
           </form>
         </div>

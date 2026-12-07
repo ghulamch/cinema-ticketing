@@ -126,7 +126,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@email.com"
+                placeholder={isId ? "nama@email.com" : "name@email.com"}
                 className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-3 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
               />
             </div>
@@ -148,7 +148,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan password Anda"
+                  placeholder={isId ? "Masukkan password Anda" : "Enter your password"}
                   className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-3 pr-12 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
                 />
                 <button
