@@ -11,6 +11,7 @@ import {
   exportCinemasToExcel,
   exportUsersToExcel,
   exportScanLogsToExcel,
+  exportAuditLogsToExcel,
 } from "@/lib/excel-export";
 import { CinemaSeatVisual } from "@/components/CinemaSeat";
 import { AdminPromosTab } from "@/components/AdminPromosTab";
@@ -476,6 +477,8 @@ export default function AdminDashboardPage() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditPage, setAuditPage] = useState(1);
+  const [auditActionFilter, setAuditActionFilter] = useState("ALL");
+  const [auditSearch, setAuditSearch] = useState("");
   const [auditPagination, setAuditPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
 
   // User Management Modal State (Admin -> All Users/Staff, Admin Cabang -> Kasir)
@@ -720,8 +723,10 @@ export default function AdminDashboardPage() {
       const params = new URLSearchParams({
         page: String(pageOverride),
         limit: String(PAGE_SIZE),
+        actionType: auditActionFilter,
         creatorRole: currentUser?.role || "",
       });
+      if (auditSearch.trim()) params.set("search", auditSearch.trim());
       const res = await fetch(`/api/admin/audit-logs?${params.toString()}`);
       if (res.status === 401) {
         handleUnauthorized();
@@ -742,10 +747,50 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
+    setAuditPage(1);
+  }, [auditActionFilter, auditSearch]);
+
+  useEffect(() => {
     if (activeTab === "audit" && !authChecking && currentUser && isAdmin) {
       fetchAuditLogs(auditPage);
     }
-  }, [activeTab, auditPage, authChecking, currentUser]);
+  }, [activeTab, auditPage, auditActionFilter, auditSearch, authChecking, currentUser]);
+
+  const handleExportAuditLogs = async () => {
+    try {
+      const params = new URLSearchParams({
+        export: "1",
+        actionType: auditActionFilter,
+      });
+      if (auditSearch.trim()) params.set("search", auditSearch.trim());
+      const res = await fetch(`/api/admin/audit-logs?${params.toString()}`);
+      const json = await res.json();
+      const logs = json.success ? json.auditLogs || [] : auditLogs;
+      if (logs.length === 0) {
+        showToast("warning", "Data Kosong", "Tidak ada data audit log sesuai filter saat ini untuk diekspor.");
+        return;
+      }
+      const actionLabels = {
+        ALL: "Semua Aksi",
+        INSERT: "INSERT (Tambah)",
+        UPDATE: "UPDATE (Ubah)",
+        DELETE: "DELETE (Hapus)",
+        OTHER: "Aksi Lainnya",
+      };
+      const filename = `Audit_Log_${BRAND_EXPORT_NAME}.xlsx`;
+      const success = await exportAuditLogsToExcel(logs, {
+        filename,
+        actionFilter: actionLabels[auditActionFilter] || auditActionFilter,
+        searchQuery: auditSearch.trim(),
+        exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
+      });
+      if (success) {
+        showToast("success", "Ekspor Berhasil", `${logs.length} baris audit log berhasil diunduh ke Excel.`);
+      }
+    } catch (err) {
+      showToast("error", "Gagal Ekspor", err.message);
+    }
+  };
 
   const handleApplyTxPreset = (preset) => {
     setTxFilterPreset(preset);
@@ -5739,8 +5784,59 @@ export default function AdminDashboardPage() {
 
             {/* TAB: AUDIT LOG */}
             {activeTab === "audit" && dashboardData && (
-              <div className="border border-zinc-200/90 rounded-2xl overflow-hidden bg-white shadow-xs overflow-x-auto">
-                <table className="w-full text-left">
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                  <div className="flex flex-wrap gap-1 bg-zinc-100 border border-zinc-200/80 rounded-xl p-1 w-fit">
+                    {[
+                      { id: "ALL", label: `Semua (${auditPagination.totalCount})` },
+                      { id: "INSERT", label: "INSERT" },
+                      { id: "UPDATE", label: "UPDATE" },
+                      { id: "DELETE", label: "DELETE" },
+                      { id: "OTHER", label: "Lainnya" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAuditActionFilter(opt.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          auditActionFilter === opt.id
+                            ? "bg-white text-zinc-900 shadow-xs"
+                            : "text-zinc-600 hover:text-zinc-900"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <div className="relative flex-1 sm:flex-initial">
+                      <input
+                        type="text"
+                        value={auditSearch}
+                        onChange={(e) => setAuditSearch(e.target.value)}
+                        placeholder="Cari tabel atau operator..."
+                        className="px-3 py-2 pl-8 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-white"
+                      />
+                      <IconSearch className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportAuditLogs}
+                      disabled={auditLoading || auditPagination.totalCount === 0}
+                      className="px-3.5 py-2 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+                      title="Ekspor Audit Log ke Excel (.xlsx)"
+                    >
+                      <IconDownload className="w-3.5 h-3.5 text-amber-600" />
+                      <span className="hidden sm:inline">Ekspor Audit (.xlsx)</span>
+                      <span className="sm:hidden">.xlsx</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border border-zinc-200/90 rounded-2xl overflow-hidden bg-white shadow-xs overflow-x-auto">
+                  <table className="w-full text-left">
                   <thead className="bg-[#121215] border-b border-zinc-800 text-zinc-200 text-[11px] uppercase tracking-wider font-semibold">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Tabel</th>
@@ -5790,14 +5886,15 @@ export default function AdminDashboardPage() {
                     )}
                   </tbody>
                 </table>
-                <PaginationBar
-                  page={auditPagination.page}
-                  pageSize={PAGE_SIZE}
-                  totalCount={auditPagination.totalCount}
-                  onPageChange={(p) => setAuditPage(p)}
-                  label="log audit"
-                  loading={auditLoading}
-                />
+                  <PaginationBar
+                    page={auditPagination.page}
+                    pageSize={PAGE_SIZE}
+                    totalCount={auditPagination.totalCount}
+                    onPageChange={(p) => setAuditPage(p)}
+                    label="log audit"
+                    loading={auditLoading}
+                  />
+                </div>
               </div>
             )}
 

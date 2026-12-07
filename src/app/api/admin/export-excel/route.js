@@ -9,6 +9,7 @@ const ALLOWED_TYPES = new Set([
   "cinemas",
   "users",
   "scan_logs",
+  "audit_logs",
 ]);
 
 function safeDownloadFilename(rawName, fallback) {

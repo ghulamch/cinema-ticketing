@@ -67,3 +67,7 @@ export async function exportUsersToExcel(users = [], options = {}) {
 export async function exportScanLogsToExcel(logs = [], options = {}) {
   return requestStyledExcel("scan_logs", logs, options, `Log_Validasi_Tiket_${BRAND_TITLE}`);
 }
+
+export async function exportAuditLogsToExcel(logs = [], options = {}) {
+  return requestStyledExcel("audit_logs", logs, options, `Audit_Log_${BRAND_TITLE}`);
+}

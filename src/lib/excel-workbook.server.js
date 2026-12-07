@@ -77,6 +77,11 @@ const STATUS_STYLES = {
   OFFICER: { fill: "FFFFFBEB", font: "FF92400E", label: "Admin Cabang" },
   KASIR: { fill: "FFEFF6FF", font: "FF1D4ED8", label: "Kasir" },
   USER: { fill: "FFF1F5F9", font: "FF334155", label: "Member" },
+  INSERT: { fill: "FFECFDF5", font: "FF065F46", label: "INSERT" },
+  UPDATE: { fill: "FFFFFBEB", font: "FF92400E", label: "UPDATE" },
+  DELETE: { fill: "FFFFF1F2", font: "FF9F1239", label: "DELETE" },
+  SCHEDULE_DELETED: { fill: "FFFFF1F2", font: "FF9F1239", label: "SCHEDULE_DELETED" },
+  TICKET_CHECK_IN: { fill: "FFECFDF5", font: "FF065F46", label: "TICKET_CHECK_IN" },
 };
 
 function sanitizeCell(val) {
@@ -807,6 +812,47 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
             const parsed = new Date(l.scanned_at);
             return Number.isNaN(parsed.getTime())
               ? String(l.scanned_at)
+              : parsed.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+          },
+        },
+      ],
+      rows,
+    });
+  } else if (type === "audit_logs") {
+    const { actionFilter = "Semua Aksi", searchQuery = "", exportedBy = "Admin" } = options;
+    const insertCount = rows.filter((l) => String(l.action_type || "").toUpperCase() === "INSERT").length;
+    const updateCount = rows.filter((l) => String(l.action_type || "").toUpperCase() === "UPDATE").length;
+    const deleteCount = rows.filter((l) => String(l.action_type || "").toUpperCase().includes("DELETE")).length;
+    const filterParts = [`Aksi: ${actionFilter}`, searchQuery ? `Cari: "${searchQuery}"` : null].filter(Boolean);
+
+    buildStyledSheet(wb, theme, {
+      sheetName: "Audit Log",
+      reportTitle: "Audit Log Aktivitas Sistem",
+      subtitle: "Rekam Jejak Perubahan Data, Pengguna, Jadwal, dan Check-In Sistem",
+      filterSummary: filterParts.join("  |  "),
+      exportedBy,
+      kpis: [
+        { label: "Total Aktivitas", value: rows.length, numFmt: "#,##0" },
+        { label: "INSERT (Tambah)", value: insertCount, numFmt: "#,##0" },
+        { label: "UPDATE (Ubah)", value: updateCount, numFmt: "#,##0" },
+        { label: "DELETE (Hapus)", value: deleteCount, numFmt: "#,##0", accent: true },
+      ],
+      columns: [
+        { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
+        { key: "table_name", header: "Tabel / Modul", width: 22, bold: true },
+        { key: "record_id", header: "ID Record", width: 14, align: "center", value: (l) => (l.record_id != null ? `#${l.record_id}` : "-") },
+        { key: "action_type", header: "Aksi", width: 20, statusBadge: true, value: (l) => l.action_type || "-" },
+        { key: "changed_by", header: "Oleh Operator", width: 26, value: (l) => l.changed_by || "System" },
+        {
+          key: "created_at",
+          header: "Waktu Kejadian (WIB)",
+          width: 24,
+          align: "center",
+          value: (l) => {
+            if (!l.created_at) return "-";
+            const parsed = new Date(l.created_at);
+            return Number.isNaN(parsed.getTime())
+              ? String(l.created_at)
               : parsed.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
           },
         },
