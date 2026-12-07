@@ -65,7 +65,7 @@ export async function PUT(request) {
     if (auth.error) return auth.error;
 
     const body = await request.json();
-    const { name, city, address, openHours, facilities } = body;
+    const { id, name, city, address, openHours, facilities } = body;
     const operatorName = auth.user.name || "Administrator";
 
     if (!name || !city || !address) {
@@ -75,7 +75,9 @@ export async function PUT(request) {
       );
     }
 
-    const existingRes = await query("SELECT * FROM public.venues ORDER BY id ASC LIMIT 1");
+    const existingRes = id
+      ? await query("SELECT * FROM public.venues WHERE id = $1 LIMIT 1", [Number(id)])
+      : await query("SELECT * FROM public.venues ORDER BY id ASC LIMIT 1");
     if (existingRes.rows.length === 0) {
       return NextResponse.json({ success: false, error: "Data lokasi utama belum ditemukan." }, { status: 404 });
     }
@@ -117,6 +119,63 @@ export async function PUT(request) {
     console.error("PUT admin venue error:", error.message);
     return NextResponse.json(
       { success: false, error: "Gagal memperbarui profil lokasi: " + error.message },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/admin/venue (Create new Working Space Location + default Lantai 1)
+export async function POST(request) {
+  try {
+    const auth = await requireStaff(request, ["ADMIN"]);
+    if (auth.error) return auth.error;
+
+    const body = await request.json();
+    const { name, city, address, openHours, facilities } = body;
+    const operatorName = auth.user.name || "Administrator";
+
+    if (!name || !city || !address) {
+      return NextResponse.json(
+        { success: false, error: "Nama lokasi, kota, dan alamat lengkap wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const facilitiesVal = Array.isArray(facilities)
+      ? facilities.map((f) => String(f).trim()).filter(Boolean).join(", ")
+      : String(facilities || "High Speed WiFi 1Gbps, Free Flow, Power Outlet, Musholla, Free Printing").trim();
+
+    const insRes = await query(
+      `INSERT INTO public.venues (name, city, address, open_hours, facilities)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [
+        String(name).trim(),
+        String(city).trim().toUpperCase(),
+        String(address).trim(),
+        String(openHours || "08:00 - 22:00 WIB").trim(),
+        facilitiesVal,
+      ]
+    );
+    const createdVenue = insRes.rows[0];
+
+    await query(
+      `INSERT INTO public.rooms (venue_id, name, room_type, floor_number, grid_cols, grid_rows, total_capacity)
+       VALUES ($1, 'Lantai 1', 'FLOOR', 1, 10, 8, 0)`,
+      [createdVenue.id]
+    );
+
+    await query(
+      `INSERT INTO public.audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+       VALUES ('venues', $1, 'INSERT', '{}'::jsonb, $2::jsonb, $3)`,
+      [createdVenue.id, JSON.stringify(createdVenue), operatorName]
+    );
+
+    return NextResponse.json({ success: true, venue: createdVenue });
+  } catch (error) {
+    console.error("POST admin venue error:", error.message);
+    return NextResponse.json(
+      { success: false, error: "Gagal menambahkan lokasi: " + error.message },
       { status: 500 }
     );
   }

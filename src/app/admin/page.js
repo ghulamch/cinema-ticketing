@@ -589,7 +589,12 @@ export default function AdminDashboardPage() {
       }
       const raw = result.data || {};
       const rm = raw.metrics || {};
-      const venuesList = raw.venue ? [raw.venue] : (raw.cinemas || []);
+      const venuesList =
+        Array.isArray(raw.venues) && raw.venues.length > 0
+          ? raw.venues
+          : raw.venue
+            ? [raw.venue]
+            : (raw.cinemas || []);
       const spacesList = (raw.spaces || raw.movies || []).map((sp) => ({
         ...sp,
         genre: sp.category || sp.genre || "Hot Desk",
@@ -1642,17 +1647,18 @@ export default function AdminDashboardPage() {
     return displayedStudios.find((st) => String(st.id) === String(selectedStudioTab)) || displayedStudios[0];
   }, [displayedStudios, selectedStudioTab]);
 
-  // Handle Add Cinema (Admin Only)
+  // Handle Add / Edit Location (Admin Only)
   const handleAddCinema = async (e) => {
     e.preventDefault();
-    if (!cinemaForm.name.trim() || !cinemaForm.city.trim()) {
-      showToast("error", "Form Belum Lengkap", "Nama bioskop dan kota wajib diisi.");
+    if (!cinemaForm.name.trim() || !cinemaForm.city.trim() || !cinemaForm.address.trim()) {
+      showToast("error", "Form Belum Lengkap", "Nama lokasi, kota, dan alamat lengkap wajib diisi.");
       return;
     }
     setIsSubmittingCinema(true);
+    const isEdit = Boolean(cinemaForm.id);
     try {
       const res = await fetch("/api/admin/venue", {
-        method: "PUT",
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...cinemaForm,
@@ -1661,15 +1667,19 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast("error", "Gagal Memperbarui", data.error || "Gagal memperbarui profil lokasi.");
+        showToast("error", "Gagal Menyimpan", data.error || "Gagal menyimpan data lokasi.");
       } else {
         setCinemaModalOpen(false);
-        setCinemaForm({ name: "", city: "JAKARTA", address: "" });
-        showToast("success", "Lokasi Diperbarui", `Profil lokasi "${cinemaForm.name}" berhasil diperbarui.`);
+        setCinemaForm({ id: null, name: "", city: "JAKARTA", address: "", openHours: "08:00 - 22:00 WIB", facilities: "" });
+        showToast(
+          "success",
+          isEdit ? "Lokasi Diperbarui" : "Lokasi Ditambahkan",
+          `Lokasi "${cinemaForm.name}" berhasil ${isEdit ? "diperbarui" : "ditambahkan"}.`
+        );
         fetchDashboardData();
       }
     } catch {
-      showToast("error", "Koneksi Terputus", "Gagal menambahkan cabang bioskop.");
+      showToast("error", "Koneksi Terputus", "Gagal menyimpan data lokasi.");
     } finally {
       setIsSubmittingCinema(false);
     }
@@ -5257,7 +5267,9 @@ export default function AdminDashboardPage() {
                       Profil Lokasi Studyholic
                     </h2>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-stone-500 tabular-nums">
-                      <span className="font-semibold text-[#141414]">1 Lokasi Utama</span>
+                      <span className="font-semibold text-[#141414]">
+                        {dashboardData.cinemas?.length || 1} Lokasi
+                      </span>
                       <span className="text-stone-300">•</span>
                       <span>{dashboardData.studios?.length || 0} Lantai</span>
                     </div>
@@ -5271,6 +5283,24 @@ export default function AdminDashboardPage() {
                       <IconDownload className="w-3.5 h-3.5 text-[#D94E32]" />
                       <span className="hidden sm:inline">Ekspor Lokasi &amp; Lantai (.xlsx)</span>
                       <span className="sm:hidden">.xlsx</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setCinemaForm({
+                          id: null,
+                          name: "",
+                          city: "JAKARTA",
+                          address: "",
+                          openHours: "08:00 - 22:00 WIB",
+                          facilities: "High Speed WiFi 1Gbps, Free Flow, Power Outlet, Musholla, Free Printing",
+                        });
+                        setCinemaModalOpen(true);
+                      }}
+                      className="px-4 py-2 bg-[#141414] hover:bg-stone-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                    >
+                      <IconPlus className="w-3.5 h-3.5" />
+                      <span>Tambah Lokasi</span>
                     </button>
 
                     <button
@@ -5323,13 +5353,33 @@ export default function AdminDashboardPage() {
                             <span className="text-stone-300 mx-1.5">•</span>
                             <span className="font-bold text-[#141414] tabular-nums">{totalCapacity}</span> Kursi / Unit
                           </div>
-                          <button
-                            onClick={() => setActiveTab("floor-layout")}
-                            className="text-xs font-bold text-[#D94E32] hover:underline flex items-center gap-1 cursor-pointer"
-                          >
-                            <span>Kelola Denah</span>
-                            <IconChevronRight className="w-3 h-3" />
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCinemaForm({
+                                  id: cinema.id,
+                                  name: cinema.name || "",
+                                  city: cinema.city || "JAKARTA",
+                                  address: cinema.address || "",
+                                  openHours: cinema.open_hours || "08:00 - 22:00 WIB",
+                                  facilities: cinema.facilities || "",
+                                });
+                                setCinemaModalOpen(true);
+                              }}
+                              className="text-xs font-bold text-stone-700 hover:text-[#141414] underline cursor-pointer"
+                            >
+                              Edit Lokasi
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab("floor-layout")}
+                              className="text-xs font-bold text-[#D94E32] hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>Kelola Denah</span>
+                              <IconChevronRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -6311,22 +6361,24 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* ADD CINEMA MODAL (ADMIN ONLY) */}
+            {/* ADD / EDIT LOCATION MODAL (ADMIN ONLY) */}
             {cinemaModalOpen && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-                <div className="bg-white border border-zinc-200/90 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-                  <div className="flex justify-between items-center pb-2 border-b border-zinc-100">
+                <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                  <div className="flex justify-between items-center pb-2 border-b border-stone-100">
                     <div>
-                      <h3 className="font-bold text-zinc-900 text-sm">
-                        Tambah Cabang Bioskop {BRAND.brandName}
+                      <h3 className="font-bold text-[#141414] text-sm">
+                        {cinemaForm.id ? "Edit Lokasi Studyholic" : "Tambah Lokasi Studyholic"}
                       </h3>
-                      <p className="text-[11px] text-zinc-500">
-                        Jaringan cabang baru akan otomatis dibuatkan studio dan denah kursi standar.
+                      <p className="text-[11px] text-stone-500">
+                        {cinemaForm.id
+                          ? "Perbarui nama, kota, alamat, jam operasional, dan fasilitas lokasi."
+                          : "Lokasi baru akan otomatis dibuatkan Lantai 1 siap atur denah."}
                       </p>
                     </div>
                     <button
                       onClick={() => setCinemaModalOpen(false)}
-                      className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition"
+                      className="p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                       aria-label="Tutup modal"
                     >
                       <IconClose className="w-4 h-4" />
@@ -6335,70 +6387,90 @@ export default function AdminDashboardPage() {
 
                   <form onSubmit={handleAddCinema} className="space-y-3.5">
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                        Nama Bioskop
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                        Nama Lokasi
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder={`Contoh: ${BRAND.brandName} Mall Kelapa Gading`}
+                        placeholder="Contoh: Studyholic Hub SCBD"
                         value={cinemaForm.name}
                         onChange={(e) => setCinemaForm((prev) => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-zinc-50/50"
+                        className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-[#FDF8F3]/50"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                        Kota / Wilayah
-                      </label>
-                      <select
-                        value={cinemaForm.city}
-                        onChange={(e) => setCinemaForm((prev) => ({ ...prev, city: e.target.value }))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-white"
-                      >
-                        <option value="JABODETABEK">JABODETABEK</option>
-                        <option value="BANDUNG">BANDUNG</option>
-                        <option value="SURABAYA">SURABAYA</option>
-                        <option value="MEDAN">MEDAN</option>
-                        <option value="SEMARANG">SEMARANG</option>
-                        <option value="YOGYAKARTA">YOGYAKARTA</option>
-                        <option value="BALI">BALI</option>
-                        <option value="MAKASSAR">MAKASSAR</option>
-                      </select>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Kota
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="JAKARTA"
+                          value={cinemaForm.city}
+                          onChange={(e) => setCinemaForm((prev) => ({ ...prev, city: e.target.value.toUpperCase() }))}
+                          className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Jam Operasional
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="08:00 - 22:00 WIB"
+                          value={cinemaForm.openHours || ""}
+                          onChange={(e) => setCinemaForm((prev) => ({ ...prev, openHours: e.target.value }))}
+                          className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-white"
+                        />
+                      </div>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">
                         Alamat Lengkap
                       </label>
                       <textarea
                         rows={2}
-                        placeholder="Contoh: Jl. Boulevard Raya Blok M, Kelapa Gading, Jakarta Utara"
+                        required
+                        placeholder="Contoh: Jl. Jenderal Sudirman Kav. 52, SCBD, Jakarta Selatan"
                         value={cinemaForm.address}
                         onChange={(e) => setCinemaForm((prev) => ({ ...prev, address: e.target.value }))}
-                        className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-zinc-50/50"
+                        className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-[#FDF8F3]/50"
                       />
                     </div>
 
-                    <div className="p-3 bg-zinc-50 border border-zinc-200/80 rounded-xl text-[11px] text-zinc-600 leading-relaxed">
-                      <span className="font-semibold text-zinc-800">Inisialisasi Otomatis:</span> Cabang baru akan langsung memiliki 3 studio (Studio 1 Regular, Macro Studio, VIP Studio) dan 160 kursi fisik di database.
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                        Fasilitas (pisahkan dengan koma)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="High Speed WiFi 1Gbps, Free Flow, Power Outlet, Musholla"
+                        value={cinemaForm.facilities || ""}
+                        onChange={(e) => setCinemaForm((prev) => ({ ...prev, facilities: e.target.value }))}
+                        className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-[#FDF8F3]/50"
+                      />
                     </div>
 
                     <div className="pt-2 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setCinemaModalOpen(false)}
-                        className="px-3.5 py-2 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-700 hover:bg-zinc-50 transition"
+                        className="px-3.5 py-2 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 hover:bg-stone-50 transition cursor-pointer"
                       >
                         Batal
                       </button>
                       <button
                         type="submit"
                         disabled={isSubmittingCinema}
-                        className="px-4 py-2 bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white rounded-xl text-xs font-bold disabled:opacity-50 transition active:scale-95 shadow-xs"
+                        className="px-4 py-2 bg-[#D94E32] hover:bg-[#c44228] text-white rounded-xl text-xs font-bold disabled:opacity-50 transition cursor-pointer"
                       >
-                        {isSubmittingCinema ? "Menyimpan..." : "Simpan Cabang Bioskop"}
+                        {isSubmittingCinema
+                          ? "Menyimpan..."
+                          : cinemaForm.id ? "Simpan Perubahan" : "Simpan Lokasi"}
                       </button>
                     </div>
                   </form>
