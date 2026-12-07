@@ -8,6 +8,13 @@ const VALID_CATEGORIES = new Set([
   "GROUP_DESK",
   "STUDY_ROOM",
   "COLLABORATE_ROOM",
+  "TOILET",
+  "STAIRS",
+  "ELEVATOR",
+  "ENTRANCE",
+  "PANTRY",
+  "MUSHOLLA",
+  "PRINTER",
 ]);
 
 function normalizeCategory(cat) {

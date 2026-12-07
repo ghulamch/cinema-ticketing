@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DeskChairVisual } from "@/components/DeskChairVisual";
+import { DeskChairVisual, isFacilityCategory } from "@/components/DeskChairVisual";
 
 const CATEGORY_META = {
   INDIVIDUAL_DESK: {
@@ -35,6 +35,69 @@ const CATEGORY_META = {
     bg: "bg-rose-50 border-rose-400 text-rose-950",
     dot: "bg-rose-500",
     prefix: "CR",
+  },
+  TOILET: {
+    label: "Kamar Mandi / WC",
+    short: "WC",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-slate-100 border-slate-400 border-dashed text-slate-800",
+    dot: "bg-slate-500",
+    prefix: "WC",
+  },
+  STAIRS: {
+    label: "Tangga",
+    short: "TANGGA",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-slate-100 border-slate-400 border-dashed text-slate-800",
+    dot: "bg-slate-500",
+    prefix: "TANGGA",
+  },
+  ELEVATOR: {
+    label: "Lift",
+    short: "LIFT",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-slate-100 border-slate-400 border-dashed text-slate-800",
+    dot: "bg-slate-500",
+    prefix: "LIFT",
+  },
+  ENTRANCE: {
+    label: "Pintu Masuk",
+    short: "MASUK",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-stone-100 border-stone-400 border-dashed text-stone-800",
+    dot: "bg-stone-600",
+    prefix: "MASUK",
+  },
+  PANTRY: {
+    label: "Pantry / Kopi",
+    short: "PANTRY",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-amber-50/70 border-amber-400 border-dashed text-amber-900",
+    dot: "bg-amber-600",
+    prefix: "PANTRY",
+  },
+  MUSHOLLA: {
+    label: "Musholla",
+    short: "MUSHOLLA",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-emerald-50/70 border-emerald-400 border-dashed text-emerald-900",
+    dot: "bg-emerald-600",
+    prefix: "MUSHOLLA",
+  },
+  PRINTER: {
+    label: "Area Print",
+    short: "PRINT",
+    defaultPrice: 0,
+    isFacility: true,
+    bg: "bg-slate-100 border-slate-400 border-dashed text-slate-800",
+    dot: "bg-slate-500",
+    prefix: "PRINT",
   },
 };
 
@@ -312,27 +375,74 @@ export default function AdminFloorLayoutTab() {
       {/* Tools Palette */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="space-y-3 pb-3 border-b border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Meja &amp; Ruang:</span>
+                {Object.entries(CATEGORY_META)
+                  .filter(([, meta]) => !meta.isFacility)
+                  .map(([key, meta]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveTool(key)}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                        activeTool === key
+                          ? `${meta.bg} ring-2 ring-slate-900/20`
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
+                      {meta.label}
+                    </button>
+                  ))}
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <span>Grid:</span>
+                <input
+                  type="number"
+                  min={4}
+                  max={18}
+                  value={gridCols}
+                  onChange={(e) => setGridCols(Math.max(4, Math.min(18, Number(e.target.value) || 10)))}
+                  className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
+                />
+                <span>×</span>
+                <input
+                  type="number"
+                  min={4}
+                  max={14}
+                  value={gridRows}
+                  onChange={(e) => setGridRows(Math.max(4, Math.min(14, Number(e.target.value) || 8)))}
+                  className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
-              {Object.entries(CATEGORY_META).map(([key, meta]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveTool(key)}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                    activeTool === key
-                      ? `${meta.bg} ring-2 ring-slate-900/20`
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
-                  {meta.label}
-                </button>
-              ))}
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Fasilitas:</span>
+              {Object.entries(CATEGORY_META)
+                .filter(([, meta]) => meta.isFacility)
+                .map(([key, meta]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTool(key)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      activeTool === key
+                        ? `${meta.bg} ring-2 ring-slate-900/20`
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
+                    {meta.label}
+                  </button>
+                ))}
               <button
                 type="button"
                 onClick={() => setActiveTool("ERASER")}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
                   activeTool === "ERASER"
                     ? "border-rose-500 bg-rose-50 text-rose-700"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -340,27 +450,6 @@ export default function AdminFloorLayoutTab() {
               >
                 Hapus Unit
               </button>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs text-slate-600">
-              <span>Grid:</span>
-              <input
-                type="number"
-                min={4}
-                max={18}
-                value={gridCols}
-                onChange={(e) => setGridCols(Math.max(4, Math.min(18, Number(e.target.value) || 10)))}
-                className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
-              />
-              <span>×</span>
-              <input
-                type="number"
-                min={4}
-                max={14}
-                value={gridRows}
-                onChange={(e) => setGridRows(Math.max(4, Math.min(14, Number(e.target.value) || 8)))}
-                className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center font-semibold"
-              />
             </div>
           </div>
 
@@ -401,7 +490,11 @@ export default function AdminFloorLayoutTab() {
                       >
                         <DeskChairVisual category={occ.space_category} />
                         <span className="text-[11px] font-extrabold leading-tight mt-0.5">{occ.desk_number}</span>
-                        <span className="text-[9px] font-semibold opacity-80">{formatRupiah(occ.hourly_price)}/j</span>
+                        {!isFacilityCategory(occ.space_category) ? (
+                          <span className="text-[9px] font-semibold opacity-80">{formatRupiah(occ.hourly_price)}/j</span>
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase opacity-70">FASILITAS</span>
+                        )}
                       </button>
                     );
                   }
@@ -470,17 +563,19 @@ export default function AdminFloorLayoutTab() {
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700">Harga per Jam (Rp)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={selectedDesk.hourly_price}
-                  onChange={(e) => updateSelectedDesk({ hourly_price: Number(e.target.value) || 0 })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900"
-                />
-              </div>
+              {!isFacilityCategory(selectedDesk.space_category) && (
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700">Harga per Jam (Rp)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={selectedDesk.hourly_price}
+                    onChange={(e) => updateSelectedDesk({ hourly_price: Number(e.target.value) || 0 })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
-import { DeskChairVisual } from "@/components/DeskChairVisual";
+import { DeskChairVisual, isFacilityCategory } from "@/components/DeskChairVisual";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -422,7 +422,7 @@ export default function UserBookingDashboardPage() {
                 Pilih Lantai:
               </span>
               {floors.map((fl) => {
-                const availCount = (fl.desks || []).filter((d) => !d.isBooked).length;
+                const availCount = (fl.desks || []).filter((d) => !d.isBooked && !isFacilityCategory(d.space_category)).length;
                 const active = Number(fl.id) === Number(currentFloor?.id);
                 return (
                   <button
@@ -507,6 +507,25 @@ export default function UserBookingDashboardPage() {
                             }}
                             className="rounded-xl border border-stone-200/40 bg-white/30"
                           />
+                        );
+                      }
+
+                      if (isFacilityCategory(occ.space_category)) {
+                        return (
+                          <div
+                            key={occ.id}
+                            style={{
+                              gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
+                              gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
+                            }}
+                            className="rounded-xl border border-dashed border-stone-300 bg-stone-100/80 p-1.5 flex flex-col items-center justify-center text-center text-stone-700 select-none"
+                            title={occ.desk_number}
+                          >
+                            <DeskChairVisual category={occ.space_category} />
+                            <span className="text-[10px] font-bold leading-tight mt-0.5">
+                              {occ.desk_number}
+                            </span>
+                          </div>
                         );
                       }
 

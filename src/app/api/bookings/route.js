@@ -199,6 +199,12 @@ export async function POST(request) {
         return NextResponse.json({ success: false, error: "Sebagian meja/kursi tidak ditemukan atau nonaktif." }, { status: 400 });
       }
 
+      const NON_BOOKABLE = new Set(["TOILET", "STAIRS", "ELEVATOR", "ENTRANCE", "PANTRY", "MUSHOLLA", "PRINTER"]);
+      if (desksRes.rows.some((d) => NON_BOOKABLE.has(String(d.space_category || "").toUpperCase()))) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ success: false, error: "Fasilitas non-booking (toilet/tangga/dll) tidak dapat dipesan." }, { status: 400 });
+      }
+
       const overlapRes = await client.query(
         `SELECT bd.desk_id
          FROM public.booking_desks bd
