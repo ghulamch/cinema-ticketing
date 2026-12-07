@@ -42,6 +42,7 @@ export default function MyOrdersPage() {
   );
 
   const [currentUser, setCurrentUser] = useState(null);
+  const [userPoints, setUserPoints] = useState(0);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("active"); // "active" | "history"
@@ -59,6 +60,15 @@ export default function MyOrdersPage() {
     try {
       const parsed = JSON.parse(raw);
       setCurrentUser(parsed);
+      setUserPoints(Number(parsed?.pointsBalance || 0));
+      fetch("/api/auth/profile", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((prof) => {
+          if (prof?.success && prof?.profile) {
+            setUserPoints(Number(prof.profile.points_balance || 0));
+          }
+        })
+        .catch(() => {});
       const params = new URLSearchParams();
       if (parsed.id) params.set("userId", String(parsed.id));
       if (parsed.phoneNumber) params.set("phoneNumber", String(parsed.phoneNumber));
@@ -122,12 +132,22 @@ export default function MyOrdersPage() {
 
           <div className="flex items-center gap-2.5">
             {currentUser ? (
-              <Link
-                href={localePath("/profil")}
-                className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
-              >
-                {currentUser.fullName?.split(" ")[0] || "Member"}
-              </Link>
+              <>
+                <Link
+                  href={localePath("/profil")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D94E32]/30 bg-[#D94E32]/8 px-3.5 py-1.5 text-xs font-bold text-[#D94E32] hover:bg-[#D94E32]/15 transition"
+                  title="Saldo Poin Saya (1 Poin = Rp1)"
+                >
+                  <span>Poin Saya:</span>
+                  <span className="tabular-nums">{formatRupiah(userPoints)}</span>
+                </Link>
+                <Link
+                  href={localePath("/profil")}
+                  className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
+                >
+                  {currentUser.fullName?.split(" ")[0] || "Member"}
+                </Link>
+              </>
             ) : (
               <Link
                 href={localePath("/login?next=/pesanan")}
@@ -281,6 +301,16 @@ export default function MyOrdersPage() {
                               ? isId ? "Selesai" : "Ended"
                               : isId ? "Lunas • Siap Check-In" : "Paid • Ready"}
                       </span>
+                      {Number(b.points_used || 0) > 0 && (
+                        <span className="rounded-full bg-[#FDF8F3] border border-[#D94E32]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#D94E32] tabular-nums">
+                          Pakai Poin -{formatRupiah(b.points_used)}
+                        </span>
+                      )}
+                      {Number(b.points_earned || 0) > 0 && !isFailed && (
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 tabular-nums">
+                          +{formatRupiah(b.points_earned)} Poin
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-base font-extrabold text-[#141414]">
