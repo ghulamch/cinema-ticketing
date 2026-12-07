@@ -111,6 +111,12 @@ export default function AdminFloorLayoutTab() {
   const [desks, setDesks] = useState([]);
   const [gridCols, setGridCols] = useState(10);
   const [gridRows, setGridRows] = useState(8);
+  const [categoryPrices, setCategoryPrices] = useState({
+    INDIVIDUAL_DESK: 25000,
+    GROUP_DESK: 45000,
+    STUDY_ROOM: 85000,
+    COLLABORATE_ROOM: 150000,
+  });
   const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "ERASER" or "SELECT"
   const [selectedDeskKey, setSelectedDeskKey] = useState(null);
 
@@ -127,6 +133,9 @@ export default function AdminFloorLayoutTab() {
       if (res.success) {
         const list = res.floors || [];
         setFloors(list);
+        if (res.categoryPrices) {
+          setCategoryPrices((prev) => ({ ...prev, ...res.categoryPrices }));
+        }
         const target =
           list.find((f) => Number(f.id) === Number(keepFloorId || selectedFloorId)) || list[0] || null;
         if (target) {
@@ -230,16 +239,34 @@ export default function AdminFloorLayoutTab() {
     if (activeTool === "ERASER" || activeTool === "SELECT") return;
 
     const meta = CATEGORY_META[activeTool] || CATEGORY_META.INDIVIDUAL_DESK;
+    const desiredW = activeTool === "COLLABORATE_ROOM" ? 3 : activeTool === "STUDY_ROOM" ? 2 : 1;
+    const desiredH = activeTool === "COLLABORATE_ROOM" || activeTool === "STUDY_ROOM" ? 2 : 1;
+    let fitW = desiredW;
+    let fitH = desiredH;
+    const canFit = (w, h) => {
+      if (x + w > gridCols || y + h > gridRows) return false;
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          if (occupiedMap.has(`${x + dx},${y + dy}`)) return false;
+        }
+      }
+      return true;
+    };
+    if (!canFit(fitW, fitH)) {
+      fitW = 1;
+      fitH = 1;
+    }
+
     const newKey = `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newDesk = {
       _key: newKey,
       desk_number: nextDeskCode(activeTool),
       pos_x: x,
       pos_y: y,
-      width_cells: 1,
-      height_cells: 1,
+      width_cells: fitW,
+      height_cells: fitH,
       space_category: activeTool,
-      hourly_price: meta.defaultPrice,
+      hourly_price: meta.isFacility ? 0 : Number(categoryPrices[activeTool] ?? meta.defaultPrice),
       rotation: 0,
     };
     setDesks((prev) => [...prev, newDesk]);
@@ -270,6 +297,7 @@ export default function AdminFloorLayoutTab() {
           floorId: selectedFloorId,
           gridCols,
           gridRows,
+          categoryPrices,
           desks: desks.map((d) => ({
             id: d.id || undefined,
             desk_number: d.desk_number,
@@ -278,7 +306,9 @@ export default function AdminFloorLayoutTab() {
             width_cells: Number(d.width_cells) || 1,
             height_cells: Number(d.height_cells) || 1,
             space_category: d.space_category,
-            hourly_price: Number(d.hourly_price) || 25000,
+            hourly_price: isFacilityCategory(d.space_category)
+              ? 0
+              : Number(categoryPrices[d.space_category] ?? d.hourly_price ?? 25000),
             rotation: Number(d.rotation) || 0,
           })),
         }),
@@ -372,6 +402,43 @@ export default function AdminFloorLayoutTab() {
             + Tambah Lantai
           </button>
         </form>
+      </div>
+
+      {/* Universal Pricing per Category */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Tarif Universal per Kategori (/Jam)
+          </h3>
+          <span className="text-[11px] text-slate-500">Berlaku seragam di seluruh lantai</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {["INDIVIDUAL_DESK", "GROUP_DESK", "STUDY_ROOM", "COLLABORATE_ROOM"].map((catKey) => {
+            const meta = CATEGORY_META[catKey];
+            return (
+              <div key={catKey} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${meta.dot}`} />
+                  <span className="text-xs font-bold text-slate-800 truncate">{meta.label}</span>
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  value={categoryPrices[catKey] ?? meta.defaultPrice}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value) || 0);
+                    setCategoryPrices((prev) => ({ ...prev, [catKey]: val }));
+                    setDesks((prev) =>
+                      prev.map((d) => (d.space_category === catKey ? { ...d, hourly_price: val } : d))
+                    );
+                  }}
+                  className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold text-slate-900"
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tools Palette */}
@@ -576,16 +643,11 @@ export default function AdminFloorLayoutTab() {
               </div>
 
               {!isFacilityCategory(selectedDesk.space_category) && (
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-700">Harga per Jam (Rp)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={selectedDesk.hourly_price}
-                    onChange={(e) => updateSelectedDesk({ hourly_price: Number(e.target.value) || 0 })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900"
-                  />
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 font-semibold">Tarif Universal</span>
+                  <strong className="text-slate-900">
+                    {formatRupiah(categoryPrices[selectedDesk.space_category] ?? selectedDesk.hourly_price)}/jam
+                  </strong>
                 </div>
               )}
 
@@ -631,21 +693,21 @@ export default function AdminFloorLayoutTab() {
                     onChange={(e) => updateSelectedDesk({ width_cells: Number(e.target.value) })}
                     className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
                   >
-                    <option value={1}>1 Cell</option>
-                    <option value={2}>2 Cell</option>
-                    <option value={3}>3 Cell</option>
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>{n} Cell</option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-700">Tinggi (Cell)</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Panjang (Cell)</label>
                   <select
                     value={selectedDesk.height_cells || 1}
                     onChange={(e) => updateSelectedDesk({ height_cells: Number(e.target.value) })}
                     className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
                   >
-                    <option value={1}>1 Cell</option>
-                    <option value={2}>2 Cell</option>
-                    <option value={3}>3 Cell</option>
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>{n} Cell</option>
+                    ))}
                   </select>
                 </div>
               </div>

@@ -543,14 +543,14 @@ export default function UserBookingDashboardPage() {
                             gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
                             gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
                           }}
-                          className={`p-1 flex flex-col items-center justify-center text-center transition ${
+                          className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center transition ${
                             occ.isBooked
                               ? "opacity-55 cursor-not-allowed"
                               : isSelected
-                                ? "scale-105 cursor-pointer"
-                                : "hover:scale-105 cursor-pointer"
+                                ? "scale-[1.03] cursor-pointer"
+                                : "hover:scale-[1.03] cursor-pointer"
                           } ${dimmed ? "opacity-30" : ""}`}
-                          title={`${occ.desk_number} • ${meta.label} • ${formatRupiah(occ.hourly_price)}/jam`}
+                          title={`${occ.desk_number} • ${meta.label} (${occ.width_cells || 1}×${occ.height_cells || 1}) • ${formatRupiah(occ.hourly_price)}/jam`}
                         >
                           <DeskChairVisual
                             category={occ.space_category}

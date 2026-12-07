@@ -106,6 +106,7 @@ export async function initDatabase({ force = false } = {}) {
       );
     `);
     await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS open_hours VARCHAR(100) DEFAULT '08:00 - 22:00 WIB'`);
+    await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS category_prices JSONB DEFAULT '{"INDIVIDUAL_DESK":25000,"GROUP_DESK":45000,"STUDY_ROOM":85000,"COLLABORATE_ROOM":150000}'::jsonb`);
     await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS facilities TEXT DEFAULT 'High-Speed Wi-Fi 1 Gbps, Coffee & Tea Bar, Smart Locker, Mushola, Printing Corner'`);
 
     // 3. Table rooms (Zones / Meeting Rooms / Private Offices inside the single venue)

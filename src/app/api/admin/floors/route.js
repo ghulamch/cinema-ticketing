@@ -17,6 +17,13 @@ const VALID_CATEGORIES = new Set([
   "PRINTER",
 ]);
 
+const DEFAULT_CATEGORY_PRICES = {
+  INDIVIDUAL_DESK: 25000,
+  GROUP_DESK: 45000,
+  STUDY_ROOM: 85000,
+  COLLABORATE_ROOM: 150000,
+};
+
 function normalizeCategory(cat) {
   const upper = String(cat || "INDIVIDUAL_DESK").trim().toUpperCase();
   return VALID_CATEGORIES.has(upper) ? upper : "INDIVIDUAL_DESK";
@@ -29,8 +36,12 @@ export async function GET(request) {
 
     await initDatabase();
 
-    const venueRes = await query("SELECT id, name FROM public.venues ORDER BY id ASC LIMIT 1");
+    const venueRes = await query("SELECT id, name, category_prices FROM public.venues ORDER BY id ASC LIMIT 1");
     const venue = venueRes.rows[0] || null;
+    const categoryPrices = {
+      ...DEFAULT_CATEGORY_PRICES,
+      ...(venue?.category_prices && typeof venue.category_prices === "object" ? venue.category_prices : {}),
+    };
 
     const floorsRes = await query(
       `SELECT id, venue_id, name, floor_number, COALESCE(grid_cols, 10)::int AS grid_cols, COALESCE(grid_rows, 8)::int AS grid_rows, total_capacity
@@ -65,7 +76,7 @@ export async function GET(request) {
       desks: desksByFloor.get(Number(f.id)) || [],
     }));
 
-    return NextResponse.json({ success: true, venue, floors });
+    return NextResponse.json({ success: true, venue, categoryPrices, floors });
   } catch (err) {
     console.error("GET /api/admin/floors error:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
@@ -120,13 +131,44 @@ export async function PUT(request) {
 
     await initDatabase();
     const body = await request.json();
-    const { floorId, name, floorNumber, gridCols, gridRows, desks } = body;
+    const { floorId, name, floorNumber, gridCols, gridRows, desks, categoryPrices } = body;
 
     if (!floorId) {
       return NextResponse.json({ success: false, error: "floorId wajib diisi." }, { status: 400 });
     }
 
     await client.query("BEGIN");
+
+    let resolvedPrices = { ...DEFAULT_CATEGORY_PRICES };
+    const vRes = await client.query(`SELECT id, category_prices FROM public.venues ORDER BY id ASC LIMIT 1`);
+    if (vRes.rows.length > 0) {
+      resolvedPrices = {
+        ...resolvedPrices,
+        ...(vRes.rows[0].category_prices && typeof vRes.rows[0].category_prices === "object"
+          ? vRes.rows[0].category_prices
+          : {}),
+      };
+    }
+    if (categoryPrices && typeof categoryPrices === "object") {
+      for (const k of Object.keys(DEFAULT_CATEGORY_PRICES)) {
+        if (categoryPrices[k] !== undefined) {
+          resolvedPrices[k] = Math.max(0, Number(categoryPrices[k]) || 0);
+        }
+      }
+      if (vRes.rows.length > 0) {
+        await client.query(`UPDATE public.venues SET category_prices = $1::jsonb WHERE id = $2`, [
+          JSON.stringify(resolvedPrices),
+          vRes.rows[0].id,
+        ]);
+      }
+      // Sync universal category prices across all active desks on all floors
+      for (const [catKey, catPrice] of Object.entries(resolvedPrices)) {
+        await client.query(
+          `UPDATE public.desks SET hourly_price = $1 WHERE space_category = $2 AND COALESCE(is_active, TRUE) = TRUE`,
+          [catPrice, catKey]
+        );
+      }
+    }
 
     const cols = Math.max(4, Math.min(20, Number(gridCols) || 10));
     const rows = Math.max(4, Math.min(16, Number(gridRows) || 8));
@@ -165,7 +207,10 @@ export async function PUT(request) {
         const widthCells = Math.max(1, Math.min(cols - posX, Number(d.width_cells) || 1));
         const heightCells = Math.max(1, Math.min(rows - posY, Number(d.height_cells) || 1));
         const category = normalizeCategory(d.space_category);
-        const hourlyPrice = Math.max(0, Number(d.hourly_price) || 25000);
+        const hourlyPrice =
+          resolvedPrices[category] !== undefined
+            ? Number(resolvedPrices[category])
+            : Math.max(0, Number(d.hourly_price) || 0);
         const rotation = [0, 90, 180, 270].includes(Number(d.rotation)) ? Number(d.rotation) : 0;
         const rowLabel = String.fromCharCode(65 + (posY % 26));
         const seatNum = posX + 1;
