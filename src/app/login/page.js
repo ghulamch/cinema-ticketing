@@ -57,11 +57,22 @@ export default function LoginPage() {
       if (typeof window !== "undefined") {
         localStorage.setItem("cinepolos_user", JSON.stringify(data.user));
         localStorage.setItem("mtixx_user", JSON.stringify(data.user));
+        if (["ADMIN", "OFFICER", "KASIR"].includes(data.user?.role)) {
+          localStorage.setItem("cinepolos_admin_user", JSON.stringify(data.user));
+        } else {
+          localStorage.removeItem("cinepolos_admin_user");
+        }
       }
 
       const params = new URLSearchParams(window.location.search);
       const nextUrl = params.get("next");
-      router.push(nextUrl && nextUrl.startsWith("/") ? nextUrl : localePath("/"));
+      const isStaff = ["ADMIN", "OFFICER", "KASIR"].includes(data.user?.role);
+
+      if (isStaff) {
+        router.push(nextUrl && nextUrl.startsWith("/admin") ? nextUrl : "/admin");
+      } else {
+        router.push(nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("/admin") ? nextUrl : localePath("/"));
+      }
     } catch {
       setErrorMsg(isId ? "Gagal terhubung ke server." : "Failed to connect to server.");
     } finally {
@@ -89,8 +100,8 @@ export default function LoginPage() {
             </h1>
             <p className="text-sm text-stone-600">
               {isId
-                ? "Gunakan email dan password terdaftar untuk memesan meja atau ruang."
-                : "Use your registered email and password to book a desk or room."}
+                ? "Masuk sebagai Member, Kasir, Officer, atau Admin dengan email dan password."
+                : "Sign in as Member, Cashier, Officer, or Admin with your email and password."}
             </p>
           </div>
 

@@ -541,13 +541,13 @@ export default function AdminDashboardPage() {
           if (validStaffRoles.includes(parsed.role)) {
             setCurrentUser(parsed);
           } else {
-            router.push("/admin/login");
+            router.push("/login?next=/admin");
           }
         } catch {
-          router.push("/admin/login");
+          router.push("/login?next=/admin");
         }
       } else {
-        router.push("/admin/login");
+        router.push("/login?next=/admin");
       }
       setAuthChecking(false);
     }
@@ -566,9 +566,10 @@ export default function AdminDashboardPage() {
     if (typeof window !== "undefined") {
       localStorage.removeItem("cinepolos_user");
       localStorage.removeItem("mtixx_user");
+      localStorage.removeItem("cinepolos_admin_user");
     }
     setCurrentUser(null);
-    router.replace("/admin/login");
+    router.replace("/login?next=/admin");
   };
 
   const fetchDashboardData = async ({ silent = false } = {}) => {
