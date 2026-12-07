@@ -4,9 +4,9 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -25,6 +25,11 @@ function TicketDetailContent() {
   const router = useRouter();
   const { lang, localePath } = useLang();
   const isId = lang === "id";
+  const liveBrand = useLiveBrand();
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(
+    /cin[eé]mora|workmora/gi,
+    "Studyholic"
+  );
 
   const code = decodeURIComponent(String(params?.code || ""));
   const [booking, setBooking] = useState(null);
@@ -136,35 +141,45 @@ function TicketDetailContent() {
   const uniformSeatPrice = uniqueSeatPrices.size === 1 ? [...uniqueSeatPrices][0] : uniqueSeatPrices.size === 0 ? unitPrice : null;
 
   return (
-    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
-      <SiteHeader />
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
+        <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
+          <Link href={localePath("/")} className="flex items-center">
+            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
+            <Link href={localePath("/ruang")} className="hover:text-[#141414]">
+              Booking Meja
+            </Link>
+            <Link href={localePath("/pesanan")} className="text-[#141414] font-bold">
+              Pesanan Saya
+            </Link>
+          </nav>
+
+          <Link
+            href={localePath("/pesanan")}
+            className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
+          >
+            ← Semua Pesanan
+          </Link>
+        </div>
+      </header>
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 pb-24 space-y-6">
-        {/* Breadcrumb */}
-        <div className="text-xs text-slate-500 truncate">
-          <Link href={localePath("/")} className="hover:underline">
-            {isId ? "Beranda" : "Home"}
-          </Link>{" "}
-          /{" "}
-          <Link href={localePath("/pesanan")} className="hover:underline">
-            {isId ? "Pesanan Saya" : "My Orders"}
-          </Link>{" "}
-          / <strong className="text-slate-800">{code}</strong>
-        </div>
-
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => router.push(localePath("/pesanan"))}
-            className="w-8 h-8 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-700"
+            className="w-8 h-8 rounded-full border border-stone-200 bg-white hover:bg-stone-50 flex items-center justify-center text-[#141414] cursor-pointer"
             aria-label={isId ? "Kembali" : "Back"}
           >
             ←
           </button>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+          <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
             {expired
               ? isId ? "Detail Transaksi" : "Transaction Details"
-              : isId ? "Detail & Redeem E-Tiket" : "E-Ticket Details & Redeem"}
+              : isId ? "Detail & QR Booking" : "Booking Details & QR"}
           </h1>
         </div>
 
@@ -468,7 +483,7 @@ function TicketDetailContent() {
 
 export default function TicketDetailPage() {
   return (
-    <Suspense fallback={<div style={AMBIENT_BG} className="min-h-screen" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FDF8F3]" />}>
       <TicketDetailContent />
     </Suspense>
   );
