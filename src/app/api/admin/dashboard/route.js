@@ -122,6 +122,7 @@ export async function GET(request) {
         SELECT id, name, city, address, open_hours, facilities
         FROM public.venues
         ORDER BY id ASC
+        LIMIT 1
       `),
       query(`
         SELECT
@@ -345,7 +346,6 @@ export async function GET(request) {
         topProducts: topProductsRes.rows,
         topBuyers: topBuyersRes.rows,
         venue: venuesRes.rows[0] || null,
-        venues: venuesRes.rows,
         spaces: spacesRes.rows,
         rooms: roomsRes.rows,
         slots: enrichedSlots,

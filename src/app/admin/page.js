@@ -589,12 +589,7 @@ export default function AdminDashboardPage() {
       }
       const raw = result.data || {};
       const rm = raw.metrics || {};
-      const venuesList =
-        Array.isArray(raw.venues) && raw.venues.length > 0
-          ? raw.venues
-          : raw.venue
-            ? [raw.venue]
-            : (raw.cinemas || []);
+      const venuesList = raw.venue ? [raw.venue] : (raw.cinemas || []);
       const spacesList = (raw.spaces || raw.movies || []).map((sp) => ({
         ...sp,
         genre: sp.category || sp.genre || "Hot Desk",
@@ -1647,7 +1642,7 @@ export default function AdminDashboardPage() {
     return displayedStudios.find((st) => String(st.id) === String(selectedStudioTab)) || displayedStudios[0];
   }, [displayedStudios, selectedStudioTab]);
 
-  // Handle Add / Edit Location (Admin Only)
+  // Handle Edit Single Location (Admin Only)
   const handleAddCinema = async (e) => {
     e.preventDefault();
     if (!cinemaForm.name.trim() || !cinemaForm.city.trim() || !cinemaForm.address.trim()) {
@@ -1655,10 +1650,9 @@ export default function AdminDashboardPage() {
       return;
     }
     setIsSubmittingCinema(true);
-    const isEdit = Boolean(cinemaForm.id);
     try {
       const res = await fetch("/api/admin/venue", {
-        method: isEdit ? "PUT" : "POST",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...cinemaForm,
@@ -1667,15 +1661,11 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast("error", "Gagal Menyimpan", data.error || "Gagal menyimpan data lokasi.");
+        showToast("error", "Gagal Menyimpan", data.error || "Gagal memperbarui data lokasi.");
       } else {
         setCinemaModalOpen(false);
         setCinemaForm({ id: null, name: "", city: "JAKARTA", address: "", openHours: "08:00 - 22:00 WIB", facilities: "" });
-        showToast(
-          "success",
-          isEdit ? "Lokasi Diperbarui" : "Lokasi Ditambahkan",
-          `Lokasi "${cinemaForm.name}" berhasil ${isEdit ? "diperbarui" : "ditambahkan"}.`
-        );
+        showToast("success", "Lokasi Diperbarui", `Profil lokasi "${cinemaForm.name}" berhasil diperbarui.`);
         fetchDashboardData();
       }
     } catch {
@@ -5268,7 +5258,7 @@ export default function AdminDashboardPage() {
                     </h2>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-stone-500 tabular-nums">
                       <span className="font-semibold text-[#141414]">
-                        {dashboardData.cinemas?.length || 1} Lokasi
+                        1 Lokasi Utama
                       </span>
                       <span className="text-stone-300">•</span>
                       <span>{dashboardData.studios?.length || 0} Lantai</span>
@@ -5286,24 +5276,6 @@ export default function AdminDashboardPage() {
                     </button>
 
                     <button
-                      onClick={() => {
-                        setCinemaForm({
-                          id: null,
-                          name: "",
-                          city: "JAKARTA",
-                          address: "",
-                          openHours: "08:00 - 22:00 WIB",
-                          facilities: "High Speed WiFi 1Gbps, Free Flow, Power Outlet, Musholla, Free Printing",
-                        });
-                        setCinemaModalOpen(true);
-                      }}
-                      className="px-4 py-2 bg-[#141414] hover:bg-stone-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-                    >
-                      <IconPlus className="w-3.5 h-3.5" />
-                      <span>Tambah Lokasi</span>
-                    </button>
-
-                    <button
                       onClick={() => setActiveTab("floor-layout")}
                       className="px-4 py-2 bg-[#D94E32] hover:bg-[#c44228] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                     >
@@ -5315,10 +5287,8 @@ export default function AdminDashboardPage() {
 
                 {/* Single Venue Card */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {dashboardData.cinemas?.map((cinema) => {
-                    const venueFloors = dashboardData.studios?.filter(
-                      (st) => Number(st.cinema_id) === Number(cinema.id)
-                    ) || [];
+                  {dashboardData.cinemas?.slice(0, 1).map((cinema) => {
+                    const venueFloors = dashboardData.studios || [];
                     const totalCapacity = venueFloors.reduce(
                       (acc, st) => acc + (Number(st.total_capacity) || 0),
                       0
@@ -6361,19 +6331,17 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* ADD / EDIT LOCATION MODAL (ADMIN ONLY) */}
+            {/* EDIT SINGLE LOCATION MODAL (ADMIN ONLY) */}
             {cinemaModalOpen && (
               <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
                 <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
                   <div className="flex justify-between items-center pb-2 border-b border-stone-100">
                     <div>
                       <h3 className="font-bold text-[#141414] text-sm">
-                        {cinemaForm.id ? "Edit Lokasi Studyholic" : "Tambah Lokasi Studyholic"}
+                        Edit Profil Lokasi Studyholic
                       </h3>
                       <p className="text-[11px] text-stone-500">
-                        {cinemaForm.id
-                          ? "Perbarui nama, kota, alamat, jam operasional, dan fasilitas lokasi."
-                          : "Lokasi baru akan otomatis dibuatkan Lantai 1 siap atur denah."}
+                        Perbarui nama, kota, alamat, jam operasional, dan fasilitas lokasi utama.
                       </p>
                     </div>
                     <button
