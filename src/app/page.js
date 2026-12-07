@@ -10,7 +10,7 @@ import { useLiveBrand } from "@/lib/useLiveBrand";
 import { slugifyTitle } from "@/lib/slug";
 
 function formatRupiah(num) {
-  return "Rp" + Number(num || 0).toLocaleString("id-ID");
+  return "Rp " + Number(num || 0).toLocaleString("id-ID");
 }
 
 const FALLBACK_IMAGE_BY_CATEGORY = {
@@ -28,53 +28,136 @@ function getSpaceImage(space) {
   return FALLBACK_IMAGE_BY_CATEGORY[space?.category] || "/spaces/hot-desk.jpg";
 }
 
+function FacilityIcon({ name, className = "h-6 w-6" }) {
+  const props = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.75",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className,
+    "aria-hidden": true,
+  };
+
+  switch (name) {
+    case "clock":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case "wifi":
+      return (
+        <svg {...props}>
+          <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+          <circle cx="12" cy="19.5" r="0.75" fill="currentColor" />
+        </svg>
+      );
+    case "print":
+      return (
+        <svg {...props}>
+          <path d="M6 9V4h12v5" />
+          <rect x="4" y="9" width="16" height="8" rx="2" />
+          <path d="M7 14h10v6H7z" />
+        </svg>
+      );
+    case "drink":
+      return (
+        <svg {...props}>
+          <path d="M6 8h11v8a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4V8z" />
+          <path d="M17 10h2a2 2 0 0 1 0 4h-2" />
+          <path d="M9 3v2M13 3v2" />
+        </svg>
+      );
+    case "smoking":
+      return (
+        <svg {...props}>
+          <path d="M2 15h15v3H2z" />
+          <path d="M20 15v3" />
+          <path d="M18 11c0-1.5 1.5-2 1.5-3.5S18 5.5 18 4" />
+        </svg>
+      );
+    case "nosmoking":
+      return (
+        <svg {...props}>
+          <path d="M4 4l16 16" />
+          <path d="M3 15h9m4 0h3v3H3v-3" />
+          <path d="M19 11c0-1.2 1-1.8 1-3" />
+        </svg>
+      );
+    case "musholla":
+      return (
+        <svg {...props}>
+          <path d="M12 3c-2.5 2.5-4 4.8-4 7h8c0-2.2-1.5-4.5-4-7z" />
+          <path d="M5 10h14v10H5z" />
+          <path d="M10 20v-4a2 2 0 0 1 4 0v4" />
+        </svg>
+      );
+    case "ac":
+      return (
+        <svg {...props}>
+          <path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="8" />
+        </svg>
+      );
+  }
+}
+
 const FACILITIES = [
   {
-    icon: "fi-rr-clock",
+    icon: "clock",
     title: "08:00 - 22:00 WIB",
-    desc: "Jam operasional yang dirancang untuk mendukung produktivitas Anda sepanjang hari.",
+    desc: "Jam operasional panjang untuk mendukung ritme kerja dan belajar sepanjang hari.",
     acBadge: false,
   },
   {
-    icon: "fi-rr-wifi",
+    icon: "wifi",
     title: "High Speed WiFi",
-    desc: "Tersedia WiFi kecepatan tinggi 1Gbps yang meningkatkan efisiensi pekerjaan dan meeting online.",
+    desc: "Koneksi fiber berkecepatan tinggi 1Gbps yang stabil untuk meeting online.",
     acBadge: false,
   },
   {
-    icon: "fi-rr-print",
+    icon: "print",
     title: "Free Printing",
-    desc: "Kami menyediakan layanan printing gratis untuk dokumen penting yang Anda butuhkan.",
+    desc: "Layanan cetak dokumen gratis langsung di area resepsionis coworking.",
     acBadge: false,
   },
   {
-    icon: "fi-rr-cup-straw-alt",
+    icon: "drink",
     title: "Free Flow",
-    desc: "Air minum gratis yang dapat diisi ulang tersedia kapan saja selama sesi coworking Anda.",
+    desc: "Air minum dan seduhan gratis yang dapat diisi ulang kapan saja.",
     acBadge: false,
   },
   {
-    icon: "fi-rr-smoking",
+    icon: "smoking",
     title: "Smoking Indoor",
-    desc: "Tersedia ruangan khusus ber-AC bagi Anda yang ingin bekerja sambil merokok dengan nyaman.",
+    desc: "Area khusus ber-AC untuk Anda yang bekerja sambil merokok dengan nyaman.",
     acBadge: true,
   },
   {
-    icon: "fi-rr-ban",
+    icon: "nosmoking",
     title: "No-Smoking Indoor",
-    desc: "Tersedia juga zona fokus bebas asap rokok bagi Anda yang menginginkan udara segar.",
+    desc: "Zona fokus ber-AC bebas asap rokok dengan sirkulasi udara bersih.",
     acBadge: true,
   },
   {
-    icon: "fi-rr-mosque",
+    icon: "musholla",
     title: "Musholla",
-    desc: "Jangan lupakan beribadah ketika bekerja. Kami menyediakan musholla yang bersih dan nyaman.",
+    desc: "Ruang ibadah bersih, tenang, dan mudah diakses di dalam gedung.",
     acBadge: false,
   },
   {
-    icon: "fi-rr-snowflake",
+    icon: "ac",
     title: "Fresh AC",
-    desc: "Dilengkapi pendingin ruangan di berbagai sudut untuk menciptakan suasana sejuk dan fokus.",
+    desc: "Pendingin ruangan merata di setiap sudut agar tetap sejuk dan fokus.",
     acBadge: false,
   },
 ];
@@ -121,11 +204,11 @@ const DEFAULT_SPACE_TYPES = [
 const FAQ_ITEMS = [
   {
     q: "Apakah bisa pesan per meja saja atau harus satu ruangan penuh?",
-    a: "Keduanya bisa. Untuk area terbuka seperti Individual Desk atau Group Desk Anda bisa memilih meja tertentu di denah. Untuk Study Room dan Collaborate Room tersedia opsi sewa seluruh ruangan secara privat.",
+    a: "Keduanya bisa. Untuk area terbuka seperti Individual Desk atau Group Desk Anda bebas memilih meja tertentu di denah. Untuk Study Room dan Collaborate Room tersedia opsi sewa seluruh ruangan secara privat.",
   },
   {
     q: "Bagaimana cara kerja sistem poin?",
-    a: "Setiap transaksi pada jam 14.00 - 21.00 WIB otomatis mendapatkan 10% Cashback Point. Akumulasi poin dapat langsung ditukarkan sebagai potongan diskon pada sesi pagi/siang (10.00 - 14.00 WIB) dan berlaku selama 7 hari.",
+    a: "Setiap transaksi pada jam 14.00 - 21.00 WIB otomatis mendapatkan 10% Cashback Point. Akumulasi poin dapat ditukarkan sebagai potongan pembayaran pada sesi pagi hingga siang (10.00 - 14.00 WIB) dan berlaku selama 7 hari.",
   },
   {
     q: "Berapa lama meja yang saya pilih akan dikunci?",
@@ -133,11 +216,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "Metode pembayaran apa saja yang tersedia?",
-    a: "Anda dapat membayar secara instan menggunakan QRIS maupun Virtual Account bank melalui integrasi PayBridge. Setelah lunas, kode QR Check-In langsung aktif di halaman Pesanan Saya.",
+    a: "Pembayaran didukung secara instan melalui QRIS dan Virtual Account bank via PayBridge. Setelah lunas, kode QR Check-In langsung tersedia di halaman Pesanan Saya.",
   },
   {
-    q: "Apakah fasilitas Free Flow dan Free Printing sudah termasuk harga sewa?",
-    a: "Ya, seluruh tamu yang memiliki reservasi aktif berhak menikmati High Speed WiFi 1Gbps, Free Flow air minum, akses Musholla, serta kuota Free Printing di lokasi.",
+    q: "Apakah Free Flow dan Free Printing sudah termasuk tarif sewa?",
+    a: "Ya, seluruh tamu dengan reservasi aktif berhak menggunakan High Speed WiFi 1Gbps, Free Flow air minum, akses Musholla, serta layanan Free Printing di lokasi.",
   },
 ];
 
@@ -163,7 +246,7 @@ export default function CoworkingLandingPage() {
         try {
           setCurrentUser(JSON.parse(raw));
         } catch {
-          // Ignore
+          // Ignore invalid JSON
         }
       }
     }
@@ -207,7 +290,9 @@ export default function CoworkingLandingPage() {
         title: sp.title,
         subtitle: sp.amenities || sp.category,
         capacity: sp.capacityLabel || "1 Orang",
-        priceLabel: formatRupiah(sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice),
+        priceLabel: formatRupiah(
+          sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice
+        ),
         unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
         image: getSpaceImage(sp),
       }));
@@ -219,9 +304,8 @@ export default function CoworkingLandingPage() {
   }, [availableSpaces]);
 
   return (
-    <div className="min-h-screen bg-[#FDF8F3] text-[#141414]">
-      {/* Solid Minimal Header */}
-      <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/70">
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3.5">
           <Link href={localePath("/")} className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#141414] text-white text-xs font-extrabold">
@@ -256,7 +340,6 @@ export default function CoworkingLandingPage() {
                 href={localePath("/pesanan")}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#141414] hover:border-stone-400 transition"
               >
-                <i className="fi fi-rr-receipt text-xs" aria-hidden="true" />
                 <span>{t.myOrders}</span>
               </Link>
             ) : (
@@ -279,10 +362,9 @@ export default function CoworkingLandingPage() {
       </header>
 
       <main className="pb-28">
-        {/* 1. Centered Editorial Hero (Reference Style) */}
         <section className="relative overflow-hidden bg-[#FDF8F3]">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-10 sm:pt-14 pb-8 text-center relative z-10 space-y-4">
-            <h1 className="font-['Playfair_Display',Georgia,serif] text-4xl sm:text-6xl font-bold tracking-tight text-[#141414] leading-[1.06]">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-12 sm:pt-16 pb-8 text-center relative z-10 space-y-4">
+            <h1 className="font-['Playfair_Display',Georgia,serif] text-4xl sm:text-6xl font-bold tracking-[-0.02em] text-[#141414] leading-[1.06]">
               {isId ? (
                 <>
                   Booking coworking space
@@ -316,7 +398,7 @@ export default function CoworkingLandingPage() {
 
               <Link
                 href={localePath("/lokasi")}
-                className="text-[11px] font-medium text-stone-500 hover:text-[#141414] transition"
+                className="text-[11px] font-medium text-stone-500 hover:text-[#141414] transition tabular-nums"
               >
                 {venueTitle} • {venue?.open_hours || "08:00 - 22:00 WIB"}
               </Link>
@@ -324,7 +406,7 @@ export default function CoworkingLandingPage() {
           </div>
 
           <div className="relative mx-auto max-w-6xl px-0 sm:px-6">
-            <div className="relative h-[270px] sm:h-[390px] md:h-[440px] w-full overflow-hidden sm:rounded-t-2xl border-t border-stone-200/60">
+            <div className="relative h-[260px] sm:h-[380px] md:h-[430px] w-full overflow-hidden sm:rounded-t-2xl">
               <img
                 src="/spaces/hero-workspace.jpg"
                 alt={venueTitle}
@@ -332,63 +414,34 @@ export default function CoworkingLandingPage() {
               />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-24 sm:h-36 bg-gradient-to-b from-[#FDF8F3] via-[#FDF8F3]/65 to-transparent" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FDF8F3] to-transparent" />
-
-              <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[290px] sm:w-[360px] rounded-[20px] bg-[#141414] p-2 shadow-2xl border border-stone-700">
-                <div className="rounded-[14px] bg-white px-3.5 py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#D94E32]">
-                      Coworking Live Map
-                    </p>
-                    <p className="text-xs font-extrabold text-[#141414] truncate">
-                      Group Desk &amp; Study Room
-                    </p>
-                    <p className="text-[10px] text-stone-500">
-                      Lock 10 menit • Cashback 10% Poin
-                    </p>
-                  </div>
-                  <Link
-                    href={localePath("/ruang")}
-                    className="shrink-0 rounded-lg bg-[#141414] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#292524] transition"
-                  >
-                    Pesan
-                  </Link>
-                </div>
-              </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 space-y-16">
-          {/* 2. Fasilitas Coworking Space (Grid 8 Items matching Ref 1) */}
-          <section id="fasilitas" className="space-y-6">
-            <div className="max-w-xl space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                Fasilitas Lengkap
-              </p>
-              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
-                Semua kebutuhan kerja tersedia di 1 lokasi
-              </h2>
-            </div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 space-y-20">
+          <section id="fasilitas" className="space-y-8">
+            <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
+              Fasilitas Coworking Space
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-stone-200 bg-white">
               {FACILITIES.map((fac) => (
                 <div
                   key={fac.title}
-                  className="relative rounded-xl bg-white border border-stone-200 p-5 space-y-3"
+                  className="relative border-r border-b border-stone-200 p-6 space-y-3"
                 >
                   {fac.acBadge && (
-                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded bg-[#0B1F44] px-2 py-0.5 text-[10px] font-bold text-white">
-                      <i className="fi fi-rr-snowflake text-[9px]" aria-hidden="true" />
+                    <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded bg-[#0B1F44] px-2 py-0.5 text-[10px] font-bold text-white">
                       AC
                     </span>
                   )}
 
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#FDF8F3] border border-stone-200 text-[#D94E32]">
-                    <i className={`fi ${fac.icon} text-lg leading-none`} aria-hidden="true" />
+                  <div className="text-[#D94E32]">
+                    <FacilityIcon name={fac.icon} className="h-7 w-7" />
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="text-sm font-extrabold text-[#141414]">{fac.title}</h3>
+                    <h3 className="text-sm font-extrabold text-[#141414] tabular-nums">{fac.title}</h3>
                     <p className="text-xs text-stone-600 leading-relaxed">{fac.desc}</p>
                   </div>
                 </div>
@@ -396,17 +449,11 @@ export default function CoworkingLandingPage() {
             </div>
           </section>
 
-          {/* 3. Macam-Macam Tempat / Tipe Ruang (2x2 Horizontal Cards matching Ref 2) */}
           <section id="pilihan-tempat" className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                  Macam-Macam Tempat
-                </p>
-                <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
-                  Pilih ruang sesuai gaya kerjamu
-                </h2>
-              </div>
+              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
+                Macam-Macam Tempat
+              </h2>
               <Link href={localePath("/ruang")} className="text-xs font-bold text-[#141414] hover:underline">
                 Lihat semua ruangan &amp; sesi →
               </Link>
@@ -415,7 +462,7 @@ export default function CoworkingLandingPage() {
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-44 rounded-xl bg-stone-200/70 animate-pulse" />
+                  <div key={i} className="h-44 rounded-lg bg-stone-200/70 animate-pulse" />
                 ))}
               </div>
             ) : (
@@ -424,9 +471,9 @@ export default function CoworkingLandingPage() {
                   <Link
                     key={sp.id}
                     href={localePath(sp.href)}
-                    className="group rounded-xl bg-white border border-stone-200 p-4 flex flex-col sm:flex-row gap-4 hover:border-[#141414] transition"
+                    className="group rounded-lg bg-white border border-stone-200 p-4 flex flex-col sm:flex-row gap-4 hover:border-[#141414] transition"
                   >
-                    <div className="w-full sm:w-44 h-44 sm:h-40 rounded-lg overflow-hidden bg-stone-100 shrink-0">
+                    <div className="w-full sm:w-44 h-44 sm:h-40 rounded-md overflow-hidden bg-stone-100 shrink-0">
                       <img
                         src={sp.image}
                         alt={sp.title}
@@ -439,29 +486,20 @@ export default function CoworkingLandingPage() {
                       <div className="space-y-1.5">
                         <h3 className="text-base font-extrabold text-[#141414] truncate">{sp.title}</h3>
                         <p className="text-xs text-stone-600 line-clamp-2">{sp.subtitle}</p>
-                        <p className="text-xs font-bold text-[#141414] flex items-center gap-1.5 pt-0.5">
-                          <i className="fi fi-rr-user text-[11px] text-stone-500" aria-hidden="true" />
-                          <span>{sp.capacity}</span>
+                        <p className="text-xs font-bold text-[#141414] pt-0.5 tabular-nums">
+                          {sp.capacity}
                         </p>
 
-                        <div className="flex items-center gap-1.5 pt-1 text-stone-500">
-                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
-                            <i className="fi fi-rr-snowflake" aria-hidden="true" />
-                          </span>
-                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
-                            <i className="fi fi-rr-wifi" aria-hidden="true" />
-                          </span>
-                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
-                            <i className="fi fi-rr-cup-straw-alt" aria-hidden="true" />
-                          </span>
-                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
-                            <i className="fi fi-rr-print" aria-hidden="true" />
-                          </span>
+                        <div className="flex items-center gap-2 pt-1 text-stone-500">
+                          <FacilityIcon name="ac" className="h-4 w-4" />
+                          <FacilityIcon name="wifi" className="h-4 w-4" />
+                          <FacilityIcon name="drink" className="h-4 w-4" />
+                          <FacilityIcon name="print" className="h-4 w-4" />
                         </div>
                       </div>
 
                       <div className="flex items-end justify-between gap-2 pt-2 border-t border-stone-100">
-                        <div>
+                        <div className="tabular-nums">
                           <p className="text-sm font-extrabold text-[#D94E32]">{sp.priceLabel}</p>
                           <p className="text-[10px] text-stone-500">{sp.unitLabel}</p>
                         </div>
@@ -477,7 +515,7 @@ export default function CoworkingLandingPage() {
 
             {comingSoonSpaces.length > 0 && (
               <div className="pt-2 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                <p className="text-xs font-bold text-stone-600">
                   Segera Hadir ({comingSoonSpaces.length})
                 </p>
                 <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
@@ -485,7 +523,7 @@ export default function CoworkingLandingPage() {
                     <Link
                       key={sp.id}
                       href={localePath(`/ruang/${slugifyTitle(sp.title)}`)}
-                      className="snap-start shrink-0 w-[64vw] sm:w-56 rounded-xl bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition"
+                      className="snap-start shrink-0 w-[64vw] sm:w-56 rounded-lg bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition"
                     >
                       <div className="relative aspect-[4/3] bg-stone-100">
                         <img src={getSpaceImage(sp)} alt={sp.title} loading="lazy" className="h-full w-full object-cover" />
@@ -495,7 +533,7 @@ export default function CoworkingLandingPage() {
                       </div>
                       <div className="p-3 space-y-0.5">
                         <h3 className="text-xs font-bold text-[#141414] truncate">{sp.title}</h3>
-                        <p className="text-[11px] text-stone-500">{formatRupiah(sp.basePrice)}</p>
+                        <p className="text-[11px] text-stone-500 tabular-nums">{formatRupiah(sp.basePrice)}</p>
                       </div>
                     </Link>
                   ))}
@@ -504,80 +542,66 @@ export default function CoworkingLandingPage() {
             )}
           </section>
 
-          {/* 4. Sistem Poin ("Nugas Makin Hemat dengan Poin!" matching Ref 3) */}
           <section
             id="sistem-poin"
-            className="rounded-xl bg-white border border-stone-200 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+            className="border-t border-b border-stone-200 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
           >
             <div className="lg:col-span-5 space-y-2.5">
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414] leading-snug">
                 Nugas Makin Hemat dengan <span className="text-[#D94E32]">Poin!</span>
               </h2>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed max-w-sm">
                 Ada sistem poin otomatis yang siap nemenin produktivitas kamu dari pagi sampai malam.
               </p>
             </div>
 
             <div className="lg:col-span-7 relative pl-7 border-l border-dashed border-stone-300 space-y-8">
-              {/* Step 1 */}
               <div className="relative space-y-2">
-                <span className="absolute -left-[37px] top-0 flex h-5 w-5 items-center justify-center rounded bg-[#141414] text-white text-[10px]">
-                  <i className="fi fi-rr-moon-stars" aria-hidden="true" />
-                </span>
-                <span className="inline-block rounded bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-700">
+                <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#141414]" />
+                <span className="inline-block rounded bg-stone-200/70 px-2.5 py-0.5 text-[11px] font-bold text-stone-800 tabular-nums">
                   14.00 - 21.00 WIB
                 </span>
-                <h3 className="text-sm font-extrabold tracking-wide text-[#141414] uppercase">
+                <h3 className="text-sm font-extrabold tracking-wide text-[#141414]">
                   Kumpulkan Poin
                 </h3>
-                <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-[#FDF8F3] px-3.5 py-2">
-                  <span className="text-sm font-extrabold text-[#141414]">10%</span>
-                  <span className="text-xs font-semibold text-stone-700">Cashback Point</span>
-                </div>
+                <p className="text-sm font-extrabold text-[#141414] tabular-nums">
+                  10% Cashback Point
+                </p>
                 <p className="text-xs text-stone-600 leading-relaxed max-w-md">
                   Dapatkan cashback poin sebesar 10% dari setiap transaksi yang kamu lakukan. Makin sering
-                  nugas, makin banyak tabungan poinmu!
+                  nugas, makin banyak tabungan poinmu.
                 </p>
               </div>
 
-              {/* Step 2 */}
               <div className="relative space-y-2">
-                <span className="absolute -left-[37px] top-0 flex h-5 w-5 items-center justify-center rounded bg-amber-500 text-white text-[10px]">
-                  <i className="fi fi-rr-sun" aria-hidden="true" />
-                </span>
-                <span className="inline-block rounded bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                <span className="absolute -left-[35px] top-0.5 h-3.5 w-3.5 rounded-full bg-[#D94E32]" />
+                <span className="inline-block rounded bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 tabular-nums">
                   10.00 - 14.00 WIB
                 </span>
-                <h3 className="text-sm font-extrabold tracking-wide text-[#D94E32] uppercase">
+                <h3 className="text-sm font-extrabold tracking-wide text-[#D94E32]">
                   Tukar Poin
                 </h3>
                 <p className="text-xs text-stone-600 leading-relaxed max-w-md">
-                  Gunakan akumulasi poinmu untuk diskon pembayaran di sesi pagi hingga siang. Hemat pangkal
-                  nugas lancar!
+                  Gunakan akumulasi poinmu untuk diskon pembayaran di sesi pagi hingga siang.
                 </p>
-                <div className="border-l-2 border-[#141414] pl-3 text-[11px] font-semibold text-stone-700">
+                <p className="text-[11px] font-semibold text-stone-700">
                   Poin ditambahkan dan dipotong otomatis oleh sistem. Voucher berlaku selama 7 hari.
-                </div>
+                </p>
               </div>
             </div>
           </section>
 
-          {/* 5. FAQ Accordion Section */}
           <section id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-4 space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                FAQ
-              </p>
               <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
                 Pertanyaan yang sering diajukan
               </h2>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Masih bingung cara booking meja, aturan poin, atau fasilitas coworking di {venueTitle}? Cek
-                jawaban di samping.
+                Informasi seputar booking meja, aturan poin, dan fasilitas coworking di {venueTitle}.
               </p>
             </div>
 
-            <div className="lg:col-span-8 divide-y divide-stone-200 rounded-xl bg-white border border-stone-200">
+            <div className="lg:col-span-8 divide-y divide-stone-200 rounded-lg bg-white border border-stone-200">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
                 return (
@@ -602,7 +626,6 @@ export default function CoworkingLandingPage() {
             </div>
           </section>
 
-          {/* 6. Promos (if active) */}
           {promos.length > 0 && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
@@ -618,9 +641,9 @@ export default function CoworkingLandingPage() {
                   <Link
                     key={pr.id}
                     href={localePath(`/promo/${pr.slug || pr.id}`)}
-                    className="rounded-xl bg-white border border-stone-200 p-4 hover:border-[#141414] transition space-y-2"
+                    className="rounded-lg bg-white border border-stone-200 p-4 hover:border-[#141414] transition space-y-2"
                   >
-                    <span className="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <span className="inline-block rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                       {pr.discount_label || pr.category}
                     </span>
                     <h3 className="text-xs font-bold text-[#141414] line-clamp-1">{pr.title}</h3>
@@ -631,11 +654,12 @@ export default function CoworkingLandingPage() {
             </section>
           )}
 
-          {/* Footer */}
           <footer className="border-t border-stone-200 pt-8 pb-4 text-xs text-stone-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
               <p className="font-extrabold text-[#141414]">{brandDisplay}</p>
-              <p>{venueTitle} • {venue?.address || "Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta Selatan"}</p>
+              <p>
+                {venueTitle} • {venue?.address || "Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta Selatan"}
+              </p>
               <p>{footerBrand.copyright}</p>
             </div>
             <div className="flex flex-wrap gap-4 font-semibold">
