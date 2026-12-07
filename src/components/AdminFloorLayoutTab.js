@@ -117,7 +117,8 @@ export default function AdminFloorLayoutTab() {
     STUDY_ROOM: 85000,
     COLLABORATE_ROOM: 150000,
   });
-  const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "ERASER" or "SELECT"
+  const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "ERASER" or "ROTATE" or "SELECT"
+  const [defaultRotation, setDefaultRotation] = useState(0);
   const [selectedDeskKey, setSelectedDeskKey] = useState(null);
 
   const [newFloorName, setNewFloorName] = useState("");
@@ -230,13 +231,19 @@ export default function AdminFloorLayoutTab() {
       if (activeTool === "ERASER") {
         setDesks((prev) => prev.filter((d) => d._key !== existing._key));
         if (selectedDeskKey === existing._key) setSelectedDeskKey(null);
+      } else if (activeTool === "ROTATE") {
+        const nextRot = ((Number(existing.rotation) || 0) + 90) % 360;
+        setDesks((prev) =>
+          prev.map((d) => (d._key === existing._key ? { ...d, rotation: nextRot } : d))
+        );
+        setSelectedDeskKey(existing._key);
       } else {
         setSelectedDeskKey(existing._key);
       }
       return;
     }
 
-    if (activeTool === "ERASER" || activeTool === "SELECT") return;
+    if (activeTool === "ERASER" || activeTool === "ROTATE" || activeTool === "SELECT") return;
 
     const meta = CATEGORY_META[activeTool] || CATEGORY_META.INDIVIDUAL_DESK;
     const desiredW = activeTool === "COLLABORATE_ROOM" ? 3 : activeTool === "STUDY_ROOM" ? 2 : 1;
@@ -267,7 +274,7 @@ export default function AdminFloorLayoutTab() {
       height_cells: fitH,
       space_category: activeTool,
       hourly_price: meta.isFacility ? 0 : Number(categoryPrices[activeTool] ?? meta.defaultPrice),
-      rotation: 0,
+      rotation: defaultRotation,
     };
     setDesks((prev) => [...prev, newDesk]);
     setSelectedDeskKey(newKey);
@@ -510,6 +517,17 @@ export default function AdminFloorLayoutTab() {
                 ))}
               <button
                 type="button"
+                onClick={() => setActiveTool("ROTATE")}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  activeTool === "ROTATE"
+                    ? "border-amber-500 bg-amber-50 text-amber-800 ring-2 ring-amber-400/30"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                ↻ Putar (Klik Meja)
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTool("ERASER")}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
                   activeTool === "ERASER"
@@ -519,6 +537,29 @@ export default function AdminFloorLayoutTab() {
               >
                 Hapus Unit
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Arah Awal:</span>
+              {[
+                { deg: 0, label: "↑ 0°" },
+                { deg: 90, label: "→ 90°" },
+                { deg: 180, label: "↓ 180°" },
+                { deg: 270, label: "← 270°" },
+              ].map((opt) => (
+                <button
+                  key={opt.deg}
+                  type="button"
+                  onClick={() => setDefaultRotation(opt.deg)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    defaultRotation === opt.deg
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -683,6 +724,19 @@ export default function AdminFloorLayoutTab() {
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rot = Number(selectedDesk.rotation) || 0;
+                    const cat = selectedDesk.space_category;
+                    setDesks((prev) =>
+                      prev.map((d) => (d.space_category === cat ? { ...d, rotation: rot } : d))
+                    );
+                  }}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Terapkan Arah Ini ke Semua {CATEGORY_META[selectedDesk.space_category]?.label || "Kategori Ini"}
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
