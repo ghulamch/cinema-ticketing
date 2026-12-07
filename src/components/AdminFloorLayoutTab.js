@@ -256,14 +256,26 @@ export default function AdminFloorLayoutTab() {
 
     // 1-click 4-seat Group Desk cluster (2x2 per-seat shared table)
     if (activeTool === "GROUP_CLUSTER_4") {
-      if (x + 1 >= gridCols || y + 1 >= gridRows) return;
+      if (gridCols < 2 || gridRows < 2) {
+        setToast({ type: "error", text: "Ukuran grid minimal 2×2 untuk Blok Group." });
+        return;
+      }
+      const startX = Math.min(x, gridCols - 2);
+      const startY = Math.min(y, gridRows - 2);
       const cells = [
-        { cx: x, cy: y, rot: 180 },
-        { cx: x + 1, cy: y, rot: 180 },
-        { cx: x, cy: y + 1, rot: 0 },
-        { cx: x + 1, cy: y + 1, rot: 0 },
+        { cx: startX, cy: startY, rot: 180 },
+        { cx: startX + 1, cy: startY, rot: 180 },
+        { cx: startX, cy: startY + 1, rot: 0 },
+        { cx: startX + 1, cy: startY + 1, rot: 0 },
       ];
-      if (cells.some((c) => occupiedMap.has(`${c.cx},${c.cy}`))) return;
+      if (cells.some((c) => occupiedMap.has(`${c.cx},${c.cy}`))) {
+        setToast({
+          type: "error",
+          text: "Area 2×2 di posisi ini sudah terisi sebagian. Pilih area dengan 4 kotak kosong berdekatan.",
+        });
+        return;
+      }
+      setToast({ type: "", text: "" });
       const used = new Set(desks.map((d) => String(d.desk_number).toUpperCase()));
       let n = 1;
       const newCluster = cells.map((c, idx) => {
@@ -646,7 +658,13 @@ export default function AdminFloorLayoutTab() {
           </div>
 
           <p className="text-[11px] text-slate-500">
-            Klik kotak kosong untuk menempatkan meja/ruang sesuai kategori aktif. Klik meja yang sudah ada untuk mengedit kode kursi, kategori, ukuran, atau harga per jam.
+            {activeTool === "GROUP_CLUSTER_4"
+              ? "Mode Blok Group (4 Kursi) aktif: klik kotak kosong di grid yang memiliki ruang 2×2 untuk langsung menaruh 4 kursi saling berhadapan."
+              : activeTool === "ROTATE"
+                ? "Mode Putar aktif: klik meja mana saja di grid untuk memutar arahnya +90°."
+                : activeTool === "ERASER"
+                  ? "Mode Hapus aktif: klik meja/ruang di grid untuk menghapusnya."
+                  : "Klik kotak kosong untuk menempatkan meja/ruang sesuai kategori aktif. Klik meja yang sudah ada untuk mengedit kode kursi, arah hadap, atau ukuran."}
           </p>
 
           {/* 2D Grid Canvas */}
