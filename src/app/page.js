@@ -451,18 +451,18 @@ export default function CoworkingLandingPage() {
 
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 divide-y divide-stone-200 border-t border-b border-stone-200">
               {FACILITIES.map((fac) => (
-                <div key={fac.title} className="py-5 flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
+                <div key={fac.title} className="py-6 flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-4">
                     <span className="mt-0.5 text-[#D94E32] shrink-0">
-                      <FacilityIcon name={fac.icon} className="h-5 w-5" />
+                      <FacilityIcon name={fac.icon} className="h-6 w-6" />
                     </span>
-                    <div className="space-y-1">
-                      <h3 className="text-base font-extrabold text-[#141414] tabular-nums">{fac.title}</h3>
-                      <p className="text-sm text-stone-600 leading-relaxed">{fac.desc}</p>
+                    <div className="space-y-1.5">
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#141414] tabular-nums">{fac.title}</h3>
+                      <p className="text-sm sm:text-base text-stone-600 leading-relaxed">{fac.desc}</p>
                     </div>
                   </div>
                   {fac.acBadge && (
-                    <span className="rounded bg-[#0B1F44] px-2 py-0.5 text-[11px] font-bold text-white shrink-0">
+                    <span className="rounded bg-[#0B1F44] px-2.5 py-0.5 text-xs font-bold text-white shrink-0">
                       AC
                     </span>
                   )}
