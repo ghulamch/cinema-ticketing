@@ -13,12 +13,6 @@ function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
 }
 
-const MODE_LABELS = {
-  PER_DESK: "Per Meja",
-  WHOLE_ROOM: "Seluruh Ruangan",
-  HYBRID: "Per Meja / Seluruh Ruang",
-};
-
 const FALLBACK_IMAGE_BY_CATEGORY = {
   "Hot Desk": "/spaces/hot-desk.jpg",
   "Quiet Pod": "/spaces/quiet-pod.jpg",
@@ -34,7 +28,120 @@ function getSpaceImage(space) {
   return FALLBACK_IMAGE_BY_CATEGORY[space?.category] || "/spaces/hot-desk.jpg";
 }
 
-export default function WorkspaceLandingPage() {
+const FACILITIES = [
+  {
+    icon: "fi-rr-clock",
+    title: "08:00 - 22:00 WIB",
+    desc: "Jam operasional yang dirancang untuk mendukung produktivitas Anda sepanjang hari.",
+    acBadge: false,
+  },
+  {
+    icon: "fi-rr-wifi",
+    title: "High Speed WiFi",
+    desc: "Tersedia WiFi kecepatan tinggi 1Gbps yang meningkatkan efisiensi pekerjaan dan meeting online.",
+    acBadge: false,
+  },
+  {
+    icon: "fi-rr-print",
+    title: "Free Printing",
+    desc: "Kami menyediakan layanan printing gratis untuk dokumen penting yang Anda butuhkan.",
+    acBadge: false,
+  },
+  {
+    icon: "fi-rr-cup-straw-alt",
+    title: "Free Flow",
+    desc: "Air minum gratis yang dapat diisi ulang tersedia kapan saja selama sesi coworking Anda.",
+    acBadge: false,
+  },
+  {
+    icon: "fi-rr-smoking",
+    title: "Smoking Indoor",
+    desc: "Tersedia ruangan khusus ber-AC bagi Anda yang ingin bekerja sambil merokok dengan nyaman.",
+    acBadge: true,
+  },
+  {
+    icon: "fi-rr-ban",
+    title: "No-Smoking Indoor",
+    desc: "Tersedia juga zona fokus bebas asap rokok bagi Anda yang menginginkan udara segar.",
+    acBadge: true,
+  },
+  {
+    icon: "fi-rr-mosque",
+    title: "Musholla",
+    desc: "Jangan lupakan beribadah ketika bekerja. Kami menyediakan musholla yang bersih dan nyaman.",
+    acBadge: false,
+  },
+  {
+    icon: "fi-rr-snowflake",
+    title: "Fresh AC",
+    desc: "Dilengkapi pendingin ruangan di berbagai sudut untuk menciptakan suasana sejuk dan fokus.",
+    acBadge: false,
+  },
+];
+
+const DEFAULT_SPACE_TYPES = [
+  {
+    id: "individual-desk",
+    title: "Individual Desk",
+    subtitle: "Sendirian aja tapi nyaman!",
+    capacity: "1 Orang",
+    priceLabel: "Rp 45.000",
+    unitLabel: "/sesi /desk",
+    image: "/spaces/quiet-pod.jpg",
+  },
+  {
+    id: "group-desk",
+    title: "Group Desk",
+    subtitle: "Sendirian boleh, bareng-bareng juga boleh.",
+    capacity: "1 - 12 Orang",
+    priceLabel: "Rp 45.000",
+    unitLabel: "/sesi /desk",
+    image: "/spaces/hot-desk.jpg",
+  },
+  {
+    id: "study-room",
+    title: "Study Room",
+    subtitle: "Ruang privat untuk berkelompok, meeting, les privat, dll.",
+    capacity: "1 - 11 Orang",
+    priceLabel: "Rp 175.000",
+    unitLabel: "/sesi /ruangan",
+    image: "/spaces/hero-workspace.jpg",
+  },
+  {
+    id: "collaborate-room",
+    title: "Collaborate Room",
+    subtitle: "Ruang privat untuk kegiatan produktif skala besar.",
+    capacity: "1 - 23 Orang",
+    priceLabel: "Rp 350.000",
+    unitLabel: "/sesi /ruangan",
+    image: "/spaces/hero-workspace.jpg",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Apakah bisa pesan per meja saja atau harus satu ruangan penuh?",
+    a: "Keduanya bisa. Untuk area terbuka seperti Individual Desk atau Group Desk Anda bisa memilih meja tertentu di denah. Untuk Study Room dan Collaborate Room tersedia opsi sewa seluruh ruangan secara privat.",
+  },
+  {
+    q: "Bagaimana cara kerja sistem poin?",
+    a: "Setiap transaksi pada jam 14.00 - 21.00 WIB otomatis mendapatkan 10% Cashback Point. Akumulasi poin dapat langsung ditukarkan sebagai potongan diskon pada sesi pagi/siang (10.00 - 14.00 WIB) dan berlaku selama 7 hari.",
+  },
+  {
+    q: "Berapa lama meja yang saya pilih akan dikunci?",
+    a: "Begitu Anda memilih meja atau ruangan, sistem mengunci slot tersebut selama 10 menit agar tidak diambil pengguna lain sambil Anda menyelesaikan pembayaran.",
+  },
+  {
+    q: "Metode pembayaran apa saja yang tersedia?",
+    a: "Anda dapat membayar secara instan menggunakan QRIS maupun Virtual Account bank melalui integrasi PayBridge. Setelah lunas, kode QR Check-In langsung aktif di halaman Pesanan Saya.",
+  },
+  {
+    q: "Apakah fasilitas Free Flow dan Free Printing sudah termasuk harga sewa?",
+    a: "Ya, seluruh tamu yang memiliki reservasi aktif berhak menikmati High Speed WiFi 1Gbps, Free Flow air minum, akses Musholla, serta kuota Free Printing di lokasi.",
+  },
+];
+
+export default function CoworkingLandingPage() {
   const router = useRouter();
   const { lang, localePath, t } = useLang();
   const isId = lang === "id";
@@ -43,13 +150,11 @@ export default function WorkspaceLandingPage() {
 
   const [currentUser, setCurrentUser] = useState(null);
   const [venue, setVenue] = useState(null);
-  const [rooms, setRooms] = useState([]);
   const [availableSpaces, setAvailableSpaces] = useState([]);
   const [comingSoonSpaces, setComingSoonSpaces] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("ALL");
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -74,9 +179,8 @@ export default function WorkspaceLandingPage() {
           setAvailableSpaces(spacesRes.data.availableSpaces || []);
           setComingSoonSpaces(spacesRes.data.comingSoonSpaces || []);
         }
-        if (venueRes.success) {
-          if (venueRes.venue) setVenue(venueRes.venue);
-          setRooms(venueRes.rooms || []);
+        if (venueRes.success && venueRes.venue) {
+          setVenue(venueRes.venue);
         }
         if (promosRes.success) {
           setPromos((promosRes.promos || []).slice(0, 4));
@@ -86,41 +190,37 @@ export default function WorkspaceLandingPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(availableSpaces.map((s) => s.category).filter(Boolean)));
-    return ["ALL", ...unique];
-  }, [availableSpaces]);
-
-  const filteredAvailable = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return availableSpaces.filter((s) => {
-      const catMatch = activeCategory === "ALL" || s.category === activeCategory;
-      const qMatch =
-        !q ||
-        (s.title || "").toLowerCase().includes(q) ||
-        (s.category || "").toLowerCase().includes(q) ||
-        (s.amenities || "").toLowerCase().includes(q);
-      return catMatch && qMatch;
-    });
-  }, [availableSpaces, activeCategory, searchQuery]);
-
   const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Workmora").replace(
     /cin[eé]mora/gi,
     "Workmora"
   );
-  const rawVenueName = venue?.name || `${brandDisplay} Hub SCBD`;
-  const venueTitle = rawVenueName.replace(/cin[eé]mora/gi, "Workmora");
+  const venueTitle = String(venue?.name || `${brandDisplay} Hub SCBD`).replace(
+    /cin[eé]mora/gi,
+    "Workmora"
+  );
 
-  const facilitiesList = String(
-    venue?.facilities || "Wi-Fi 1Gbps, Specialty Coffee Bar, Monitor 4K, Printer, Soundproof Booth, Locker"
-  )
-    .split(",")
-    .map((f) => f.trim())
-    .filter(Boolean);
+  const displayedSpaces = useMemo(() => {
+    if (availableSpaces.length > 0) {
+      return availableSpaces.map((sp) => ({
+        id: sp.id,
+        href: `/ruang/${slugifyTitle(sp.title)}`,
+        title: sp.title,
+        subtitle: sp.amenities || sp.category,
+        capacity: sp.capacityLabel || "1 Orang",
+        priceLabel: formatRupiah(sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice),
+        unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
+        image: getSpaceImage(sp),
+      }));
+    }
+    return DEFAULT_SPACE_TYPES.map((item) => ({
+      ...item,
+      href: "/ruang",
+    }));
+  }, [availableSpaces]);
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414]">
-      {/* Solid Minimal Header (No Glassmorphism Slop) */}
+      {/* Solid Minimal Header */}
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3.5">
           <Link href={localePath("/")} className="flex items-center gap-2">
@@ -132,31 +232,32 @@ export default function WorkspaceLandingPage() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-stone-600">
-            <a href="#ruang-tersedia" className="hover:text-[#141414] transition">
-              {isId ? "Ruang & meja" : "Spaces"}
+          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-stone-600">
+            <a href="#fasilitas" className="hover:text-[#141414] transition">
+              Fasilitas
+            </a>
+            <a href="#pilihan-tempat" className="hover:text-[#141414] transition">
+              Pilihan Tempat
+            </a>
+            <a href="#sistem-poin" className="hover:text-[#141414] transition">
+              Sistem Poin
+            </a>
+            <a href="#faq" className="hover:text-[#141414] transition">
+              FAQ
             </a>
             <Link href={localePath("/lokasi")} className="hover:text-[#141414] transition">
-              {isId ? "Lokasi hub" : "Location"}
+              Lokasi
             </Link>
-            <Link href={localePath("/promo")} className="hover:text-[#141414] transition">
-              {t.promo}
-            </Link>
-            {currentUser && (
-              <Link href={localePath("/pesanan")} className="hover:text-[#141414] transition">
-                {t.myOrders}
-              </Link>
-            )}
           </nav>
 
           <div className="flex items-center gap-3">
             {currentUser ? (
               <Link
-                href={localePath("/profil")}
+                href={localePath("/pesanan")}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#141414] hover:border-stone-400 transition"
               >
-                <i className="fi fi-rr-user text-xs" aria-hidden="true" />
-                <span>{currentUser.fullName?.split(" ")[0] || "Akun"}</span>
+                <i className="fi fi-rr-receipt text-xs" aria-hidden="true" />
+                <span>{t.myOrders}</span>
               </Link>
             ) : (
               <Link
@@ -171,26 +272,26 @@ export default function WorkspaceLandingPage() {
               href={localePath("/ruang")}
               className="rounded-full bg-[#D94E32] px-4 sm:px-5 py-2 text-xs font-bold text-white hover:bg-[#c44228] transition"
             >
-              {isId ? "Booking Ruang" : "Book Space"}
+              Booking Meja
             </Link>
           </div>
         </div>
       </header>
 
       <main className="pb-28">
-        {/* Centered Editorial Hero + Reference-Inspired Scene & Foreground Phone Preview */}
+        {/* 1. Centered Editorial Hero (Reference Style) */}
         <section className="relative overflow-hidden bg-[#FDF8F3]">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-10 sm:pt-14 pb-8 text-center relative z-10 space-y-4">
             <h1 className="font-['Playfair_Display',Georgia,serif] text-4xl sm:text-6xl font-bold tracking-tight text-[#141414] leading-[1.06]">
               {isId ? (
                 <>
-                  Booking ruang kerja
+                  Booking coworking space
                   <br />
                   dalam 60 detik.
                 </>
               ) : (
                 <>
-                  Book your workspace
+                  Book coworking space
                   <br />
                   in 60 seconds.
                 </>
@@ -199,18 +300,17 @@ export default function WorkspaceLandingPage() {
 
             <p className="mx-auto max-w-md text-xs sm:text-sm text-stone-600 leading-relaxed">
               {isId
-                ? `Pilih hot desk, focus pod, atau sewa seluruh ruang meeting di ${venueTitle}. Kunci meja real-time 10 menit dan langsung check-in.`
-                : `Pick a hot desk, focus pod, or whole private meeting room at ${venueTitle} with real-time 10-minute lock and instant QR check-in.`}
+                ? `Pilih meja individu, meja grup, atau ruang privat di ${venueTitle}. Kunci meja real-time 10 menit, kumpulkan poin, dan check-in instan.`
+                : `Pick an individual desk, group table, or private study room at ${venueTitle} with 10-minute real-time desk lock and rewards points.`}
             </p>
 
-            {/* Tight, Intentional Primary CTA (No Boxy Oversized Slop) */}
             <div className="flex flex-col items-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => router.push(localePath("/ruang"))}
                 className="inline-flex items-center gap-2.5 rounded-full bg-[#141414] px-6 py-3 text-xs sm:text-sm font-bold text-white hover:bg-[#292524] transition"
               >
-                <span>{isId ? "Pilih Meja atau Ruangan" : "Select Desk or Room"}</span>
+                <span>Pilih Meja atau Ruangan</span>
                 <span aria-hidden="true">→</span>
               </button>
 
@@ -223,30 +323,27 @@ export default function WorkspaceLandingPage() {
             </div>
           </div>
 
-          {/* Wide Working Space Visual + Foreground Landscape Phone Desk-Map Preview */}
           <div className="relative mx-auto max-w-6xl px-0 sm:px-6">
-            <div className="relative h-[280px] sm:h-[400px] md:h-[450px] w-full overflow-hidden sm:rounded-t-2xl border-t border-stone-200/60">
+            <div className="relative h-[270px] sm:h-[390px] md:h-[440px] w-full overflow-hidden sm:rounded-t-2xl border-t border-stone-200/60">
               <img
                 src="/spaces/hero-workspace.jpg"
                 alt={venueTitle}
                 className="h-full w-full object-cover object-center"
               />
-              {/* Soft warm cream top fade blending scene into hero sky */}
               <div className="pointer-events-none absolute inset-x-0 top-0 h-24 sm:h-36 bg-gradient-to-b from-[#FDF8F3] via-[#FDF8F3]/65 to-transparent" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FDF8F3] to-transparent" />
 
-              {/* Landscape Phone Mockup Echoing Reference POV */}
-              <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[290px] sm:w-[360px] rounded-[22px] bg-[#141414] p-2 shadow-2xl border border-stone-700">
-                <div className="rounded-[15px] bg-white px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[290px] sm:w-[360px] rounded-[20px] bg-[#141414] p-2 shadow-2xl border border-stone-700">
+                <div className="rounded-[14px] bg-white px-3.5 py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#D94E32]">
-                      Live Desk Map
+                      Coworking Live Map
                     </p>
                     <p className="text-xs font-extrabold text-[#141414] truncate">
-                      Open Hot Desk • Meja A3 &amp; A4
+                      Group Desk &amp; Study Room
                     </p>
                     <p className="text-[10px] text-stone-500">
-                      Lock 10 menit • Mulai Rp45.000/sesi
+                      Lock 10 menit • Cashback 10% Poin
                     </p>
                   </div>
                   <Link
@@ -262,117 +359,114 @@ export default function WorkspaceLandingPage() {
         </section>
 
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 space-y-16">
-          {/* Section 1: Available Workspaces */}
-          <section id="ruang-tersedia" className="space-y-5">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div>
+          {/* 2. Fasilitas Coworking Space (Grid 8 Items matching Ref 1) */}
+          <section id="fasilitas" className="space-y-6">
+            <div className="max-w-xl space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
+                Fasilitas Lengkap
+              </p>
+              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
+                Semua kebutuhan kerja tersedia di 1 lokasi
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {FACILITIES.map((fac) => (
+                <div
+                  key={fac.title}
+                  className="relative rounded-xl bg-white border border-stone-200 p-5 space-y-3"
+                >
+                  {fac.acBadge && (
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded bg-[#0B1F44] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <i className="fi fi-rr-snowflake text-[9px]" aria-hidden="true" />
+                      AC
+                    </span>
+                  )}
+
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#FDF8F3] border border-stone-200 text-[#D94E32]">
+                    <i className={`fi ${fac.icon} text-lg leading-none`} aria-hidden="true" />
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-extrabold text-[#141414]">{fac.title}</h3>
+                    <p className="text-xs text-stone-600 leading-relaxed">{fac.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Macam-Macam Tempat / Tipe Ruang (2x2 Horizontal Cards matching Ref 2) */}
+          <section id="pilihan-tempat" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                  {isId ? "Pilihan Ruang Kerja" : "Available Workspaces"}
+                  Macam-Macam Tempat
                 </p>
                 <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
-                  {t.nowPlaying}
+                  Pilih ruang sesuai gaya kerjamu
                 </h2>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative w-full sm:w-52">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={isId ? "Cari ruang..." : "Search space..."}
-                    className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 pl-8 text-xs text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:outline-none"
-                  />
-                  <i
-                    className="fi fi-rr-search absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"
-                    aria-hidden="true"
-                  />
-                </div>
-
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setActiveCategory(cat)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      activeCategory === cat
-                        ? "bg-[#141414] text-white"
-                        : "bg-white border border-stone-200 text-stone-600 hover:border-stone-300"
-                    }`}
-                  >
-                    {cat === "ALL" ? (isId ? "Semua" : "All") : cat}
-                  </button>
-                ))}
-              </div>
+              <Link href={localePath("/ruang")} className="text-xs font-bold text-[#141414] hover:underline">
+                Lihat semua ruangan &amp; sesi →
+              </Link>
             </div>
 
             {loading ? (
-              <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="min-w-[250px] sm:min-w-0 h-72 rounded-xl bg-stone-200/70 animate-pulse"
-                  />
+                  <div key={i} className="h-44 rounded-xl bg-stone-200/70 animate-pulse" />
                 ))}
               </div>
-            ) : filteredAvailable.length === 0 ? (
-              <div className="rounded-xl bg-white border border-stone-200 p-8 text-center space-y-3">
-                <p className="text-sm font-bold text-[#141414]">
-                  {isId
-                    ? "Belum ada ruang kerja yang cocok dengan filter."
-                    : "No workspaces match your current filter."}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveCategory("ALL");
-                    setSearchQuery("");
-                  }}
-                  className="rounded-lg bg-[#141414] px-4 py-2 text-xs font-bold text-white"
-                >
-                  Reset Filter
-                </button>
-              </div>
             ) : (
-              <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
-                {filteredAvailable.map((sp) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {displayedSpaces.slice(0, 4).map((sp) => (
                   <Link
                     key={sp.id}
-                    href={localePath(`/ruang/${slugifyTitle(sp.title)}`)}
-                    className="snap-start shrink-0 w-[76vw] sm:w-auto group rounded-xl bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition flex flex-col"
+                    href={localePath(sp.href)}
+                    className="group rounded-xl bg-white border border-stone-200 p-4 flex flex-col sm:flex-row gap-4 hover:border-[#141414] transition"
                   >
-                    <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+                    <div className="w-full sm:w-44 h-44 sm:h-40 rounded-lg overflow-hidden bg-stone-100 shrink-0">
                       <img
-                        src={getSpaceImage(sp)}
+                        src={sp.image}
                         alt={sp.title}
                         loading="lazy"
                         className="h-full w-full object-cover group-hover:scale-[1.03] transition duration-300"
                       />
-                      <span className="absolute top-2.5 left-2.5 rounded-md bg-[#141414]/85 px-2 py-0.5 text-[10px] font-bold text-white">
-                        {sp.category}
-                      </span>
-                      <span className="absolute bottom-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#141414]">
-                        {MODE_LABELS[sp.bookingMode] || "Per Meja"}
-                      </span>
                     </div>
 
-                    <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-bold text-[#141414] line-clamp-1">{sp.title}</h3>
-                        <p className="text-[11px] font-medium text-stone-500">
-                          {sp.capacityLabel} • {sp.durationFormatted}
+                    <div className="flex-1 flex flex-col justify-between space-y-3 min-w-0">
+                      <div className="space-y-1.5">
+                        <h3 className="text-base font-extrabold text-[#141414] truncate">{sp.title}</h3>
+                        <p className="text-xs text-stone-600 line-clamp-2">{sp.subtitle}</p>
+                        <p className="text-xs font-bold text-[#141414] flex items-center gap-1.5 pt-0.5">
+                          <i className="fi fi-rr-user text-[11px] text-stone-500" aria-hidden="true" />
+                          <span>{sp.capacity}</span>
                         </p>
-                        <p className="text-[11px] text-stone-500 line-clamp-1">{sp.amenities}</p>
-                      </div>
-                      <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between">
-                        <div>
-                          <p className="text-[10px] text-stone-400">Mulai dari</p>
-                          <p className="text-xs font-extrabold text-[#141414]">
-                            {formatRupiah(sp.basePrice)}
-                          </p>
+
+                        <div className="flex items-center gap-1.5 pt-1 text-stone-500">
+                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
+                            <i className="fi fi-rr-snowflake" aria-hidden="true" />
+                          </span>
+                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
+                            <i className="fi fi-rr-wifi" aria-hidden="true" />
+                          </span>
+                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
+                            <i className="fi fi-rr-cup-straw-alt" aria-hidden="true" />
+                          </span>
+                          <span className="h-6 w-6 rounded border border-stone-200 inline-flex items-center justify-center text-[10px]">
+                            <i className="fi fi-rr-print" aria-hidden="true" />
+                          </span>
                         </div>
-                        <span className="text-[11px] font-bold text-[#D94E32] group-hover:translate-x-0.5 transition">
-                          {t.buyTicket} →
+                      </div>
+
+                      <div className="flex items-end justify-between gap-2 pt-2 border-t border-stone-100">
+                        <div>
+                          <p className="text-sm font-extrabold text-[#D94E32]">{sp.priceLabel}</p>
+                          <p className="text-[10px] text-stone-500">{sp.unitLabel}</p>
+                        </div>
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#D94E32] text-white text-xs font-bold group-hover:bg-[#141414] transition">
+                          ↗
                         </span>
                       </div>
                     </div>
@@ -380,113 +474,135 @@ export default function WorkspaceLandingPage() {
                 ))}
               </div>
             )}
+
+            {comingSoonSpaces.length > 0 && (
+              <div className="pt-2 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                  Segera Hadir ({comingSoonSpaces.length})
+                </p>
+                <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
+                  {comingSoonSpaces.map((sp) => (
+                    <Link
+                      key={sp.id}
+                      href={localePath(`/ruang/${slugifyTitle(sp.title)}`)}
+                      className="snap-start shrink-0 w-[64vw] sm:w-56 rounded-xl bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition"
+                    >
+                      <div className="relative aspect-[4/3] bg-stone-100">
+                        <img src={getSpaceImage(sp)} alt={sp.title} loading="lazy" className="h-full w-full object-cover" />
+                        <span className="absolute top-2 left-2 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                          Segera Hadir
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-0.5">
+                        <h3 className="text-xs font-bold text-[#141414] truncate">{sp.title}</h3>
+                        <p className="text-[11px] text-stone-500">{formatRupiah(sp.basePrice)}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
-          {/* Section 2: Coming Soon Carousel (Horizontal on Mobile & Desktop) */}
-          {comingSoonSpaces.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                    {isId ? "Area Baru Segera Dibuka" : "Opening Soon"}
-                  </p>
-                  <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl font-bold text-[#141414]">
-                    {t.comingSoon}
-                  </h2>
+          {/* 4. Sistem Poin ("Nugas Makin Hemat dengan Poin!" matching Ref 3) */}
+          <section
+            id="sistem-poin"
+            className="rounded-xl bg-white border border-stone-200 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+          >
+            <div className="lg:col-span-5 space-y-2.5">
+              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414] leading-snug">
+                Nugas Makin Hemat dengan <span className="text-[#D94E32]">Poin!</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Ada sistem poin otomatis yang siap nemenin produktivitas kamu dari pagi sampai malam.
+              </p>
+            </div>
+
+            <div className="lg:col-span-7 relative pl-7 border-l border-dashed border-stone-300 space-y-8">
+              {/* Step 1 */}
+              <div className="relative space-y-2">
+                <span className="absolute -left-[37px] top-0 flex h-5 w-5 items-center justify-center rounded bg-[#141414] text-white text-[10px]">
+                  <i className="fi fi-rr-moon-stars" aria-hidden="true" />
+                </span>
+                <span className="inline-block rounded bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-700">
+                  14.00 - 21.00 WIB
+                </span>
+                <h3 className="text-sm font-extrabold tracking-wide text-[#141414] uppercase">
+                  Kumpulkan Poin
+                </h3>
+                <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-[#FDF8F3] px-3.5 py-2">
+                  <span className="text-sm font-extrabold text-[#141414]">10%</span>
+                  <span className="text-xs font-semibold text-stone-700">Cashback Point</span>
                 </div>
-                <Link
-                  href={localePath("/ruang?tab=COMING_SOON")}
-                  className="text-xs font-bold text-[#141414] hover:underline"
-                >
-                  {t.viewAll} →
-                </Link>
+                <p className="text-xs text-stone-600 leading-relaxed max-w-md">
+                  Dapatkan cashback poin sebesar 10% dari setiap transaksi yang kamu lakukan. Makin sering
+                  nugas, makin banyak tabungan poinmu!
+                </p>
               </div>
 
-              <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
-                {comingSoonSpaces.map((sp) => (
-                  <Link
-                    key={sp.id}
-                    href={localePath(`/ruang/${slugifyTitle(sp.title)}`)}
-                    className="snap-start shrink-0 w-[64vw] sm:w-60 rounded-xl bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition"
-                  >
-                    <div className="relative aspect-[4/3] bg-stone-100">
-                      <img
-                        src={getSpaceImage(sp)}
-                        alt={sp.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute top-2.5 left-2.5 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                        {t.soonLabel}
+              {/* Step 2 */}
+              <div className="relative space-y-2">
+                <span className="absolute -left-[37px] top-0 flex h-5 w-5 items-center justify-center rounded bg-amber-500 text-white text-[10px]">
+                  <i className="fi fi-rr-sun" aria-hidden="true" />
+                </span>
+                <span className="inline-block rounded bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                  10.00 - 14.00 WIB
+                </span>
+                <h3 className="text-sm font-extrabold tracking-wide text-[#D94E32] uppercase">
+                  Tukar Poin
+                </h3>
+                <p className="text-xs text-stone-600 leading-relaxed max-w-md">
+                  Gunakan akumulasi poinmu untuk diskon pembayaran di sesi pagi hingga siang. Hemat pangkal
+                  nugas lancar!
+                </p>
+                <div className="border-l-2 border-[#141414] pl-3 text-[11px] font-semibold text-stone-700">
+                  Poin ditambahkan dan dipotong otomatis oleh sistem. Voucher berlaku selama 7 hari.
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. FAQ Accordion Section */}
+          <section id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-4 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
+                FAQ
+              </p>
+              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
+                Pertanyaan yang sering diajukan
+              </h2>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Masih bingung cara booking meja, aturan poin, atau fasilitas coworking di {venueTitle}? Cek
+                jawaban di samping.
+              </p>
+            </div>
+
+            <div className="lg:col-span-8 divide-y divide-stone-200 rounded-xl bg-white border border-stone-200">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div key={item.q} className="p-4 sm:p-5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                      className="flex w-full items-center justify-between gap-4 text-left"
+                      aria-expanded={isOpen}
+                    >
+                      <span className="text-xs sm:text-sm font-bold text-[#141414]">{item.q}</span>
+                      <span className="text-base font-bold text-stone-500 shrink-0">
+                        {isOpen ? "−" : "+"}
                       </span>
-                    </div>
-                    <div className="p-3.5 space-y-1">
-                      <h3 className="text-xs font-bold text-[#141414] line-clamp-1">{sp.title}</h3>
-                      <p className="text-[11px] text-stone-500">{sp.category}</p>
-                      <p className="text-[11px] font-bold text-[#141414]">{formatRupiah(sp.basePrice)}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Section 3: Asymmetric Single-Venue Showcase + Zones List */}
-          <section className="rounded-xl bg-white border border-stone-200 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-6 space-y-4">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#D94E32]">
-                  {isId ? "1 Lokasi Flagship" : "Single Flagship Hub"}
-                </p>
-                <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl font-bold text-[#141414]">
-                  {venueTitle}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600">
-                  {venue?.address || "Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta Selatan"}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {facilitiesList.map((fac) => (
-                  <span
-                    key={fac}
-                    className="rounded-md bg-[#FDF8F3] border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-stone-700"
-                  >
-                    {fac}
-                  </span>
-                ))}
-              </div>
-              <Link
-                href={localePath("/lokasi")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#141414] hover:underline pt-1"
-              >
-                {isId ? "Lihat detail jam operasional & fasilitas →" : "View hub hours & amenities →"}
-              </Link>
-            </div>
-
-            <div className="lg:col-span-6 divide-y divide-stone-200 border-t lg:border-t-0 lg:border-l border-stone-200 lg:pl-8 pt-4 lg:pt-0">
-              {(rooms.length > 0
-                ? rooms
-                : [
-                    { id: 1, name: "Zona A — Open Hot Desk", room_type: "OPEN_DESK", total_capacity: 24 },
-                    { id: 2, name: "Zona B — Focus Quiet Pods", room_type: "QUIET_POD", total_capacity: 8 },
-                    { id: 3, name: "Boardroom Sudirman", room_type: "MEETING_ROOM", total_capacity: 10 },
-                    { id: 4, name: "Executive Private Suite", room_type: "PRIVATE_OFFICE", total_capacity: 6 },
-                  ]
-              ).map((rm) => (
-                <div key={rm.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold text-[#141414]">{rm.name}</p>
-                    <p className="text-[11px] text-stone-500">{rm.room_type}</p>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2.5 text-xs text-stone-600 leading-relaxed pr-6">{item.a}</p>
+                    )}
                   </div>
-                  <span className="text-xs font-semibold text-stone-700 shrink-0">
-                    {rm.total_capacity} meja
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
-          {/* Section 4: Promos (Only if promos exist) */}
+          {/* 6. Promos (if active) */}
           {promos.length > 0 && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
@@ -519,15 +635,15 @@ export default function WorkspaceLandingPage() {
           <footer className="border-t border-stone-200 pt-8 pb-4 text-xs text-stone-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
               <p className="font-extrabold text-[#141414]">{brandDisplay}</p>
-              <p>{footerBrand.taglineId}</p>
+              <p>{venueTitle} • {venue?.address || "Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta Selatan"}</p>
               <p>{footerBrand.copyright}</p>
             </div>
             <div className="flex flex-wrap gap-4 font-semibold">
               <Link href={localePath("/lokasi")} className="hover:text-[#141414]">
-                {t.cinemasLabel}
+                Lokasi
               </Link>
               <Link href={localePath("/ruang")} className="hover:text-[#141414]">
-                {t.moviesLabel}
+                Pilihan Ruang
               </Link>
               <Link href={localePath("/pusat-bantuan")} className="hover:text-[#141414]">
                 {t.helpCenter}
