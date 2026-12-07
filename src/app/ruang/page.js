@@ -36,21 +36,6 @@ function formatDateHeading(isoDate) {
   });
 }
 
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7 text-[#141414]" aria-hidden="true">
-      <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M7.5 9.5L11 18.5L14 11.5L17 18.5L20.5 9.5"
-        stroke="#D94E32"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 const HOUR_OPTIONS = Array.from({ length: 15 }, (_, idx) => {
   const h = 8 + idx;
   return `${String(h).padStart(2, "0")}:00`;
@@ -66,9 +51,9 @@ export default function UserBookingDashboardPage() {
   const router = useRouter();
   const { localePath, t } = useLang();
   const liveBrand = useLiveBrand();
-  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Workmora").replace(
-    /cin[eé]mora/gi,
-    "Workmora"
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(
+    /cin[eé]mora|workmora/gi,
+    "Studyholic"
   );
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -454,19 +439,16 @@ export default function UserBookingDashboardPage() {
   }, [desks]);
 
   const venueTitle = String(venue?.name || `${brandDisplay} Hub SCBD`).replace(
-    /cin[eé]mora/gi,
-    "Workmora"
+    /cin[eé]mora|workmora/gi,
+    "Studyholic"
   );
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
-          <Link href={localePath("/")} className="flex items-center gap-2.5">
-            <BrandMark />
-            <span className="text-base sm:text-lg font-extrabold tracking-tight text-[#141414]">
-              {brandDisplay}
-            </span>
+          <Link href={localePath("/")} className="flex items-center">
+            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">

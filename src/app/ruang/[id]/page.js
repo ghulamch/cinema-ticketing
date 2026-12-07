@@ -438,7 +438,7 @@ function SpaceDetailContent() {
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
-      <SiteHeader selectedCity={venue?.name || "Workmora Hub SCBD"} />
+      <SiteHeader selectedCity={venue?.name || "Studyholic Hub SCBD"} />
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-6 pb-28 space-y-6">
         <div className="text-xs text-slate-500">
@@ -486,7 +486,7 @@ function SpaceDetailContent() {
                   <span>•</span>
                   <span>Durasi Sesi: {space.duration_minutes} Menit</span>
                   <span>•</span>
-                  <span>Lokasi: {venue?.name || "Workmora Hub SCBD"}</span>
+                  <span>Lokasi: {venue?.name || "Studyholic Hub SCBD"}</span>
                 </div>
 
                 <div className="flex flex-wrap items-baseline gap-4 pt-1">
@@ -587,7 +587,7 @@ function SpaceDetailContent() {
                             </p>
                           </div>
                           <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
-                            {venue?.name || "Workmora Hub SCBD"}
+                            {venue?.name || "Studyholic Hub SCBD"}
                           </span>
                         </div>
 

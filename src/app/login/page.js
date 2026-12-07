@@ -7,21 +7,12 @@ import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
 
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7 text-[#141414]" aria-hidden="true">
-      <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2" />
-      <path d="M7.5 9.5L11 18.5L14 11.5L17 18.5L20.5 9.5" stroke="#D94E32" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const { lang, localePath } = useLang();
   const isId = lang === "id";
   const liveBrand = useLiveBrand();
-  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Workmora").replace(/cin[eé]mora/gi, "Workmora");
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(/cin[eé]mora|workmora/gi, "Studyholic");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -83,9 +74,8 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] flex flex-col selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="w-full border-b border-stone-200/80 px-4 sm:px-8 lg:px-12 py-4 flex items-center justify-between">
-        <Link href={localePath("/")} className="flex items-center gap-2.5">
-          <BrandMark />
-          <span className="text-lg font-extrabold tracking-tight text-[#141414]">{brandDisplay}</span>
+        <Link href={localePath("/")} className="flex items-center">
+          <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
         </Link>
         <Link href={localePath("/")} className="text-sm font-semibold text-stone-600 hover:text-[#141414] transition">
           ← {isId ? "Kembali ke Beranda" : "Back to Home"}

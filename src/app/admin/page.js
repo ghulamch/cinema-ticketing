@@ -600,7 +600,7 @@ export default function AdminDashboardPage() {
         ...r,
         studio_type: r.room_type || r.studio_type || "OPEN_DESK",
         cinema_id: r.venue_id || r.cinema_id || 1,
-        cinema_name: r.venue_name || r.cinema_name || "Workmora Hub SCBD",
+        cinema_name: r.venue_name || r.cinema_name || "Studyholic Hub SCBD",
         cinema_city: r.venue_city || r.cinema_city || "JAKARTA",
       }));
       const slotsList = (raw.slots || raw.schedules || []).map((sl) => ({
@@ -612,7 +612,7 @@ export default function AdminDashboardPage() {
         studio_name: sl.room_name || sl.studio_name,
         studio_type: sl.room_type || sl.studio_type,
         cinema_id: sl.venue_id || sl.cinema_id || 1,
-        cinema_name: sl.venue_name || sl.cinema_name || "Workmora Hub SCBD",
+        cinema_name: sl.venue_name || sl.cinema_name || "Studyholic Hub SCBD",
       }));
 
       setDashboardData({

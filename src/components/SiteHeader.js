@@ -81,11 +81,8 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Left: Brand Logo + City Selector Pill */}
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
-          <Link href={localePath("/")} className="flex items-baseline gap-1" aria-label={`${BRAND.brandName} Beranda`}>
-            <span className="text-xl sm:text-2xl font-bold tracking-tight">
-              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
-              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
-            </span>
+          <Link href={localePath("/")} className="flex items-center" aria-label={`${BRAND.brandName} Beranda`}>
+            <img src="/logo_studyholic.svg" alt={BRAND.brandName} className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <Link
@@ -99,7 +96,7 @@ export function SiteHeader({
                 clipRule="evenodd"
               />
             </svg>
-            <span>{selectedCity || "Workmora Hub SCBD"}</span>
+            <span>{selectedCity || "Studyholic Hub SCBD"}</span>
           </Link>
         </div>
 

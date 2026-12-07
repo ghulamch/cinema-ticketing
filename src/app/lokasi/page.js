@@ -38,7 +38,7 @@ export default function LokasiPage() {
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
-      <SiteHeader selectedCity={venue?.name || "Workmora Hub SCBD"} />
+      <SiteHeader selectedCity={venue?.name || "Studyholic Hub SCBD"} />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-28 space-y-6">
         <div className="text-xs text-slate-500">
