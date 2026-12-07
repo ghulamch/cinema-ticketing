@@ -13,7 +13,7 @@ export async function initDatabase({ force = false } = {}) {
   }
 
   const runInit = async () => {
-    if (!force) {
+    if (!force && globalThis.__cinepolosSchemaUpgradedV2) {
       try {
         const quickCheck = await query(
           `SELECT (SELECT COUNT(*) FROM public.spaces)::int AS s_cnt, (SELECT COUNT(*) FROM public.venues)::int AS v_cnt`
@@ -38,8 +38,13 @@ export async function initDatabase({ force = false } = {}) {
           IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='promos' AND column_name='target_movie_ids') THEN
             ALTER TABLE public.promos RENAME COLUMN target_movie_ids TO target_space_ids;
           END IF;
-          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='cinema_id') THEN
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='cinema_id')
+             AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='venue_id') THEN
             ALTER TABLE public.users RENAME COLUMN cinema_id TO venue_id;
+          END IF;
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='schedule_id')
+             AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='slot_id') THEN
+            ALTER TABLE public.bookings RENAME COLUMN schedule_id TO slot_id;
           END IF;
         END $$;
       `);
@@ -587,6 +592,7 @@ export async function initDatabase({ force = false } = {}) {
   globalThis.__cinepolosDbInitPromise = runInit()
     .then((res) => {
       globalThis.__cinepolosDbInitialized = true;
+      globalThis.__cinepolosSchemaUpgradedV2 = true;
       return res;
     })
     .finally(() => {
