@@ -153,7 +153,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-[#141414] py-3.5 text-sm font-bold text-white hover:bg-[#292524] transition disabled:opacity-50"
+              className="w-full rounded-full bg-[#D94E32] py-3.5 text-sm font-bold text-white hover:bg-[#c44228] transition disabled:opacity-50"
             >
               {loading ? (isId ? "Memproses..." : "Signing in...") : (isId ? "Masuk" : "Sign In")}
             </button>
