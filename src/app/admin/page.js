@@ -985,9 +985,9 @@ export default function AdminDashboardPage() {
         exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
       });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${cinemas.length} cabang bioskop berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${cinemas.length} lokasi coworking berhasil diunduh ke Excel.`);
       } else {
-        showToast("warning", "Data Kosong", "Belum ada data cabang bioskop untuk diekspor.");
+        showToast("warning", "Data Kosong", "Belum ada data lokasi untuk diekspor.");
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -5245,46 +5245,48 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* TAB: KELOLA CABANG BIOSKOP (ADMIN UTAMA) */}
+            {/* TAB: PROFIL LOKASI COWORKING */}
             {activeTab === "cinemas" && isAdmin && dashboardData && (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-zinc-200">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-stone-200">
                   <div>
-                    <h2 className="text-sm font-bold text-zinc-900">Cabang Bioskop</h2>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-500 tabular-nums">
-                      <span className="font-semibold text-zinc-800">{dashboardData.cinemas?.length || 1} Cabang</span>
-                      <span className="text-zinc-300">•</span>
-                      <span>{dashboardData.studios?.length || 0} Studio</span>
+                    <h2 className="font-['Playfair_Display',Georgia,serif] text-xl font-bold text-[#141414]">
+                      Profil Lokasi Studyholic
+                    </h2>
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-stone-500 tabular-nums">
+                      <span className="font-semibold text-[#141414]">1 Lokasi Utama</span>
+                      <span className="text-stone-300">•</span>
+                      <span>{dashboardData.studios?.length || 0} Lantai</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleExportCinemas}
-                      className="px-3.5 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200/90 text-zinc-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs hover:border-zinc-300 transition"
-                      title="Ekspor Direktori Bioskop & Studio ke Excel (.xlsx)"
+                      className="px-3.5 py-2 bg-white hover:bg-stone-50 border border-stone-200 text-[#141414] rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                      title="Ekspor Profil Lokasi & Lantai ke Excel (.xlsx)"
                     >
-                      <IconDownload className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Ekspor Bioskop & Studio (.xlsx)</span>
+                      <IconDownload className="w-3.5 h-3.5 text-[#D94E32]" />
+                      <span className="hidden sm:inline">Ekspor Lokasi &amp; Lantai (.xlsx)</span>
                       <span className="sm:hidden">.xlsx</span>
                     </button>
 
                     <button
-                      onClick={() => setCinemaModalOpen(true)}
-                      className="px-3.5 py-1.5 bg-[#18181B] hover:bg-zinc-800 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
+                      onClick={() => setActiveTab("floor-layout")}
+                      className="px-4 py-2 bg-[#D94E32] hover:bg-[#c44228] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                     >
-                      <IconPlus className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Tambah Cabang Bioskop</span>
+                      <span>Atur Denah Lantai</span>
+                      <IconChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Cinema Branches Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Single Venue Card */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {dashboardData.cinemas?.map((cinema) => {
-                    const cinemaStudios = dashboardData.studios?.filter(
+                    const venueFloors = dashboardData.studios?.filter(
                       (st) => Number(st.cinema_id) === Number(cinema.id)
                     ) || [];
-                    const totalCapacity = cinemaStudios.reduce(
+                    const totalCapacity = venueFloors.reduce(
                       (acc, st) => acc + (Number(st.total_capacity) || 0),
                       0
                     );
@@ -5292,40 +5294,37 @@ export default function AdminDashboardPage() {
                     return (
                       <div
                         key={cinema.id}
-                        className="border border-zinc-200/90 rounded-2xl p-5 bg-white hover:border-amber-400 transition hover:shadow-sm space-y-3"
+                        className="border border-stone-200 rounded-2xl p-6 bg-white hover:border-[#D94E32]/50 transition shadow-2xs space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="inline-block text-[10px] tabular-nums font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 mb-1.5">
-                              {cinema.city || "JABODETABEK"}
+                            <span className="inline-block text-[10px] tabular-nums font-bold px-2.5 py-0.5 rounded-full bg-[#D94E32]/10 text-[#D94E32] mb-1.5 uppercase tracking-wider">
+                              {cinema.city || "JAKARTA"}
                             </span>
-                            <h3 className="font-bold text-zinc-900 text-sm leading-snug">
+                            <h3 className="font-bold text-[#141414] text-base leading-snug">
                               {cinema.name}
                             </h3>
                           </div>
-                          <span className="text-[10px] tabular-nums px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full font-medium">
+                          <span className="text-[10px] tabular-nums px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full font-bold">
                             Operasional
                           </span>
                         </div>
 
-                        <p className="text-xs text-zinc-600 leading-relaxed">
-                          {cinema.address || "Pusat Perbelanjaan & Hiburan Keluarga"}
+                        <p className="text-xs text-stone-600 leading-relaxed">
+                          {cinema.address || "Studyholic Coworking Hub"}
                         </p>
 
-                        <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-600">
+                        <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
                           <div>
-                            <span className="font-bold text-zinc-900 tabular-nums">{cinemaStudios.length}</span> Studio
-                            <span className="text-zinc-300 mx-1.5">•</span>
-                            <span className="font-bold text-zinc-900 tabular-nums">{totalCapacity}</span> Kursi
+                            <span className="font-bold text-[#141414] tabular-nums">{venueFloors.length}</span> Lantai
+                            <span className="text-stone-300 mx-1.5">•</span>
+                            <span className="font-bold text-[#141414] tabular-nums">{totalCapacity}</span> Kursi / Unit
                           </div>
                           <button
-                            onClick={() => {
-                              setSelectedCinemaId(cinema.id);
-                              setActiveTab("schedules");
-                            }}
-                            className="text-xs font-semibold text-[var(--brand-accent)] hover:underline flex items-center gap-1"
+                            onClick={() => setActiveTab("floor-layout")}
+                            className="text-xs font-bold text-[#D94E32] hover:underline flex items-center gap-1 cursor-pointer"
                           >
-                            <span>Lihat Jadwal</span>
+                            <span>Kelola Denah</span>
                             <IconChevronRight className="w-3 h-3" />
                           </button>
                         </div>
@@ -6517,7 +6516,7 @@ export default function AdminDashboardPage() {
 
                       {userForm.role !== "ADMIN" && userForm.role !== "USER" && (
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cabang Bioskop</label>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Lokasi Studyholic</label>
                           {isCinemaOfficer && currentUser?.cinemaId ? (
                             <input
                               type="text"
