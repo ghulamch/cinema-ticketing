@@ -4,9 +4,9 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { SiteHeader } from "@/components/SiteHeader";
 import { useLang } from "@/lib/i18n";
-import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -27,6 +27,11 @@ function PaymentPageContent() {
   const router = useRouter();
   const { lang, localePath } = useLang();
   const isId = lang === "id";
+  const liveBrand = useLiveBrand();
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(
+    /cin[eé]mora|workmora/gi,
+    "Studyholic"
+  );
 
   const code = decodeURIComponent(String(params?.code || ""));
   const [booking, setBooking] = useState(null);
@@ -168,36 +173,47 @@ function PaymentPageContent() {
   const discountAmount = Math.max(0, subtotal + serviceFeeTotal + channelFeeTotal - totalPaid);
 
   return (
-    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
-      <SiteHeader />
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
+        <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
+          <Link href={localePath("/")} className="flex items-center">
+            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
+            <Link href={localePath("/ruang")} className="hover:text-[#141414]">
+              Booking Meja
+            </Link>
+            <Link href={localePath("/pesanan")} className="hover:text-[#141414]">
+              Pesanan Saya
+            </Link>
+          </nav>
+
+          <Link
+            href={localePath("/pesanan")}
+            className="rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-[#141414] hover:bg-stone-50"
+          >
+            ← Semua Pesanan
+          </Link>
+        </div>
+      </header>
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 pb-24 space-y-6">
-        <div className="text-xs text-slate-500 truncate">
-          <Link href={localePath("/")} className="hover:underline">
-            {isId ? "Beranda" : "Home"}
-          </Link>{" "}
-          /{" "}
-          <Link href={localePath("/pesanan")} className="hover:underline">
-            {isId ? "Pesanan Saya" : "My Orders"}
-          </Link>{" "}
-          / <strong className="text-slate-800">{isId ? "Pembayaran" : "Payment"} ({code})</strong>
-        </div>
-
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => router.push(localePath("/pesanan"))}
-              className="w-8 h-8 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-700"
+              className="w-8 h-8 rounded-full border border-stone-200 bg-white hover:bg-stone-50 flex items-center justify-center text-[#141414] cursor-pointer"
               aria-label={isId ? "Kembali" : "Back"}
             >
               ←
             </button>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-                {isId ? "Pembayaran Tiket" : "Ticket Payment"}
+              <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
+                {isId ? "Pembayaran Booking" : "Booking Payment"}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-stone-500">
                 {isId
                   ? "Selesaikan pembayaran sebelum batas waktu berakhir agar kursi tidak terlepas."
                   : "Complete payment before expiration to secure your seats."}
@@ -408,7 +424,7 @@ function PaymentPageContent() {
                       type="button"
                       disabled={checkingStatus}
                       onClick={() => handleCheckStatus(false)}
-                      className="w-full rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] py-3 text-xs sm:text-sm font-bold text-white disabled:opacity-50 transition shadow-xs"
+                      className="w-full rounded-full bg-[#D94E32] hover:bg-[#c44228] py-3 text-xs sm:text-sm font-bold text-white disabled:opacity-50 transition shadow-xs cursor-pointer"
                     >
                       {checkingStatus
                         ? isId ? "Memeriksa Status..." : "Checking Status..."
@@ -424,25 +440,20 @@ function PaymentPageContent() {
               )}
             </div>
 
-            {/* Right 2 cols: Booking & Breakdown Summary */}
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs">
-              <div className="p-5 flex items-start gap-3.5 border-b border-slate-100">
-                <img
-                  src={booking.poster_src || "/poster-hunger-games.jpg"}
-                  alt={booking.movie_title || "Film"}
-                  className="w-16 aspect-[2/3] rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200/70"
-                />
+            {/* Right 2 cols: Booking & Invoice Breakdown Summary */}
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-xs">
+              <div className="p-5 flex items-start gap-3.5 border-b border-stone-100">
                 <div className="min-w-0 space-y-1">
-                  <span className="text-[10px] font-mono font-bold text-[var(--brand-primary)]">
+                  <span className="inline-block font-mono text-[11px] font-extrabold rounded-md bg-[#FDF8F3] border border-stone-200 px-2 py-0.5 text-[#D94E32]">
                     {booking.booking_code}
                   </span>
-                  <h2 className="text-sm font-extrabold text-slate-900 leading-snug">
-                    {booking.movie_title || `Film ${BRAND.brandName}`}
+                  <h2 className="text-sm font-extrabold text-[#141414] leading-snug pt-1">
+                    {booking.space_title || booking.movie_title || `${brandDisplay} Space`}
                   </h2>
-                  <p className="text-[11px] font-semibold text-slate-600">
-                    {booking.cinema_name || BRAND.brandName} • {booking.studio_name || "Studio 1"}
+                  <p className="text-[11px] font-semibold text-stone-600">
+                    {booking.venue_name || booking.cinema_name || brandDisplay} • {booking.room_name || booking.studio_name || "Lantai 1"}
                   </p>
-                  <p className="text-[11px] text-slate-500 tabular-nums">
+                  <p className="text-[11px] text-stone-500 tabular-nums">
                     {booking.show_date
                       ? new Date(booking.show_date).toLocaleDateString(isId ? "id-ID" : "en-US", {
                           day: "numeric",
@@ -450,28 +461,34 @@ function PaymentPageContent() {
                           year: "numeric",
                         })
                       : "-"}{" "}
-                    • {booking.show_time ? `${String(booking.show_time).slice(0, 5)} WIB` : "-"}
+                    • {booking.show_time
+                      ? booking.end_time
+                        ? `${String(booking.show_time).slice(0, 5)} – ${String(booking.end_time).slice(0, 5)} WIB`
+                        : `${String(booking.show_time).slice(0, 5)} WIB`
+                      : "-"}
                   </p>
                 </div>
               </div>
 
-              <div className="p-5 space-y-2.5 text-xs text-slate-600">
+              <div className="p-5 space-y-2.5 text-xs text-stone-600">
                 <div className="flex justify-between gap-3">
                   <span>{isId ? "Kursi Dipilih" : "Selected Seats"}</span>
-                  <strong className="text-slate-900 text-right">{booking.seats_list || "-"}</strong>
+                  <strong className="text-[#D94E32] text-right">{booking.seats_list || booking.desks_list || "-"}</strong>
                 </div>
                 <div className="flex justify-between">
                   <span>
-                    {isId ? "Harga Tiket" : "Ticket Price"} ({seatCount}×)
+                    {isId ? "Sewa Kursi / Ruang" : "Space Rental"} ({seatCount}×)
                   </span>
-                  <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(subtotal)}</span>
+                  <span className="font-semibold text-[#141414] tabular-nums">{formatRupiah(subtotal)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>
-                    {isId ? "Biaya Layanan" : "Service Fee"} ({seatCount}×)
-                  </span>
-                  <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(serviceFeeTotal)}</span>
-                </div>
+                {serviceFeeTotal > 0 && (
+                  <div className="flex justify-between">
+                    <span>
+                      {isId ? "Biaya Layanan" : "Service Fee"} ({seatCount}×)
+                    </span>
+                    <span className="font-semibold text-[#141414] tabular-nums">{formatRupiah(serviceFeeTotal)}</span>
+                  </div>
+                )}
                 {channelFeeTotal > 0 && (
                   <div className="flex justify-between">
                     <span>{isId ? "Biaya Pembayaran" : "Payment Fee"}</span>
@@ -499,7 +516,7 @@ function PaymentPageContent() {
 
 export default function PaymentPage() {
   return (
-    <Suspense fallback={<div style={AMBIENT_BG} className="min-h-screen" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FDF8F3]" />}>
       <PaymentPageContent />
     </Suspense>
   );
