@@ -234,7 +234,6 @@ export default function CoworkingLandingPage() {
   const [currentUser, setCurrentUser] = useState(null);
   const [venue, setVenue] = useState(null);
   const [availableSpaces, setAvailableSpaces] = useState([]);
-  const [comingSoonSpaces, setComingSoonSpaces] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
@@ -260,7 +259,6 @@ export default function CoworkingLandingPage() {
         if (spacesRes.success && spacesRes.data) {
           setVenue(spacesRes.data.venue || null);
           setAvailableSpaces(spacesRes.data.availableSpaces || []);
-          setComingSoonSpaces(spacesRes.data.comingSoonSpaces || []);
         }
         if (venueRes.success && venueRes.venue) {
           setVenue(venueRes.venue);
@@ -510,34 +508,6 @@ export default function CoworkingLandingPage() {
                     </div>
                   </Link>
                 ))}
-              </div>
-            )}
-
-            {comingSoonSpaces.length > 0 && (
-              <div className="pt-2 space-y-3">
-                <p className="text-xs font-bold text-stone-600">
-                  Segera Hadir ({comingSoonSpaces.length})
-                </p>
-                <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
-                  {comingSoonSpaces.map((sp) => (
-                    <Link
-                      key={sp.id}
-                      href={localePath(`/ruang/${slugifyTitle(sp.title)}`)}
-                      className="snap-start shrink-0 w-[64vw] sm:w-56 rounded-lg bg-white border border-stone-200 overflow-hidden hover:border-[#141414] transition"
-                    >
-                      <div className="relative aspect-[4/3] bg-stone-100">
-                        <img src={getSpaceImage(sp)} alt={sp.title} loading="lazy" className="h-full w-full object-cover" />
-                        <span className="absolute top-2 left-2 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          Segera Hadir
-                        </span>
-                      </div>
-                      <div className="p-3 space-y-0.5">
-                        <h3 className="text-xs font-bold text-[#141414] truncate">{sp.title}</h3>
-                        <p className="text-[11px] text-stone-500 tabular-nums">{formatRupiah(sp.basePrice)}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
               </div>
             )}
           </section>
