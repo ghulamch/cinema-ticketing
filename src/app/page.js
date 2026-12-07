@@ -310,18 +310,30 @@ export default function CoworkingLandingPage() {
 
   const displayedSpaces = useMemo(() => {
     if (availableSpaces.length > 0) {
-      return availableSpaces.map((sp, idx) => ({
-        id: sp.id,
-        href: `/ruang/${slugifyTitle(sp.title)}`,
-        title: sp.title,
-        subtitle: formatAmenities(sp.amenities) || sp.category,
-        capacity: sp.capacityLabel || "1 Orang",
-        priceLabel: formatRupiah(
-          sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice
-        ),
-        unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
-        image: getSpaceImage(sp, idx),
-      }));
+      const LEGACY_TITLE_MAP = {
+        "open hot desk pass": "Individual Desk",
+        "focus quiet pod": "Group Desk",
+        "collaboration meeting room": "Study Room",
+        "executive private office": "Collaborate Room",
+      };
+      return availableSpaces.slice(0, 4).map((sp, idx) => {
+        const cleanTitle =
+          LEGACY_TITLE_MAP[String(sp.title || "").trim().toLowerCase()] ||
+          sp.title ||
+          DEFAULT_SPACE_TYPES[idx]?.title;
+        return {
+          id: sp.id,
+          href: `/ruang/${slugifyTitle(sp.title)}`,
+          title: cleanTitle,
+          subtitle: formatAmenities(sp.amenities) || sp.category,
+          capacity: sp.capacityLabel || DEFAULT_SPACE_TYPES[idx]?.capacity || "1 Orang",
+          priceLabel: formatRupiah(
+            sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice
+          ),
+          unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
+          image: getSpaceImage(sp, idx),
+        };
+      });
     }
     return DEFAULT_SPACE_TYPES.map((item) => ({
       ...item,
