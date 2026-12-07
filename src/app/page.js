@@ -304,7 +304,7 @@ export default function CoworkingLandingPage() {
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3.5">
+        <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
           <Link href={localePath("/")} className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#141414] text-white text-xs font-extrabold">
               W
@@ -403,8 +403,8 @@ export default function CoworkingLandingPage() {
             </div>
           </div>
 
-          <div className="relative mx-auto max-w-6xl px-0 sm:px-6">
-            <div className="relative h-[260px] sm:h-[380px] md:h-[430px] w-full overflow-hidden sm:rounded-t-2xl">
+          <div className="relative w-full">
+            <div className="relative h-[280px] sm:h-[420px] lg:h-[520px] w-full overflow-hidden">
               <img
                 src="/spaces/hero-workspace.jpg"
                 alt={venueTitle}
@@ -416,7 +416,7 @@ export default function CoworkingLandingPage() {
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 space-y-20">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-14 space-y-20">
           <section id="fasilitas" className="space-y-8">
             <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-[#141414]">
               Fasilitas Coworking Space
