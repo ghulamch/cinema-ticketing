@@ -10,8 +10,8 @@ export async function GET(request) {
     await ensurePromosTable();
     const res = await query(
       `SELECT id, slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms,
-              target_movie_id, target_movie_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active, created_at
-       FROM promos
+              target_space_id, target_space_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active, created_at
+       FROM public.promos
        ORDER BY id DESC`
     );
     return NextResponse.json({ success: true, promos: res.rows });
@@ -35,11 +35,17 @@ export async function POST(request) {
     const baseSlug = slugifyPromo(title) || "promo";
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
 
-    const targetMovieIdsJson = JSON.stringify(Array.isArray(body.target_movie_ids) ? body.target_movie_ids.map(Number) : []);
+    const targetSpaceIdsJson = JSON.stringify(
+      Array.isArray(body.target_space_ids)
+        ? body.target_space_ids.map(Number)
+        : Array.isArray(body.target_movie_ids)
+          ? body.target_movie_ids.map(Number)
+          : []
+    );
     const targetPaymentMethodsJson = JSON.stringify(Array.isArray(body.target_payment_methods) ? body.target_payment_methods : []);
 
     const res = await query(
-      `INSERT INTO promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_movie_id, target_movie_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active)
+      `INSERT INTO public.promos (slug, title, subtitle, description, code, discount_label, category, image_url, valid_until, terms, target_space_id, target_space_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
        RETURNING *`,
       [
@@ -49,12 +55,12 @@ export async function POST(request) {
         (body.description || "").trim() || null,
         (body.code || "").trim().toUpperCase() || null,
         (body.discount_label || "").trim() || null,
-        (body.category || "Tiket").trim(),
+        (body.category || "Ruang Kerja").trim(),
         (body.image_url || "").trim() || null,
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
-        body.target_movie_id ? Number(body.target_movie_id) : null,
-        targetMovieIdsJson,
+        body.target_space_id || body.target_movie_id ? Number(body.target_space_id || body.target_movie_id) : null,
+        targetSpaceIdsJson,
         targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
         Math.max(0, Number(body.min_spend || 0)),
@@ -81,11 +87,17 @@ export async function PUT(request) {
       return NextResponse.json({ success: false, error: "ID promo tidak valid." }, { status: 400 });
     }
 
-    const targetMovieIdsJson = JSON.stringify(Array.isArray(body.target_movie_ids) ? body.target_movie_ids.map(Number) : []);
+    const targetSpaceIdsJson = JSON.stringify(
+      Array.isArray(body.target_space_ids)
+        ? body.target_space_ids.map(Number)
+        : Array.isArray(body.target_movie_ids)
+          ? body.target_movie_ids.map(Number)
+          : []
+    );
     const targetPaymentMethodsJson = JSON.stringify(Array.isArray(body.target_payment_methods) ? body.target_payment_methods : []);
 
     const res = await query(
-      `UPDATE promos
+      `UPDATE public.promos
        SET title = $1,
            subtitle = $2,
            description = $3,
@@ -95,8 +107,8 @@ export async function PUT(request) {
            image_url = $7,
            valid_until = $8,
            terms = $9,
-           target_movie_id = $10,
-           target_movie_ids = $11,
+           target_space_id = $10,
+           target_space_ids = $11,
            target_payment_methods = $12,
            min_tickets = $13,
            min_spend = $14,
@@ -111,12 +123,12 @@ export async function PUT(request) {
         (body.description || "").trim() || null,
         (body.code || "").trim().toUpperCase() || null,
         (body.discount_label || "").trim() || null,
-        (body.category || "Tiket").trim(),
+        (body.category || "Ruang Kerja").trim(),
         (body.image_url || "").trim() || null,
         (body.valid_until || "").trim() || null,
         (body.terms || "").trim() || null,
-        body.target_movie_id ? Number(body.target_movie_id) : null,
-        targetMovieIdsJson,
+        body.target_space_id || body.target_movie_id ? Number(body.target_space_id || body.target_movie_id) : null,
+        targetSpaceIdsJson,
         targetPaymentMethodsJson,
         Math.max(1, Number(body.min_tickets || 1)),
         Math.max(0, Number(body.min_spend || 0)),

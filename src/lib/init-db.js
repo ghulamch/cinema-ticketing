@@ -2,7 +2,7 @@ import { query } from "./db.js";
 import { hashSecret } from "./password.js";
 import brandConfig from "../config/brand.json" with { type: "json" };
 
-const BRAND_NAME = brandConfig.brandName || "Cinémora";
+const BRAND_NAME = brandConfig.brandName || "Workmora";
 
 export async function initDatabase({ force = false } = {}) {
   if (!force && globalThis.__cinepolosDbInitialized) {
@@ -13,526 +13,544 @@ export async function initDatabase({ force = false } = {}) {
   }
 
   const runInit = async () => {
-    // Fast-path check: if core tables already exist with data, skip 40+ DDL/seed round-trips
     if (!force) {
       try {
         const quickCheck = await query(
-          `SELECT (SELECT COUNT(*) FROM movies)::int AS m_cnt, (SELECT COUNT(*) FROM cinemas)::int AS c_cnt`
+          `SELECT (SELECT COUNT(*) FROM public.spaces)::int AS s_cnt, (SELECT COUNT(*) FROM public.venues)::int AS v_cnt`
         );
-        if (quickCheck.rows[0]?.m_cnt > 0 && quickCheck.rows[0]?.c_cnt > 0) {
+        if (quickCheck.rows[0]?.s_cnt > 0 && quickCheck.rows[0]?.v_cnt > 0) {
           globalThis.__cinepolosDbInitialized = true;
           return { success: true, fastSkipped: true };
         }
       } catch {
-        // Table doesn't exist yet, proceed with full initialization
+        // Table doesn't exist yet, proceed with migration & initialization
       }
     }
-  // 1. Enum user_role & Table users (ADMIN, OFFICER, KASIR, USER)
-  await query(`
-    DO $$
-    BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
-        CREATE TYPE user_role AS ENUM ('ADMIN', 'OFFICER', 'KASIR', 'USER');
-      END IF;
-    END $$;
-  `);
 
-  await query(`
-    CREATE TABLE IF NOT EXISTS public.users (
-      id BIGSERIAL PRIMARY KEY,
-      name VARCHAR(255) NOT NULL,
-      email VARCHAR(255) NOT NULL UNIQUE,
-      phone_number VARCHAR(50) NOT NULL,
-      password_hash VARCHAR(255) NOT NULL,
-      role user_role DEFAULT 'USER',
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Idempotent migration: standardize role ENUM cleanly to ('ADMIN', 'OFFICER', 'KASIR', 'USER')
-  await query(`
-    DO $$
-    DECLARE
-      col_udt TEXT;
-      has_legacy BOOLEAN;
-    BEGIN
-      SELECT udt_name INTO col_udt
-      FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'role';
-
-      SELECT EXISTS (
-        SELECT 1
-        FROM pg_enum e
-        JOIN pg_type t ON e.enumtypid = t.oid
-        WHERE t.typname = 'user_role'
-          AND e.enumlabel IN ('PETUGAS_BIOSKOP', 'PETUGAS_OUTLET')
-      ) INTO has_legacy;
-
-      IF col_udt IS NOT NULL AND col_udt <> 'user_role' THEN
-        UPDATE public.users
-        SET role = 'USER'
-        WHERE role IS NULL OR UPPER(TRIM(role::text)) IN ('CUSTOMER', '');
-
-        ALTER TABLE public.users ALTER COLUMN role DROP DEFAULT;
-        ALTER TABLE public.users
-          ALTER COLUMN role TYPE user_role USING (
-            CASE
-              WHEN UPPER(TRIM(role::text)) = 'ADMIN' THEN 'ADMIN'::user_role
-              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_BIOSKOP', 'OFFICER') THEN 'OFFICER'::user_role
-              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_OUTLET', 'KASIR') THEN 'KASIR'::user_role
-              ELSE 'USER'::user_role
-            END
-          );
-        ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
-      ELSIF has_legacy THEN
-        CREATE TYPE user_role_v2 AS ENUM ('ADMIN', 'OFFICER', 'KASIR', 'USER');
-        ALTER TABLE public.users ALTER COLUMN role DROP DEFAULT;
-        ALTER TABLE public.users
-          ALTER COLUMN role TYPE user_role_v2 USING (
-            CASE
-              WHEN UPPER(TRIM(role::text)) = 'ADMIN' THEN 'ADMIN'::user_role_v2
-              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_BIOSKOP', 'OFFICER') THEN 'OFFICER'::user_role_v2
-              WHEN UPPER(TRIM(role::text)) IN ('PETUGAS_OUTLET', 'KASIR') THEN 'KASIR'::user_role_v2
-              ELSE 'USER'::user_role_v2
-            END
-          );
-        DROP TYPE user_role;
-        ALTER TYPE user_role_v2 RENAME TO user_role;
-        ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'USER'::user_role;
-      ELSE
-        UPDATE public.users SET role = 'USER'::user_role WHERE role IS NULL;
-      END IF;
-    END $$;
-  `);
-
-  // 2. Table cinemas
-  await query(`
-    CREATE TABLE IF NOT EXISTS cinemas (
-      id SERIAL PRIMARY KEY,
-      name VARCHAR(255) NOT NULL,
-      city VARCHAR(100) NOT NULL,
-      address TEXT NOT NULL
-    );
-  `);
-
-  // 3. Table studios
-  await query(`
-    CREATE TABLE IF NOT EXISTS studios (
-      id SERIAL PRIMARY KEY,
-      cinema_id INTEGER NOT NULL,
-      name VARCHAR(100) NOT NULL,
-      studio_type VARCHAR(50) DEFAULT 'REGULAR',
-      total_capacity INTEGER NOT NULL,
-      CONSTRAINT fk_studios_cinema_id_cinemas FOREIGN KEY (cinema_id) REFERENCES cinemas(id) ON DELETE CASCADE
-    );
-  `);
-
-  // 4. Table seats
-  await query(`
-    CREATE TABLE IF NOT EXISTS seats (
-      id SERIAL PRIMARY KEY,
-      studio_id INTEGER NOT NULL,
-      row_label VARCHAR(2) NOT NULL,
-      seat_number INTEGER NOT NULL,
-      seat_tier VARCHAR(50) DEFAULT 'STANDARD',
-      price_multiplier DECIMAL(4,2) DEFAULT 1.00,
-      CONSTRAINT fk_seats_studio_id_studios FOREIGN KEY (studio_id) REFERENCES studios(id) ON DELETE CASCADE,
-      CONSTRAINT uq_physical_seat UNIQUE (studio_id, row_label, seat_number)
-    );
-  `);
-
-  // 5. Table movies
-  await query(`
-    CREATE TABLE IF NOT EXISTS movies (
-      id SERIAL PRIMARY KEY,
-      title VARCHAR(255) NOT NULL,
-      genre VARCHAR(255) NOT NULL,
-      duration_minutes INTEGER NOT NULL,
-      age_rating VARCHAR(50) NOT NULL,
-      release_date DATE NOT NULL,
-      status VARCHAR(50) DEFAULT 'NOW_SHOWING',
-      poster_src VARCHAR(255),
-      trailer_id VARCHAR(50),
-      badge_format VARCHAR(100),
-      synopsis TEXT
-    );
-  `);
-
-  // 6. Table schedules
-  await query(`
-    CREATE TABLE IF NOT EXISTS schedules (
-      id BIGSERIAL PRIMARY KEY,
-      movie_id INTEGER NOT NULL,
-      studio_id INTEGER NOT NULL,
-      show_date DATE NOT NULL,
-      start_time TIME NOT NULL,
-      end_time TIME NOT NULL,
-      base_price DECIMAL(10,2) NOT NULL,
-      status VARCHAR(50) DEFAULT 'OPEN',
-      CONSTRAINT fk_schedules_movie_id_movies FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE RESTRICT,
-      CONSTRAINT fk_schedules_studio_id_studios FOREIGN KEY (studio_id) REFERENCES studios(id) ON DELETE RESTRICT,
-      CONSTRAINT uq_studio_timeslot UNIQUE (studio_id, show_date, start_time)
-    );
-  `);
-
-  // 7. Table bookings
-  await query(`
-    CREATE TABLE IF NOT EXISTS bookings (
-      id BIGSERIAL PRIMARY KEY,
-      booking_code VARCHAR(50) NOT NULL UNIQUE,
-      user_id BIGINT,
-      schedule_id BIGINT NOT NULL,
-      total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-      status VARCHAR(50) DEFAULT 'PENDING',
-      expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT fk_bookings_user_id_users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
-      CONSTRAINT fk_bookings_schedule_id_schedules FOREIGN KEY (schedule_id) REFERENCES schedules(id) ON DELETE RESTRICT
-    );
-  `);
-
-  // Idempotent migration: allow bookings.user_id to be NULL on user deletion (preserve booking/payment history)
-  await query(`
-    DO $$
-    DECLARE
-      fk_name TEXT;
-    BEGIN
-      ALTER TABLE bookings ALTER COLUMN user_id DROP NOT NULL;
-      FOR fk_name IN
-        SELECT conname
-        FROM pg_constraint
-        WHERE conrelid = 'bookings'::regclass
-          AND confrelid = 'users'::regclass
-          AND contype = 'f'
-          AND confdeltype <> 'n'
-      LOOP
-        EXECUTE format('ALTER TABLE bookings DROP CONSTRAINT %I', fk_name);
-      END LOOP;
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'bookings'::regclass
-          AND confrelid = 'users'::regclass
-          AND contype = 'f'
-          AND confdeltype = 'n'
-      ) THEN
-        ALTER TABLE bookings
-          ADD CONSTRAINT fk_bookings_user_id_users
-          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
-      END IF;
-    END $$;
-  `);
-
-  // 8. Table booking_seats
-  await query(`
-    CREATE TABLE IF NOT EXISTS booking_seats (
-      id BIGSERIAL PRIMARY KEY,
-      booking_id BIGINT NOT NULL,
-      schedule_id BIGINT NOT NULL,
-      seat_id INTEGER NOT NULL,
-      final_price DECIMAL(10,2) NOT NULL,
-      seat_status VARCHAR(50) DEFAULT 'LOCKED',
-      qr_token VARCHAR(255) NOT NULL UNIQUE,
-      checked_in_at TIMESTAMP WITH TIME ZONE,
-      CONSTRAINT fk_booking_seats_booking_id_bookings FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
-      CONSTRAINT fk_booking_seats_schedule_id_schedules FOREIGN KEY (schedule_id) REFERENCES schedules(id) ON DELETE RESTRICT,
-      CONSTRAINT fk_booking_seats_seat_id_seats FOREIGN KEY (seat_id) REFERENCES seats(id) ON DELETE RESTRICT,
-      CONSTRAINT uq_schedule_seat UNIQUE (schedule_id, seat_id)
-    );
-  `);
-
-  // 9. Table payments
-  await query(`
-    CREATE TABLE IF NOT EXISTS payments (
-      id BIGSERIAL PRIMARY KEY,
-      booking_id BIGINT NOT NULL,
-      payer_name VARCHAR(255) NOT NULL,
-      payment_method VARCHAR(50) NOT NULL,
-      amount_paid DECIMAL(12,2) NOT NULL,
-      payment_status VARCHAR(50) DEFAULT 'UNPAID',
-      paid_at TIMESTAMP WITH TIME ZONE,
-      CONSTRAINT fk_payments_booking_id_bookings FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
-    );
-  `);
-
-  // 10. Table audit_logs
-  await query(`
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id BIGSERIAL PRIMARY KEY,
-      table_name VARCHAR(100) NOT NULL,
-      record_id BIGINT NOT NULL,
-      action_type VARCHAR(50) NOT NULL,
-      old_values JSONB NOT NULL,
-      new_values JSONB NOT NULL,
-      changed_by VARCHAR(100) NOT NULL,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // SEED INITIAL DATA IF EMPTY
-  const cinemaCheck = await query("SELECT COUNT(*) FROM cinemas");
-  if (parseInt(cinemaCheck.rows[0].count, 10) === 0) {
-    // Seed Cinema
-    const cinemaRes = await query(
-      `INSERT INTO cinemas (name, city, address)
-       VALUES ($1, 'JABODETABEK', 'Jl. M.H. Thamrin No. 1, Jakarta Pusat')
-       RETURNING id`,
-      [`${BRAND_NAME} Grand Mall Jakarta`]
-    );
-    const cinemaId = cinemaRes.rows[0].id;
-
-    // Seed Studios
-    const std1 = await query(
-      `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Studio 1 Regular', 'REGULAR', 64) RETURNING id`,
-      [cinemaId]
-    );
-    const std2 = await query(
-      `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, 'Macro Cinema Studio', 'MACRO_POLOS', 64) RETURNING id`,
-      [cinemaId]
-    );
-    const std3 = await query(
-      `INSERT INTO studios (cinema_id, name, studio_type, total_capacity)
-       VALUES ($1, $2, 'VIPOLOS', 32) RETURNING id`,
-      [cinemaId, `${BRAND_NAME} VIP Studio`]
-    );
-
-    const studioIds = [std1.rows[0].id, std2.rows[0].id, std3.rows[0].id];
-
-    // Seed Seats for first studio (Rows A to H, 1 to 8)
-    const rows = ["A", "B", "C", "D", "E", "F", "G", "H"];
-    for (const sId of studioIds) {
-      for (const r of rows) {
-        for (let num = 1; num <= 8; num++) {
-          await query(
-            `INSERT INTO seats (studio_id, row_label, seat_number, seat_tier, price_multiplier)
-             VALUES ($1, $2, $3, 'STANDARD', 1.00)
-             ON CONFLICT DO NOTHING`,
-            [sId, r, num]
-          );
-        }
+    // Auto-migrate legacy cinema columns/tables if upgrading from cinema-ticketing
+    try {
+      await query(`
+        DO $$
+        BEGIN
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='promos' AND column_name='target_movie_id') THEN
+            ALTER TABLE public.promos RENAME COLUMN target_movie_id TO target_space_id;
+          END IF;
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='promos' AND column_name='target_movie_ids') THEN
+            ALTER TABLE public.promos RENAME COLUMN target_movie_ids TO target_space_ids;
+          END IF;
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='cinema_id') THEN
+            ALTER TABLE public.users RENAME COLUMN cinema_id TO venue_id;
+          END IF;
+        END $$;
+      `);
+      const hasLegacyMovies = await query(
+        `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='movies') AS legacy`
+      );
+      if (hasLegacyMovies.rows[0]?.legacy) {
+        await query(`
+          DROP TABLE IF EXISTS
+            public.booking_seats,
+            public.seat_locks,
+            public.payments,
+            public.bookings,
+            public.schedules,
+            public.seats,
+            public.studios,
+            public.movies,
+            public.cinemas
+          CASCADE;
+        `);
       }
+    } catch {
+      // Ignore if fresh database
     }
-  }
 
-  // Seed Movies if empty
-  const movieCheck = await query("SELECT COUNT(*) FROM movies");
-  if (parseInt(movieCheck.rows[0].count, 10) === 0) {
-    const movieData = [
-      {
-        title: "The Hunger Games: The Ballad of Songbirds & Snakes",
-        genre: "Aksi, Petualangan, Fiksi Ilmiah",
-        duration: 157,
-        ageRating: "13+",
-        releaseDate: "2024-11-15",
-        status: "NOW_SHOWING",
-        posterSrc: "/poster-hunger-games.jpg",
-        trailerId: "RzTia1A5c0o",
-        badgeFormat: "Macro 2D",
-        synopsis: "Perjalanan masa muda Coriolanus Snow sebelum menjadi Presiden tiran Panem.",
-      },
-      {
-        title: "Hamka: Awal Mula Vol. 1",
-        genre: "Drama, Biografi Sejarah",
-        duration: 110,
-        ageRating: "SU",
-        releaseDate: "2024-11-16",
-        status: "NOW_SHOWING",
-        posterSrc: "/poster-hamka.jpg",
-        trailerId: "Jb2d2L9c_9I",
-        badgeFormat: `${BRAND_NAME} VIP`,
-        synopsis: "Kisah keteguhan moral dan perjuangan diplomasi Buya Hamka.",
-      },
-      {
-        title: "Ramayana: The Legend of Prince Rama",
-        genre: "Animasi Epik, Aksi",
-        duration: 135,
-        ageRating: "SU",
-        releaseDate: "2024-11-10",
-        status: "NOW_SHOWING",
-        posterSrc: "/poster-ramayana.jpg",
-        trailerId: "xRj_aW03kKk",
-        badgeFormat: "Macro Atmos",
-        synopsis: "Restorasi mahakarya animasi klasik kualitas 4K.",
-      },
-      {
-        title: "People Pleaser",
-        genre: "Komedi, Drama Romantis",
-        duration: 105,
-        ageRating: "13+",
-        releaseDate: "2024-11-18",
-        status: "NOW_SHOWING",
-        posterSrc: "/poster-people-pleaser.jpg",
-        trailerId: "Z5h4a89wL1g",
-        badgeFormat: BRAND_NAME,
-        synopsis: "Perjalanan seorang wanita yang selalu mengorbankan kenyamanan dirinya demi orang lain.",
-      },
-      {
-        title: "Sumpah Darah",
-        genre: "Horor Mencekam",
-        duration: 102,
-        ageRating: "D17+",
-        releaseDate: "2024-11-28",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-sumpah-darah.jpg",
-        trailerId: "xRj_aW03kKk",
-        badgeFormat: `${BRAND_NAME} Regular`,
-        synopsis: "Kisah kutukan darah kuno yang menuntut balas pada sebuah keluarga di desa terpencil.",
-      },
-      {
-        title: "13 Bom di Jakarta",
-        genre: "Aksi Spionase",
-        duration: 143,
-        ageRating: "13+",
-        releaseDate: "2024-12-28",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-13-bom.jpg",
-        trailerId: "Z1oQhCqU5R0",
-        badgeFormat: "Macro Cinema",
-        synopsis: "Serangan teror terkoordinasi di jantung kota Jakarta mengancam keselamatan jutaan warga.",
-      },
-      {
-        title: "Desember Terakhir",
-        genre: "Romansa Hangat",
-        duration: 98,
-        ageRating: "SU",
-        releaseDate: "2024-12-21",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-desember-terakhir.jpg",
-        trailerId: "RzTia1A5c0o",
-        badgeFormat: `${BRAND_NAME} Regular`,
-        synopsis: "Pertemuan hangat di tengah hujan bulan Desember mengubah takdir dua insan selamanya.",
-      },
-      {
-        title: "Siksa Kubur",
-        genre: "Horor Religi",
-        duration: 115,
-        ageRating: "D17+",
-        releaseDate: "2024-12-24",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-siksa-kubur.jpg",
-        trailerId: "Jb2d2L9c_9I",
-        badgeFormat: `${BRAND_NAME} Regular`,
-        synopsis: "Pencarian pembuktian terhadap siksa kubur yang berujung pada teror nyata tak terelakkan.",
-      },
-      {
-        title: "Pulang Kampung",
-        genre: "Drama Keluarga",
-        duration: 108,
-        ageRating: "SU",
-        releaseDate: "2024-12-20",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-pulang-kampung.jpg",
-        trailerId: "Z5h4a89wL1g",
-        badgeFormat: `${BRAND_NAME} Regular`,
-        synopsis: "Perjalanan pulang ke kampung halaman yang menyatukan kembali ikatan keluarga yang sempat renggang.",
-      },
-      {
-        title: "Orang Sebelah",
-        genre: "Horor Thriller",
-        duration: 95,
-        ageRating: "D17+",
-        releaseDate: "2024-12-25",
-        status: "ADVANCE_TICKET",
-        posterSrc: "/poster-orang-sebelah.jpg",
-        trailerId: "xRj_aW03kKk",
-        badgeFormat: `${BRAND_NAME} Regular`,
-        synopsis: "Suara mencurigakan dari unit apartemen sebelah membuka misteri kelam yang mengancam nyawa.",
-      },
-    ];
+    // 1. Enum user_role & Table users (ADMIN, OFFICER, KASIR, USER)
+    await query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
+          CREATE TYPE user_role AS ENUM ('ADMIN', 'OFFICER', 'KASIR', 'USER');
+        END IF;
+      END $$;
+    `);
 
-    // Get a studio id for schedules
-    const stdRes = await query("SELECT id FROM studios LIMIT 3");
-    const studiosList = stdRes.rows.map((r) => r.id);
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.users (
+        id BIGSERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        phone_number VARCHAR(50) NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        role user_role DEFAULT 'USER',
+        venue_id INTEGER,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
-    for (const m of movieData) {
-      const insertedMovie = await query(
-        `INSERT INTO movies (title, genre, duration_minutes, age_rating, release_date, status, poster_src, trailer_id, badge_format, synopsis)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    // 2. Table venues (Single-Venue Working Space Profile)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.venues (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        address TEXT NOT NULL,
+        open_hours VARCHAR(100) DEFAULT '08:00 - 22:00 WIB',
+        facilities TEXT DEFAULT 'High-Speed Wi-Fi 1 Gbps, Coffee & Tea Bar, Smart Locker, Mushola, Printing Corner'
+      );
+    `);
+    await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS open_hours VARCHAR(100) DEFAULT '08:00 - 22:00 WIB'`);
+    await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS facilities TEXT DEFAULT 'High-Speed Wi-Fi 1 Gbps, Coffee & Tea Bar, Smart Locker, Mushola, Printing Corner'`);
+
+    // 3. Table rooms (Zones / Meeting Rooms / Private Offices inside the single venue)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.rooms (
+        id SERIAL PRIMARY KEY,
+        venue_id INTEGER NOT NULL,
+        name VARCHAR(100) NOT NULL,
+        room_type VARCHAR(50) DEFAULT 'OPEN_DESK',
+        total_capacity INTEGER NOT NULL,
+        weekday_price INTEGER DEFAULT 35000,
+        weekday_surcharge INTEGER DEFAULT 0,
+        weekend_surcharge INTEGER DEFAULT 10000,
+        holiday_surcharge INTEGER DEFAULT 10000,
+        vip_surcharge INTEGER DEFAULT 15000,
+        sweetbox_surcharge INTEGER DEFAULT 20000,
+        CONSTRAINT fk_rooms_venue_id_venues FOREIGN KEY (venue_id) REFERENCES public.venues(id) ON DELETE CASCADE
+      );
+    `);
+
+    // 4. Table desks (Desks / Pods / Workstations inside rooms)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.desks (
+        id SERIAL PRIMARY KEY,
+        room_id INTEGER NOT NULL,
+        row_label VARCHAR(2) NOT NULL,
+        desk_number INTEGER NOT NULL,
+        desk_tier VARCHAR(50) DEFAULT 'STANDARD',
+        price_multiplier DECIMAL(4,2) DEFAULT 1.00,
+        CONSTRAINT fk_desks_room_id_rooms FOREIGN KEY (room_id) REFERENCES public.rooms(id) ON DELETE CASCADE,
+        CONSTRAINT uq_physical_desk UNIQUE (room_id, row_label, desk_number)
+      );
+    `);
+
+    // 5. Table spaces (Working Space Catalog & Packages)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.spaces (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        category VARCHAR(255) NOT NULL,
+        duration_minutes INTEGER NOT NULL,
+        capacity_label VARCHAR(50) NOT NULL,
+        available_date DATE NOT NULL,
+        status VARCHAR(50) DEFAULT 'AVAILABLE',
+        image_src VARCHAR(255),
+        tour_url VARCHAR(100),
+        badge_format VARCHAR(100),
+        description TEXT,
+        base_price INTEGER DEFAULT 35000,
+        amenities TEXT DEFAULT '["Wi-Fi 1 Gbps","Stopkontak","AC"]',
+        booking_mode VARCHAR(30) DEFAULT 'HYBRID'
+      );
+    `);
+    await query(`ALTER TABLE public.spaces ADD COLUMN IF NOT EXISTS base_price INTEGER DEFAULT 35000`);
+    await query(`ALTER TABLE public.spaces ADD COLUMN IF NOT EXISTS amenities TEXT DEFAULT '["Wi-Fi 1 Gbps","Stopkontak","AC"]'`);
+    await query(`ALTER TABLE public.spaces ADD COLUMN IF NOT EXISTS booking_mode VARCHAR(30) DEFAULT 'HYBRID'`);
+
+    // 6. Table time_slots (Operational Time Slots per room & date)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.time_slots (
+        id BIGSERIAL PRIMARY KEY,
+        space_id INTEGER NOT NULL,
+        room_id INTEGER NOT NULL,
+        slot_date DATE NOT NULL,
+        start_time TIME NOT NULL,
+        end_time TIME NOT NULL,
+        base_price DECIMAL(10,2) NOT NULL,
+        status VARCHAR(50) DEFAULT 'OPEN',
+        CONSTRAINT fk_time_slots_space_id_spaces FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE RESTRICT,
+        CONSTRAINT fk_time_slots_room_id_rooms FOREIGN KEY (room_id) REFERENCES public.rooms(id) ON DELETE RESTRICT,
+        CONSTRAINT uq_room_timeslot UNIQUE (room_id, slot_date, start_time)
+      );
+    `);
+
+    // 7. Table bookings
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.bookings (
+        id BIGSERIAL PRIMARY KEY,
+        booking_code VARCHAR(50) NOT NULL UNIQUE,
+        user_id BIGINT,
+        slot_id BIGINT NOT NULL,
+        booking_scope VARCHAR(30) DEFAULT 'DESK',
+        total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+        status VARCHAR(50) DEFAULT 'PENDING',
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_bookings_user_id_users FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL,
+        CONSTRAINT fk_bookings_slot_id_time_slots FOREIGN KEY (slot_id) REFERENCES public.time_slots(id) ON DELETE RESTRICT
+      );
+    `);
+    await query(`ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS booking_scope VARCHAR(30) DEFAULT 'DESK'`);
+
+    // 8. Table booking_desks
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.booking_desks (
+        id BIGSERIAL PRIMARY KEY,
+        booking_id BIGINT NOT NULL,
+        slot_id BIGINT NOT NULL,
+        desk_id INTEGER NOT NULL,
+        final_price DECIMAL(10,2) NOT NULL,
+        desk_status VARCHAR(50) DEFAULT 'LOCKED',
+        qr_token VARCHAR(255) NOT NULL UNIQUE,
+        checked_in_at TIMESTAMP WITH TIME ZONE,
+        CONSTRAINT fk_booking_desks_booking_id_bookings FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE,
+        CONSTRAINT fk_booking_desks_slot_id_time_slots FOREIGN KEY (slot_id) REFERENCES public.time_slots(id) ON DELETE RESTRICT,
+        CONSTRAINT fk_booking_desks_desk_id_desks FOREIGN KEY (desk_id) REFERENCES public.desks(id) ON DELETE RESTRICT,
+        CONSTRAINT uq_slot_desk UNIQUE (slot_id, desk_id)
+      );
+    `);
+
+    // 9. Table desk_locks (10-minute temporary desk hold)
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.desk_locks (
+        id BIGSERIAL PRIMARY KEY,
+        slot_id BIGINT NOT NULL,
+        desk_id INTEGER NOT NULL,
+        session_id VARCHAR(255) NOT NULL,
+        user_id BIGINT,
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_slot_desk_lock UNIQUE (slot_id, desk_id)
+      );
+    `);
+
+    // 10. Table payments
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.payments (
+        id BIGSERIAL PRIMARY KEY,
+        booking_id BIGINT NOT NULL,
+        payer_name VARCHAR(255) NOT NULL,
+        payment_method VARCHAR(50) NOT NULL,
+        amount_paid DECIMAL(12,2) NOT NULL,
+        payment_status VARCHAR(50) DEFAULT 'UNPAID',
+        paid_at TIMESTAMP WITH TIME ZONE,
+        gateway_reference VARCHAR(120),
+        merchant_order_id VARCHAR(120),
+        payment_type VARCHAR(50),
+        va_number VARCHAR(100),
+        bank_code VARCHAR(50),
+        checkout_url TEXT,
+        qr_string TEXT,
+        qr_code_url TEXT,
+        qr_data_uri TEXT,
+        expired_at TIMESTAMPTZ,
+        channel_fee INTEGER DEFAULT 0,
+        CONSTRAINT fk_payments_booking_id_bookings FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE
+      );
+    `);
+
+    // 11. Table audit_logs
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.audit_logs (
+        id BIGSERIAL PRIMARY KEY,
+        table_name VARCHAR(100) NOT NULL,
+        record_id BIGINT NOT NULL,
+        action_type VARCHAR(50) NOT NULL,
+        old_values JSONB NOT NULL,
+        new_values JSONB NOT NULL,
+        changed_by VARCHAR(100) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // SEED INITIAL DATA (1 VENUE WORKING SPACE) IF EMPTY
+    const venueCheck = await query("SELECT COUNT(*) FROM public.venues");
+    if (parseInt(venueCheck.rows[0].count, 10) === 0) {
+      const venueRes = await query(
+        `INSERT INTO public.venues (name, city, address, open_hours, facilities)
+         VALUES ($1, 'JAKARTA', 'Jl. Jenderal Sudirman Kav. 52, SCBD, Jakarta Selatan', '08:00 - 22:00 WIB',
+                 'High-Speed Wi-Fi 1 Gbps, Free Coffee & Tea Bar, Smart Locker, Ruang Sholat, Print & Scan Corner')
          RETURNING id`,
-        [
-          m.title,
-          m.genre,
-          m.duration,
-          m.ageRating,
-          m.releaseDate,
-          m.status,
-          m.posterSrc,
-          m.trailerId,
-          m.badgeFormat,
-          m.synopsis,
-        ]
+        [`${BRAND_NAME} Hub SCBD`]
+      );
+      const venueId = venueRes.rows[0].id;
+
+      const r1 = await query(
+        `INSERT INTO public.rooms (venue_id, name, room_type, total_capacity, weekday_price, weekend_surcharge, holiday_surcharge, vip_surcharge, sweetbox_surcharge)
+         VALUES ($1, 'Open Coworking Zone A', 'OPEN_DESK', 64, 35000, 10000, 10000, 15000, 20000) RETURNING id`,
+        [venueId]
+      );
+      const r2 = await query(
+        `INSERT INTO public.rooms (venue_id, name, room_type, total_capacity, weekday_price, weekend_surcharge, holiday_surcharge, vip_surcharge, sweetbox_surcharge)
+         VALUES ($1, 'Focus Pod & Quiet Zone', 'FOCUS_POD', 32, 55000, 10000, 15000, 20000, 25000) RETURNING id`,
+        [venueId]
+      );
+      const r3 = await query(
+        `INSERT INTO public.rooms (venue_id, name, room_type, total_capacity, weekday_price, weekend_surcharge, holiday_surcharge, vip_surcharge, sweetbox_surcharge)
+         VALUES ($1, 'Collaboration Meeting Room', 'MEETING_ROOM', 16, 75000, 15000, 15000, 20000, 30000) RETURNING id`,
+        [venueId]
+      );
+      const r4 = await query(
+        `INSERT INTO public.rooms (venue_id, name, room_type, total_capacity, weekday_price, weekend_surcharge, holiday_surcharge, vip_surcharge, sweetbox_surcharge)
+         VALUES ($1, 'Executive Private Suite', 'PRIVATE_OFFICE', 16, 100000, 15000, 20000, 25000, 30000) RETURNING id`,
+        [venueId]
       );
 
-      const movieId = insertedMovie.rows[0].id;
+      const roomConfigs = [
+        { id: r1.rows[0].id, rows: ["A", "B", "C", "D", "E", "F", "G", "H"], cols: 8 },
+        { id: r2.rows[0].id, rows: ["A", "B", "C", "D"], cols: 8 },
+        { id: r3.rows[0].id, rows: ["A", "B"], cols: 8 },
+        { id: r4.rows[0].id, rows: ["A", "B"], cols: 8 },
+      ];
 
-      // Seed schedules for now showing movies
-      if (m.status === "NOW_SHOWING" && studiosList.length > 0) {
-        const timeslots = [
-          { start: "12:15:00", end: "14:52:00", price: 40000, studio: studiosList[0] },
-          { start: "15:20:00", end: "17:57:00", price: 75000, studio: studiosList[1] || studiosList[0] },
-          { start: "18:25:00", end: "21:02:00", price: 100000, studio: studiosList[2] || studiosList[0] },
-          { start: "21:30:00", end: "23:55:00", price: 40000, studio: studiosList[0] },
-        ];
-
-        const today = new Date().toISOString().split("T")[0];
-
-        for (const ts of timeslots) {
-          await query(
-            `INSERT INTO schedules (movie_id, studio_id, show_date, start_time, end_time, base_price, status)
-             VALUES ($1, $2, $3, $4, $5, $6, 'OPEN')
-             ON CONFLICT DO NOTHING`,
-            [movieId, ts.studio, today, ts.start, ts.end, ts.price]
-          );
+      for (const rc of roomConfigs) {
+        for (const r of rc.rows) {
+          for (let num = 1; num <= rc.cols; num++) {
+            const tier = r === "A" ? "VIP" : "STANDARD";
+            await query(
+              `INSERT INTO public.desks (room_id, row_label, desk_number, desk_tier, price_multiplier)
+               VALUES ($1, $2, $3, $4, 1.00)
+               ON CONFLICT DO NOTHING`,
+              [rc.id, r, num, tier]
+            );
+          }
         }
       }
     }
-  }
 
-  // Seed default demo users only outside production
-  if (process.env.NODE_ENV !== "production") {
-    const defaultAccounts = [
-      {
-        name: `Administrator Utama ${BRAND_NAME}`,
-        email: "admin@cinepolos.id",
-        phone: "08111222333",
-        pin: "admin123",
-        role: "ADMIN",
-      },
-      {
-        name: "Petugas Bioskop (Jadwal)",
-        email: "petugas@cinepolos.id",
-        phone: "08111999888",
-        pin: "petugas123",
-        role: "OFFICER",
-      },
-      {
-        name: "Petugas Outlet & Gate Scanner",
-        email: "outlet@cinepolos.id",
-        phone: "08111555666",
-        pin: "outlet123",
-        role: "KASIR",
-      },
-      {
-        name: `Member Club ${BRAND_NAME}`,
-        email: "user@cinepolos.id",
-        phone: "081234567890",
-        pin: "123456",
-        role: "USER",
-      },
-    ];
+    // Seed Spaces if empty
+    const spaceCheck = await query("SELECT COUNT(*) FROM public.spaces");
+    if (parseInt(spaceCheck.rows[0].count, 10) === 0) {
+      const spaceData = [
+        {
+          title: "Open Hot Desk Pass",
+          category: "Coworking Desk, Fleksibel",
+          duration: 180,
+          capacityLabel: "1 Orang",
+          availableDate: "2026-12-01",
+          status: "AVAILABLE",
+          imageSrc: "/poster-hunger-games.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Open Desk",
+          basePrice: 35000,
+          bookingMode: "PER_DESK",
+          amenities: JSON.stringify(["Wi-Fi 1 Gbps", "Stopkontak Meja", "Free Coffee & Tea", "Akses Lounge"]),
+          description: "Meja kerja ergonomis di area terbuka yang terang dengan koneksi internet fiber berkecepatan tinggi dan akses gratis ke coffee bar.",
+          roomIdx: 0,
+        },
+        {
+          title: "Focus Quiet Pod",
+          category: "Deep Work, Solo Pod",
+          duration: 180,
+          capacityLabel: "1 Orang",
+          availableDate: "2026-12-01",
+          status: "AVAILABLE",
+          imageSrc: "/poster-hamka.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Quiet Zone",
+          basePrice: 55000,
+          bookingMode: "HYBRID",
+          amenities: JSON.stringify(["Peredam Suara", "Monitor 27\"", "Lampu Baca", "Wi-Fi 1 Gbps"]),
+          description: "Pod kerja kedap suara khusus fokus mendalam, panggilan video penting, dan pekerjaan yang membutuhkan ketenangan maksimal.",
+          roomIdx: 1,
+        },
+        {
+          title: "Collaboration Meeting Room",
+          category: "Meeting Room, Tim",
+          duration: 120,
+          capacityLabel: "6-16 Orang",
+          availableDate: "2026-12-01",
+          status: "AVAILABLE",
+          imageSrc: "/poster-ramayana.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Meeting Room",
+          basePrice: 75000,
+          bookingMode: "HYBRID",
+          amenities: JSON.stringify(["Smart TV 65\"", "Whiteboard Kaca", "Video Conference Cam", "Free Air Mineral"]),
+          description: "Ruang rapat modern berkapasitas hingga 16 orang. Dapat dipesan per kursi maupun langsung 1 ruangan penuh untuk tim Anda.",
+          roomIdx: 2,
+        },
+        {
+          title: "Executive Private Office",
+          category: "Private Office, Tim Eksklusif",
+          duration: 240,
+          capacityLabel: "4-16 Orang",
+          availableDate: "2026-12-01",
+          status: "AVAILABLE",
+          imageSrc: "/poster-people-pleaser.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Private Suite",
+          basePrice: 100000,
+          bookingMode: "HYBRID",
+          amenities: JSON.stringify(["Pintu Smart Lock", "Meja Eksekutif", "Printer Dedicated", "Pantry Pribadi"]),
+          description: "Ruang kantor privat dengan kontrol akses smart lock, cocok untuk tim startup, sprint proyek, maupun sesi kerja eksekutif seharian.",
+          roomIdx: 3,
+        },
+        {
+          title: "Podcast & Creator Studio",
+          category: "Creator Studio, Audio/Video",
+          duration: 120,
+          capacityLabel: "2-4 Orang",
+          availableDate: "2026-12-20",
+          status: "COMING_SOON",
+          imageSrc: "/poster-sumpah-darah.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Creator Studio",
+          basePrice: 120000,
+          bookingMode: "WHOLE_ROOM",
+          amenities: JSON.stringify(["Mikrofon Broadcast", "Lighting Softbox", "Akustik Studio"]),
+          description: "Studio rekaman podcast dan produksi konten lengkap dengan tata cahaya serta akustik profesional.",
+          roomIdx: 2,
+        },
+        {
+          title: "Townhall Event Space",
+          category: "Event Space, Seminar",
+          duration: 240,
+          capacityLabel: "30-50 Orang",
+          availableDate: "2026-12-28",
+          status: "COMING_SOON",
+          imageSrc: "/poster-13-bom.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Event Hall",
+          basePrice: 150000,
+          bookingMode: "WHOLE_ROOM",
+          amenities: JSON.stringify(["Proyektor 4K", "Sound System", "Panggung Modular"]),
+          description: "Area acara serbaguna untuk workshop, peluncuran produk, maupun townhall komunitas.",
+          roomIdx: 0,
+        },
+        {
+          title: "Dedicated Team Bay",
+          category: "Dedicated Desk, Tim",
+          duration: 480,
+          capacityLabel: "4-8 Orang",
+          availableDate: "2026-12-22",
+          status: "COMING_SOON",
+          imageSrc: "/poster-desember-terakhir.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Team Bay",
+          basePrice: 65000,
+          bookingMode: "HYBRID",
+          amenities: JSON.stringify(["Loker Tim", "Wi-Fi Dedicated", "Monitor Dock"]),
+          description: "Cluster meja tetap khusus tim proyek harian dengan loker penyimpanan aman.",
+          roomIdx: 1,
+        },
+        {
+          title: "Rooftop Lounge & Cafe Pass",
+          category: "Casual Lounge, Networking",
+          duration: 180,
+          capacityLabel: "1-4 Orang",
+          availableDate: "2026-12-26",
+          status: "COMING_SOON",
+          imageSrc: "/poster-pulang-kampung.jpg",
+          tourUrl: "xRj_aW03kKk",
+          badgeFormat: "Lounge Pass",
+          basePrice: 45000,
+          bookingMode: "PER_DESK",
+          amenities: JSON.stringify(["Area Outdoor", "Voucher Kopi", "Wi-Fi 1 Gbps"]),
+          description: "Area kerja santai di lantai rooftop dengan suasana kafe terbuka dan pemandangan kota.",
+          roomIdx: 0,
+        },
+      ];
 
-    for (const acc of defaultAccounts) {
-      await query(
-        `INSERT INTO users (name, email, phone_number, password_hash, role)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (email) DO NOTHING`,
-        [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
-      );
+      const roomRes = await query("SELECT id FROM public.rooms ORDER BY id ASC");
+      const roomsList = roomRes.rows.map((r) => r.id);
+
+      const today = new Date();
+      const dateStrs = [0, 1, 2].map((offset) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() + offset);
+        return d.toISOString().split("T")[0];
+      });
+
+      for (const sp of spaceData) {
+        const inserted = await query(
+          `INSERT INTO public.spaces (title, category, duration_minutes, capacity_label, available_date, status, image_src, tour_url, badge_format, description, base_price, amenities, booking_mode)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           RETURNING id`,
+          [
+            sp.title,
+            sp.category,
+            sp.duration,
+            sp.capacityLabel,
+            sp.availableDate,
+            sp.status,
+            sp.imageSrc,
+            sp.tourUrl,
+            sp.badgeFormat,
+            sp.description,
+            sp.basePrice,
+            sp.amenities,
+            sp.bookingMode,
+          ]
+        );
+
+        const spaceId = inserted.rows[0].id;
+        const targetRoomId = roomsList[sp.roomIdx] || roomsList[0];
+
+        if (sp.status === "AVAILABLE" && targetRoomId) {
+          const slots = [
+            { start: "09:00:00", end: "12:00:00" },
+            { start: "13:00:00", end: "17:00:00" },
+            { start: "18:00:00", end: "21:00:00" },
+          ];
+          for (const dStr of dateStrs) {
+            for (const sl of slots) {
+              await query(
+                `INSERT INTO public.time_slots (space_id, room_id, slot_date, start_time, end_time, base_price, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, 'OPEN')
+                 ON CONFLICT DO NOTHING`,
+                [spaceId, targetRoomId, dStr, sl.start, sl.end, sp.basePrice]
+              );
+            }
+          }
+        }
+      }
     }
-  }
 
-  return { success: true };
+    // Seed default demo users only outside production
+    if (process.env.NODE_ENV !== "production") {
+      const defaultAccounts = [
+        {
+          name: `Administrator Utama ${BRAND_NAME}`,
+          email: "admin@cinepolos.id",
+          phone: "08111222333",
+          pin: "admin123",
+          role: "ADMIN",
+        },
+        {
+          name: "Operasional & Jadwal Ruang",
+          email: "petugas@cinepolos.id",
+          phone: "08111999888",
+          pin: "petugas123",
+          role: "OFFICER",
+        },
+        {
+          name: "Resepsionis POS & Check-In",
+          email: "outlet@cinepolos.id",
+          phone: "08111555666",
+          pin: "outlet123",
+          role: "KASIR",
+        },
+        {
+          name: `Member ${BRAND_NAME}`,
+          email: "user@cinepolos.id",
+          phone: "081234567890",
+          pin: "123456",
+          role: "USER",
+        },
+      ];
+
+      for (const acc of defaultAccounts) {
+        await query(
+          `INSERT INTO public.users (name, email, phone_number, password_hash, role)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (email) DO NOTHING`,
+          [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
+        );
+      }
+    }
+
+    return { success: true };
   };
 
   globalThis.__cinepolosDbInitPromise = runInit()

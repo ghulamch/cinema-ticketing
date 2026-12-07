@@ -78,11 +78,14 @@ export default function AdminPosTab({
     const q = searchQuery.trim().toLowerCase();
     return schedules.filter((s) => {
       if (s.status !== "OPEN") return false;
-      const dateMatch = !posDate || String(s.show_date).slice(0, 10) === posDate;
+      const dateStr = s.slot_date || s.show_date;
+      const dateMatch = !posDate || String(dateStr).slice(0, 10) === posDate;
+      const titleStr = s.space_title || s.movie_title || "";
+      const roomStr = s.room_name || s.studio_name || "";
       const textMatch =
         !q ||
-        String(s.movie_title || "").toLowerCase().includes(q) ||
-        String(s.studio_name || "").toLowerCase().includes(q);
+        String(titleStr).toLowerCase().includes(q) ||
+        String(roomStr).toLowerCase().includes(q);
       return dateMatch && textMatch;
     });
   }, [schedules, posDate, searchQuery]);
@@ -95,15 +98,22 @@ export default function AdminPosTab({
     setReceipt(null);
     setLoadingSeats(true);
     try {
-      const res = await fetch(`/api/schedules/${schedId}/seats`, { cache: "no-store" });
+      const res = await fetch(`/api/slots/${schedId}/desks`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
-        setSeatMapData(data);
+        const desks = data.desks || [];
+        setSeatMapData({
+          ...data,
+          schedule: data.slot,
+          seats: desks,
+          bookedSeatIds: desks.filter((d) => d.status === "BOOKED").map((d) => d.id),
+          lockedByOthersIds: desks.filter((d) => d.status === "LOCKED_BY_OTHER").map((d) => d.id),
+        });
       } else {
-        setErrorMsg(data.error || "Gagal memuat peta kursi.");
+        setErrorMsg(data.error || "Gagal memuat denah meja.");
       }
     } catch {
-      setErrorMsg("Gagal menghubungi server untuk peta kursi.");
+      setErrorMsg("Gagal menghubungi server untuk denah meja.");
     } finally {
       setLoadingSeats(false);
     }
@@ -114,7 +124,7 @@ export default function AdminPosTab({
   const getSeatUnitPrice = useCallback(
     (seat) => {
       const base = Number(activeSchedule?.base_price || 35000);
-      const tier = String(seat?.seat_tier || "STANDARD").toUpperCase();
+      const tier = String(seat?.desk_tier || seat?.seat_tier || "STANDARD").toUpperCase();
       if (tier === "VIP") {
         return Math.max(0, base + Number(activeSchedule?.vip_surcharge ?? 15000));
       }
@@ -190,18 +200,18 @@ export default function AdminPosTab({
         return { eligible: false, reason: `Min. ${formatRupiah(p.min_spend)}` };
       }
 
-      const movieId = activeSchedule?.movie_id;
-      let targetMovies = [];
+      const spaceId = activeSchedule?.space_id || activeSchedule?.movie_id;
+      let targetSpaces = [];
       try {
-        targetMovies = Array.isArray(p.target_movie_ids)
-          ? p.target_movie_ids.map(Number)
-          : JSON.parse(p.target_movie_ids || "[]").map(Number);
+        targetSpaces = Array.isArray(p.target_space_ids || p.target_movie_ids)
+          ? (p.target_space_ids || p.target_movie_ids).map(Number)
+          : JSON.parse(p.target_space_ids || p.target_movie_ids || "[]").map(Number);
       } catch {
-        targetMovies = [];
+        targetSpaces = [];
       }
-      if (p.target_movie_id) targetMovies.push(Number(p.target_movie_id));
-      if (movieId && targetMovies.length > 0 && !targetMovies.includes(Number(movieId))) {
-        return { eligible: false, reason: "Bukan untuk film ini" };
+      if (p.target_space_id || p.target_movie_id) targetSpaces.push(Number(p.target_space_id || p.target_movie_id));
+      if (spaceId && targetSpaces.length > 0 && !targetSpaces.includes(Number(spaceId))) {
+        return { eligible: false, reason: "Bukan untuk ruang ini" };
       }
 
       let targetPms = [];
@@ -297,10 +307,10 @@ export default function AdminPosTab({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          movieTitle: activeSchedule.movie_title,
-          scheduleId: activeSchedule.id,
-          seatIds: selectedSeats.map((s) => Number(s.id)),
-          seats: selectedSeats.map((s) => `${s.row_label}${s.seat_number}`),
+          spaceTitle: activeSchedule.space_title || activeSchedule.movie_title,
+          slotId: activeSchedule.id,
+          deskIds: selectedSeats.map((s) => Number(s.id)),
+          seats: selectedSeats.map((s) => s.desk_number || `${s.row_label}${s.seat_number}`),
           paymentMethodId: selectedPmObj?.id || null,
           paymentMethodCode: selectedPmObj?.code || null,
           paymentMethod: selectedPayment,
@@ -339,13 +349,8 @@ export default function AdminPosTab({
         setAppliedPromoId("");
         setCashReceived("");
         if (onBookingComplete) onBookingComplete();
-        // Refresh seat map in background
-        fetch(`/api/schedules/${activeSchedule.id}/seats`, { cache: "no-store" })
-          .then((r) => r.json())
-          .then((d) => {
-            if (d.success) setSeatMapData(d);
-          })
-          .catch(() => { });
+        // Refresh desk map in background
+        loadScheduleSeats(activeSchedule.id);
       }
     } catch {
       setErrorMsg("Koneksi terputus saat memproses transaksi.");

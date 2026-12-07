@@ -88,51 +88,19 @@ export function SiteHeader({
             </span>
           </Link>
 
-          {selectedCity && (
-            <div ref={cityRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setCityOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 rounded-full border border-slate-300/70 bg-white/85 backdrop-blur-xs px-3 py-1 text-[11px] font-semibold text-slate-800 hover:bg-white shadow-2xs transition"
-                aria-expanded={cityOpen}
-              >
-                <svg className="h-3 w-3 text-slate-500" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fillRule="evenodd"
-                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <span>{selectedCity}</span>
-                <span className="text-[9px] text-slate-400">▼</span>
-              </button>
-
-              {cityOpen && (
-                <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50">
-                  {cityList.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => {
-                        if (onCityChange) onCityChange(c);
-                        if (typeof window !== "undefined") {
-                          localStorage.setItem("cinepolos_city", c);
-                        }
-                        setCityOpen(false);
-                      }}
-                      className={`w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold ${
-                        selectedCity === c
-                          ? "bg-[var(--brand-accent-soft)] text-[var(--brand-accent-hover)] font-bold"
-                          : "text-slate-700 hover:bg-slate-100"
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          <Link
+            href={localePath("/lokasi")}
+            className="flex items-center gap-1.5 rounded-full border border-slate-300/70 bg-white/85 backdrop-blur-xs px-3 py-1 text-[11px] font-semibold text-slate-800 hover:bg-white shadow-2xs transition"
+          >
+            <svg className="h-3 w-3 text-slate-500" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fillRule="evenodd"
+                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                clipRule="evenodd"
+              />
+            </svg>
+            <span>{selectedCity || "Workmora Hub SCBD"}</span>
+          </Link>
         </div>
 
         {/* Right: Desktop Navigation */}

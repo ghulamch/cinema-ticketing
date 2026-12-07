@@ -77,7 +77,7 @@ export async function POST(request) {
     await client.query("COMMIT");
 
     const userRes = await query(
-      "SELECT id, name, phone_number, email, role, cinema_id, city FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      "SELECT id, name, phone_number, email, role, venue_id, city FROM public.users WHERE LOWER(email) = LOWER($1) LIMIT 1",
       [email]
     );
 
@@ -95,7 +95,8 @@ export async function POST(request) {
         phoneNumber: user.phone_number,
         email: user.email,
         role: user.role,
-        cinemaId: user.cinema_id || null,
+        venueId: user.venue_id || null,
+        cinemaId: user.venue_id || null,
         city: user.city || null,
       },
     });

@@ -7,8 +7,8 @@ export async function GET() {
     await ensurePromosTable();
     const res = await query(
       `SELECT id, slug, title, subtitle, description, discount_label, category, image_url, valid_until, terms,
-              target_movie_id, target_movie_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active, created_at
-       FROM promos
+              target_space_id, target_space_ids, target_payment_methods, min_tickets, min_spend, discount_type, discount_value, is_active, created_at
+       FROM public.promos
        WHERE is_active = TRUE
        ORDER BY id DESC`
     );

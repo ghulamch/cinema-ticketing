@@ -48,16 +48,28 @@ export async function exportTransactionsToExcel(transactions = [], options = {})
   return requestStyledExcel("transactions", transactions, options, `Laporan_Transaksi_${BRAND_TITLE}`);
 }
 
+export async function exportSlotsToExcel(slots = [], options = {}) {
+  return requestStyledExcel("schedules", slots, options, `Sesi_Waktu_${BRAND_TITLE}`);
+}
+
+export async function exportSpacesToExcel(spaces = [], options = {}) {
+  return requestStyledExcel("movies", spaces, options, `Katalog_Ruang_${BRAND_TITLE}`);
+}
+
+export async function exportVenueToExcel(rooms = [], options = {}) {
+  return requestStyledExcel("cinemas", rooms, options, `Profil_Zona_Meja_${BRAND_TITLE}`);
+}
+
 export async function exportSchedulesToExcel(schedules = [], options = {}) {
-  return requestStyledExcel("schedules", schedules, options, `Jadwal_Tayang_${BRAND_TITLE}`);
+  return requestStyledExcel("schedules", schedules, options, `Sesi_Waktu_${BRAND_TITLE}`);
 }
 
 export async function exportMoviesToExcel(movies = [], options = {}) {
-  return requestStyledExcel("movies", movies, options, `Katalog_Film_${BRAND_TITLE}`);
+  return requestStyledExcel("movies", movies, options, `Katalog_Ruang_${BRAND_TITLE}`);
 }
 
 export async function exportCinemasToExcel(cinemas = [], options = {}) {
-  return requestStyledExcel("cinemas", cinemas, options, `Master_Bioskop_Studio_${BRAND_TITLE}`);
+  return requestStyledExcel("cinemas", cinemas, options, `Profil_Zona_Meja_${BRAND_TITLE}`);
 }
 
 export async function exportUsersToExcel(users = [], options = {}) {

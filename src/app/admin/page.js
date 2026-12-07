@@ -584,7 +584,55 @@ export default function AdminDashboardPage() {
       if (!res.ok || !result.success) {
         throw new Error(result.error || "Gagal memuat data.");
       }
-      setDashboardData(result.data);
+      const raw = result.data || {};
+      const rm = raw.metrics || {};
+      const venuesList = raw.venue ? [raw.venue] : (raw.cinemas || []);
+      const spacesList = (raw.spaces || raw.movies || []).map((sp) => ({
+        ...sp,
+        genre: sp.category || sp.genre || "Hot Desk",
+        age_rating: sp.capacity_label || sp.age_rating || "1 Orang",
+        synopsis: sp.description || sp.synopsis || "",
+        status: sp.status === "AVAILABLE" ? "NOW_SHOWING" : sp.status === "COMING_SOON" ? "ADVANCE" : sp.status,
+        schedule_count: sp.slot_count ?? sp.schedule_count ?? 0,
+      }));
+      const roomsList = (raw.rooms || raw.studios || []).map((r) => ({
+        ...r,
+        studio_type: r.room_type || r.studio_type || "OPEN_DESK",
+        cinema_id: r.venue_id || r.cinema_id || 1,
+        cinema_name: r.venue_name || r.cinema_name || "Workmora Hub SCBD",
+        cinema_city: r.venue_city || r.cinema_city || "JAKARTA",
+      }));
+      const slotsList = (raw.slots || raw.schedules || []).map((sl) => ({
+        ...sl,
+        movie_id: sl.space_id || sl.movie_id,
+        studio_id: sl.room_id || sl.studio_id,
+        show_date: sl.slot_date || sl.show_date,
+        movie_title: sl.space_title || sl.movie_title,
+        studio_name: sl.room_name || sl.studio_name,
+        studio_type: sl.room_type || sl.studio_type,
+        cinema_id: sl.venue_id || sl.cinema_id || 1,
+        cinema_name: sl.venue_name || sl.cinema_name || "Workmora Hub SCBD",
+      }));
+
+      setDashboardData({
+        ...raw,
+        metrics: {
+          ...rm,
+          totalCinemas: rm.totalVenues ?? rm.totalCinemas ?? 1,
+          totalStudios: rm.totalRooms ?? rm.totalStudios ?? roomsList.length,
+          totalSeats: rm.totalDesks ?? rm.totalSeats ?? 0,
+          totalMovies: rm.totalSpaces ?? rm.totalMovies ?? spacesList.length,
+          nowShowingCount: rm.availableSpaceCount ?? rm.nowShowingCount ?? 0,
+          advanceCount: rm.comingSoonCount ?? rm.advanceCount ?? 0,
+          totalSchedules: rm.totalSlots ?? rm.totalSchedules ?? slotsList.length,
+          totalTicketsSold: rm.totalDesksBooked ?? rm.totalTicketsSold ?? 0,
+          todayTicketsSold: rm.todayDesksBooked ?? rm.todayTicketsSold ?? 0,
+        },
+        cinemas: venuesList,
+        movies: spacesList,
+        studios: roomsList,
+        schedules: slotsList,
+      });
     } catch (err) {
       if (!silent) setErrorMessage(err.message || "Gagal terhubung ke database.");
     } finally {
@@ -1318,18 +1366,18 @@ export default function AdminDashboardPage() {
 
       // 3. Persist to PostgreSQL database in real-time
       try {
-        const res = await fetch("/api/admin/schedules", {
+        const res = await fetch("/api/admin/slots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            movieId: Number(movie.id),
-            studioId: Number(studioId),
-            showDate: targetDate,
+            spaceId: Number(movie.id),
+            roomId: Number(studioId),
+            slotDate: targetDate,
             startTime,
             endTime,
             basePrice: defaultPrice,
             repeatDays: dragRepeatDays,
-            operatorName: currentUser?.fullName || "Petugas Bioskop",
+            operatorName: currentUser?.fullName || "Petugas Workspace",
           }),
         });
 
@@ -1414,16 +1462,16 @@ export default function AdminDashboardPage() {
 
       // Persist PATCH to DB
       try {
-        const res = await fetch("/api/admin/schedules", {
+        const res = await fetch("/api/admin/slots", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             id: schedule.id,
-            studioId: Number(studioId),
-            showDate: targetDate,
+            roomId: Number(studioId),
+            slotDate: targetDate,
             startTime,
             endTime: newEndTime,
-            operatorName: currentUser?.fullName || "Petugas Bioskop",
+            operatorName: currentUser?.fullName || "Petugas Workspace",
           }),
         });
         const data = await res.json();
@@ -1457,19 +1505,19 @@ export default function AdminDashboardPage() {
     setIsSubmittingSchedule(true);
     try {
       const isEditing = Boolean(editingScheduleId);
-      const res = await fetch("/api/admin/schedules", {
+      const res = await fetch("/api/admin/slots", {
         method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(isEditing ? { id: editingScheduleId } : {}),
-          movieId: Number(scheduleForm.movieId),
-          studioId: Number(scheduleForm.studioId),
-          showDate: scheduleForm.showDate,
+          spaceId: Number(scheduleForm.movieId),
+          roomId: Number(scheduleForm.studioId),
+          slotDate: scheduleForm.showDate,
           startTime: scheduleForm.startTime,
           endTime: scheduleForm.endTime,
           basePrice: Number(scheduleForm.basePrice),
           ...(!isEditing ? { repeatDays: Number(scheduleForm.repeatDays) || 1 } : {}),
-          operatorName: currentUser?.fullName || "Cinema Administrator",
+          operatorName: currentUser?.fullName || "Workspace Administrator",
         }),
       });
 
@@ -1499,16 +1547,16 @@ export default function AdminDashboardPage() {
     if (isScheduleReadOnly || daySchedules.length === 0) return;
     setIsCopyingWeek(true);
     try {
-      const studioIds = displayedStudios.map((st) => Number(st.id));
-      const res = await fetch("/api/admin/schedules", {
+      const roomIds = displayedStudios.map((st) => Number(st.id));
+      const res = await fetch("/api/admin/slots", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "COPY_DAY",
           sourceDate: selectedDate,
           targetDays: 7,
-          studioIds,
-          operatorName: currentUser?.fullName || "Cinema Administrator",
+          roomIds,
+          operatorName: currentUser?.fullName || "Workspace Administrator",
         }),
       });
       const data = await res.json();
@@ -1533,7 +1581,7 @@ export default function AdminDashboardPage() {
   const executeDeleteSchedule = async (scheduleId, movieTitle) => {
     setDeleteConfirmId(null);
     try {
-      const res = await fetch(`/api/admin/schedules?id=${scheduleId}`, {
+      const res = await fetch(`/api/admin/slots?id=${scheduleId}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -1600,8 +1648,8 @@ export default function AdminDashboardPage() {
     }
     setIsSubmittingCinema(true);
     try {
-      const res = await fetch("/api/admin/cinemas", {
-        method: "POST",
+      const res = await fetch("/api/admin/venue", {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...cinemaForm,
@@ -1610,11 +1658,11 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast("error", "Gagal Menambahkan", data.error || "Gagal menambahkan cabang bioskop.");
+        showToast("error", "Gagal Memperbarui", data.error || "Gagal memperbarui profil lokasi.");
       } else {
         setCinemaModalOpen(false);
-        setCinemaForm({ name: "", city: "JABODETABEK", address: "" });
-        showToast("success", "Cabang Terdaftar", `Cabang "${cinemaForm.name}" berhasil didaftarkan ke database.`);
+        setCinemaForm({ name: "", city: "JAKARTA", address: "" });
+        showToast("success", "Lokasi Diperbarui", `Profil lokasi "${cinemaForm.name}" berhasil diperbarui.`);
         fetchDashboardData();
       }
     } catch {
@@ -1696,12 +1744,21 @@ export default function AdminDashboardPage() {
     setIsSubmittingMovie(true);
     const isEditing = Boolean(editingMovieId);
     try {
-      const res = await fetch("/api/admin/movies", {
+      const res = await fetch("/api/admin/spaces", {
         method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(isEditing ? { id: editingMovieId } : {}),
           ...movieForm,
+          category: movieForm.genre,
+          capacityLabel: movieForm.ageRating,
+          description: movieForm.synopsis,
+          status:
+            movieForm.status === "NOW_SHOWING"
+              ? "AVAILABLE"
+              : movieForm.status === "ADVANCE"
+                ? "COMING_SOON"
+                : movieForm.status,
           operatorName: currentUser?.fullName || "Superadmin",
         }),
       });
@@ -1737,7 +1794,7 @@ export default function AdminDashboardPage() {
     if (!window.confirm(`Hapus film "${movie.title}" dari katalog?`)) return;
     try {
       const op = encodeURIComponent(currentUser?.fullName || "Superadmin");
-      const res = await fetch(`/api/admin/movies?id=${movie.id}&operatorName=${op}`, {
+      const res = await fetch(`/api/admin/spaces?id=${movie.id}&operatorName=${op}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -1774,22 +1831,24 @@ export default function AdminDashboardPage() {
     }
     setIsSubmittingStudio(true);
     try {
-      const res = await fetch("/api/admin/studios", {
+      const res = await fetch("/api/admin/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          cinemaId: Number(effectiveStudioBranchId),
-          ...studioForm,
+          name: studioForm.name,
+          roomType: studioForm.studioType || "OPEN_DESK",
+          rowsCount: studioForm.rowsCount,
+          colsCount: studioForm.colsCount,
           operatorName: currentUser?.fullName || "Administrator",
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast("error", "Gagal Menambahkan Studio", data.error || "Gagal menyimpan studio.");
+        showToast("error", "Gagal Menambahkan Zona", data.error || "Gagal menyimpan zona.");
       } else {
         setStudioModalOpen(false);
         setStudioForm({ name: "", studioType: "REGULAR", rowsCount: 8, colsCount: 8 });
-        showToast("success", "Studio Dibuat", `"${data.studio.name}" & denah kursi awal berhasil dibuat.`);
+        showToast("success", "Zona Dibuat", `"${(data.room || data.studio)?.name}" & denah meja awal berhasil dibuat.`);
         fetchDashboardData();
       }
     } catch {
@@ -1804,13 +1863,14 @@ export default function AdminDashboardPage() {
     setActiveDetailStudio(studio);
     setSeatMapLoading(true);
     try {
-      const res = await fetch(`/api/admin/studios?studioId=${studio.id}`);
+      const res = await fetch(`/api/admin/rooms?roomId=${studio.id}`);
       const data = await res.json();
-      if (data.success && Array.isArray(data.seats)) {
-        setSeatMapSeats(data.seats);
-        if (data.seats.length > 0) {
-          const maxRowIdx = Math.max(...data.seats.map((s) => "ABCDEFGHIJKLMN".indexOf(s.row_label))) + 1;
-          const maxColNum = Math.max(...data.seats.map((s) => Number(s.seat_number)));
+      const loadedDesks = data.desks || data.seats || [];
+      if (data.success && Array.isArray(loadedDesks)) {
+        setSeatMapSeats(loadedDesks);
+        if (loadedDesks.length > 0) {
+          const maxRowIdx = Math.max(...loadedDesks.map((s) => "ABCDEFGHIJKLMN".indexOf(s.row_label))) + 1;
+          const maxColNum = Math.max(...loadedDesks.map((s) => Number(s.seat_number)));
           setSeatGridRows(Math.max(4, maxRowIdx));
           setSeatGridCols(Math.max(4, maxColNum));
         } else {
@@ -1897,12 +1957,16 @@ export default function AdminDashboardPage() {
     if (!activeDetailStudio) return;
     setIsSavingSeats(true);
     try {
-      const res = await fetch("/api/admin/studios", {
+      const res = await fetch("/api/admin/rooms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          studioId: activeDetailStudio.id,
-          seats: seatMapSeats,
+          roomId: activeDetailStudio.id,
+          desks: seatMapSeats.map((s) => ({
+            ...s,
+            desk_number: s.desk_number || `${s.row_label}${s.seat_number}`,
+            desk_tier: s.desk_tier || s.seat_tier || "STANDARD",
+          })),
           operatorName: currentUser?.fullName || "Administrator",
         }),
       });
@@ -2586,25 +2650,24 @@ export default function AdminDashboardPage() {
     if (isCinemaOfficer) {
       return [
         { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
-        { id: "pos", label: "Kasir POS", icon: "transactions", category: "GATE" },
-        { id: "schedules", label: "Jadwal Tayang", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
+        { id: "pos", label: "Kasir Resepsionis", icon: "transactions", category: "GATE" },
+        { id: "schedules", label: "Sesi Waktu", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
         { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
-        { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "GATE" },
-        { id: "movies", label: "Katalog Film", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
-        { id: "studios", label: "Studio Cabang", count: displayedStudios.length, icon: "studios", category: "OPERASIONAL" },
-        { id: "pricing", label: "Harga Cabang", icon: "transactions", category: "OPERASIONAL" },
-        { id: "users", label: "Kasir Cabang", icon: "users", category: "OPERASIONAL" },
+        { id: "scanner", label: "Check-In QR", icon: "scanner", category: "GATE" },
+        { id: "movies", label: "Katalog Ruang", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
+        { id: "studios", label: "Zona & Meja", count: displayedStudios.length, icon: "studios", category: "OPERASIONAL" },
+        { id: "pricing", label: "Harga Lokasi", icon: "transactions", category: "OPERASIONAL" },
+        { id: "users", label: "Kasir Lokasi", icon: "users", category: "OPERASIONAL" },
       ];
     }
-    // Admin Utama (Akses global dan seluruh bioskop)
     return [
       { id: "dashboard", label: "Dashboard", icon: "dashboard", category: "UTAMA" },
-      { id: "schedules", label: "Jadwal Tayang", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
+      { id: "schedules", label: "Sesi Waktu", count: daySchedules.length, icon: "schedules", category: "UTAMA" },
       { id: "transactions", label: "Transaksi", count: transactionsMeta.totalCount, icon: "transactions", category: "UTAMA" },
-      { id: "scanner", label: "Scanner Tiket", icon: "scanner", category: "OPERASIONAL" },
-      { id: "movies", label: "Katalog Film", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
-      { id: "cinemas", label: "Bioskop", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
-      { id: "studios", label: "Studio & Kursi", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
+      { id: "scanner", label: "Check-In QR", icon: "scanner", category: "OPERASIONAL" },
+      { id: "movies", label: "Katalog Ruang", count: metrics.totalMovies, icon: "movies", category: "OPERASIONAL" },
+      { id: "cinemas", label: "Profil Lokasi", count: dashboardData?.cinemas?.length || 1, icon: "cinemas", category: "OPERASIONAL" },
+      { id: "studios", label: "Zona & Meja", count: metrics.totalStudios, icon: "studios", category: "OPERASIONAL" },
       { id: "promos", label: "Promo", icon: "movies", category: "OPERASIONAL" },
       { id: "payments", label: "Pembayaran", icon: "transactions", category: "OPERASIONAL" },
       { id: "pricing", label: "Harga & Layanan", icon: "transactions", category: "OPERASIONAL" },

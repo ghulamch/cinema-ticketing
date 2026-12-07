@@ -22,8 +22,8 @@ export function QuickScheduleModal({
   showToast,
 }) {
   const [studioId, setStudioId] = useState(studios[0]?.id || "");
-  const [selectedTimes, setSelectedTimes] = useState(["12:15", "16:45", "19:00"]);
-  const [price, setPrice] = useState(50000);
+  const [selectedTimes, setSelectedTimes] = useState(["09:00", "13:00", "17:00"]);
+  const [price, setPrice] = useState(Number(movie?.base_price || 45000));
   const [days, setDays] = useState(repeatDays);
   const [saving, setSaving] = useState(false);
 
@@ -64,16 +64,16 @@ export function QuickScheduleModal({
     let successCount = 0;
     try {
       for (const time of selectedTimes) {
-        const res = await fetch("/api/admin/schedules", {
+        const res = await fetch("/api/admin/slots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            movieId: movie.id,
-            studioId: Number(studioId),
-            showDate: selectedDate,
+            spaceId: movie.id,
+            roomId: Number(studioId),
+            slotDate: selectedDate,
             startTime: time,
             endTime: addMinutes(time, duration),
-            price: Number(price || 50000),
+            basePrice: Number(price || 45000),
             repeatDays: days,
           }),
         });
@@ -81,11 +81,11 @@ export function QuickScheduleModal({
         if (data.success) successCount++;
       }
       if (successCount > 0) {
-        showToast?.("success", "Jadwal Disimpan", `${successCount} sesi tayang berhasil ditambahkan.`);
+        showToast?.("success", "Sesi Disimpan", `${successCount} sesi waktu berhasil ditambahkan.`);
         onSaved?.();
         onClose?.();
       } else {
-        showToast?.("error", "Gagal", "Tidak ada jadwal yang berhasil disimpan.");
+        showToast?.("error", "Gagal", "Tidak ada sesi waktu yang berhasil disimpan.");
       }
     } catch {
       showToast?.("error", "Error", "Terjadi kesalahan jaringan.");

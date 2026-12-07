@@ -69,12 +69,12 @@ export default function MyOrdersPage() {
           }
           return r.json();
         }),
-        fetch("/api/movies", { cache: "no-store" }).then((r) => r.json()),
+        fetch("/api/spaces", { cache: "no-store" }).then((r) => r.json()),
       ])
-        .then(([bookRes, movieRes]) => {
+        .then(([bookRes, spaceRes]) => {
           if (bookRes?.success) setBookings(bookRes.bookings || []);
-          if (movieRes?.success && movieRes.data?.nowPlaying) {
-            setSuggestedMovies(movieRes.data.nowPlaying.slice(0, 4));
+          if (spaceRes?.success && spaceRes.data?.availableSpaces) {
+            setSuggestedMovies(spaceRes.data.availableSpaces.slice(0, 4));
           }
         })
         .catch(() => {})
@@ -195,20 +195,20 @@ export default function MyOrdersPage() {
             </div>
             <h2 className="text-base font-bold text-slate-900">
               {viewMode === "active"
-                ? isId ? "Hari ini kita nonton, yuk!" : "Let's watch a movie today!"
-                : isId ? "Belum ada riwayat pesanan" : "No order history yet"}
+                ? isId ? "Yuk booking ruang kerja hari ini!" : "Let's book a workspace today!"
+                : isId ? "Belum ada riwayat reservasi" : "No booking history yet"}
             </h2>
             <p className="text-xs text-slate-600">
               {isId
-                ? "Nikmatin waktu luang kamu dengan nonton film!"
-                : "Enjoy your free time with a great film!"}
+                ? "Pilih hot desk, focus pod, atau ruang meeting untuk produktivitas maksimal!"
+                : "Pick a hot desk, focus pod, or meeting room for peak productivity!"}
             </p>
             <div className="pt-2">
               <Link
-                href={localePath("/film")}
+                href={localePath("/ruang")}
                 className="inline-block rounded-full border border-slate-800 bg-white px-5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 transition"
               >
-                {isId ? "Lihat yang lagi tayang" : "Browse now playing"}
+                {isId ? "Lihat ruang tersedia" : "Browse available spaces"}
               </Link>
             </div>
           </div>
@@ -232,8 +232,8 @@ export default function MyOrdersPage() {
                   <div className="flex items-start gap-4 min-w-0">
                     {/* Left Movie Poster */}
                     <img
-                      src={b.poster_src || "/poster-hunger-games.jpg"}
-                      alt={b.movie_title || "Film"}
+                      src={b.poster_src || "/poster-hotdesk.jpg"}
+                      alt={b.space_title || b.movie_title || "Ruang Kerja"}
                       className="w-20 sm:w-22 aspect-[2/3] rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-200/70"
                     />
 
@@ -241,7 +241,7 @@ export default function MyOrdersPage() {
                     <div className="min-w-0 space-y-1.5 py-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                          {b.movie_title || `Film ${BRAND.brandName}`}
+                          {b.space_title || b.movie_title || `Ruang ${BRAND.brandName}`}
                         </h3>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
@@ -259,18 +259,18 @@ export default function MyOrdersPage() {
                             : isPending
                             ? isId ? "Menunggu Pembayaran" : "Awaiting Payment"
                             : expired
-                            ? isId ? "Sudah Tayang" : "Ended"
-                            : isId ? "Tiket Aktif" : "Active"}
+                            ? isId ? "Selesai" : "Ended"
+                            : isId ? "Reservasi Aktif" : "Active"}
                         </span>
                       </div>
 
                       <p className="text-xs text-slate-600 truncate">
-                        {b.cinema_name || BRAND.brandName} • {b.studio_name || "Studio 1"}
+                        {b.venue_name || b.cinema_name || BRAND.brandName} • {b.room_name || b.studio_name || "Zona Kerja"}
                       </p>
 
                       <p className="text-xs text-slate-500 tabular-nums">
                         {formatShowDate(b.show_date, isId)} •{" "}
-                        {b.show_time ? `${String(b.show_time).slice(0, 5)} WIB` : "12:00 WIB"}
+                        {b.show_time ? `${String(b.show_time).slice(0, 5)} WIB` : "09:00 WIB"}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs">
@@ -279,8 +279,12 @@ export default function MyOrdersPage() {
                           <strong className="font-mono text-slate-800">{b.booking_code}</strong>
                         </span>
                         <span className="text-slate-500">
-                          {isId ? "Kursi:" : "Seats:"}{" "}
-                          <strong className="text-amber-700">{b.seats_list || "-"}</strong>
+                          {b.booking_scope === "WHOLE_ROOM"
+                            ? isId ? "Tipe:" : "Scope:"
+                            : isId ? "Meja:" : "Desks:"}{" "}
+                          <strong className="text-amber-700">
+                            {b.booking_scope === "WHOLE_ROOM" ? "Seluruh Ruangan" : b.desks_list || b.seats_list || "-"}
+                          </strong>
                         </span>
                         <span className="font-extrabold text-slate-900 tabular-nums">
                           {formatRupiah(b.total_amount)}
@@ -314,22 +318,22 @@ export default function MyOrdersPage() {
           </div>
         )}
 
-        {/* Movie Suggestion */}
+        {/* Workspace Suggestion */}
         {suggestedMovies.length > 0 && (
           <section className="pt-4 space-y-4">
             <h2 className="text-base font-bold text-slate-900">
-              {isId ? "Rekomendasi Film" : "Movie Suggestion"}
+              {isId ? "Rekomendasi Ruang Kerja" : "Workspace Suggestion"}
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {suggestedMovies.map((m) => (
                 <Link
                   key={m.id}
-                  href={localePath(`/film/${slugifyTitle(m.title)}`)}
+                  href={localePath(`/ruang/${slugifyTitle(m.title)}`)}
                   className="group space-y-2"
                 >
                   <div className="aspect-[2/3] w-full overflow-hidden rounded-xl bg-slate-200 shadow-xs">
                     <img
-                      src={m.posterSrc || "/poster-hunger-games.jpg"}
+                      src={m.posterSrc || "/poster-hotdesk.jpg"}
                       alt={m.title}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

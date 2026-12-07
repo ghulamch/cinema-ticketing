@@ -59,7 +59,7 @@ export async function POST(request) {
     }
 
     const res = await query(
-      "SELECT id, name, phone_number, email, password_hash, role, cinema_id FROM users WHERE phone_number = $1 OR LOWER(email) = LOWER($1)",
+      "SELECT id, name, phone_number, email, password_hash, role, venue_id FROM public.users WHERE phone_number = $1 OR LOWER(email) = LOWER($1)",
       [identifier]
     );
 
@@ -146,7 +146,8 @@ export async function POST(request) {
         phoneNumber: user.phone_number,
         email: user.email,
         role: user.role,
-        cinemaId: user.cinema_id || null,
+        venueId: user.venue_id || null,
+        cinemaId: user.venue_id || null,
       },
     });
     return attachSessionCookie(resObj, user, request);

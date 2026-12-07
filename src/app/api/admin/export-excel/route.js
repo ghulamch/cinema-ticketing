@@ -5,8 +5,12 @@ import { buildExcelBuffer } from "@/lib/excel-workbook.server";
 const ALLOWED_TYPES = new Set([
   "transactions",
   "schedules",
+  "slots",
   "movies",
+  "spaces",
   "cinemas",
+  "venue",
+  "rooms",
   "users",
   "scan_logs",
   "audit_logs",

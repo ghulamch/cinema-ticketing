@@ -2,17 +2,15 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireStaff } from "@/lib/session";
 
-
 export async function GET(request) {
   try {
     const auth = await requireStaff(request);
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(request.url);
-    const startDate = searchParams.get("startDate"); // YYYY-MM-DD
-    const endDate = searchParams.get("endDate");     // YYYY-MM-DD
-    const cinemaId = searchParams.get("cinemaId");
-    const status = searchParams.get("status");       // ALL, PAID, PENDING, CANCELLED
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    const status = searchParams.get("status");
     const search = searchParams.get("search");
     const exportMode = searchParams.get("export") === "1";
     const page = Math.max(1, Number(searchParams.get("page") || 1) || 1);
@@ -24,7 +22,6 @@ export async function GET(request) {
     const conditions = [];
     const params = [];
 
-    // Filter Date Range
     if (startDate) {
       params.push(`${startDate} 00:00:00`);
       conditions.push(`b.created_at >= $${params.length}::timestamp`);
@@ -35,22 +32,11 @@ export async function GET(request) {
       conditions.push(`b.created_at <= $${params.length}::timestamp`);
     }
 
-    // Filter Cinema Branch (Multi-tenant) - strictly enforce branch isolation for non-master staff
-    if (auth.user.role !== "ADMIN") {
-      params.push(Number(auth.user.cinemaId || 0));
-      conditions.push(`st.cinema_id = $${params.length}`);
-    } else if (cinemaId && cinemaId !== "ALL") {
-      params.push(Number(cinemaId));
-      conditions.push(`st.cinema_id = $${params.length}`);
-    }
-
-    // Filter Status
     if (status && status !== "ALL") {
       params.push(status);
       conditions.push(`b.status = $${params.length}`);
     }
 
-    // Search Query (Kode Booking, Nama, Film, No HP)
     if (search && search.trim() !== "") {
       params.push(`%${search.trim().toLowerCase()}%`);
       const pIdx = params.length;
@@ -58,7 +44,7 @@ export async function GET(request) {
         LOWER(b.booking_code) LIKE $${pIdx} OR
         LOWER(u.name) LIKE $${pIdx} OR
         LOWER(u.phone_number) LIKE $${pIdx} OR
-        LOWER(m.title) LIKE $${pIdx}
+        LOWER(sp.title) LIKE $${pIdx}
       )`);
     }
 
@@ -68,6 +54,7 @@ export async function GET(request) {
       SELECT
         b.id,
         b.booking_code,
+        b.booking_scope,
         b.user_id,
         COALESCE(u.name, 'Pengguna Terhapus') AS customer_name,
         COALESCE(u.phone_number, '-') AS customer_phone,
@@ -77,41 +64,41 @@ export async function GET(request) {
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS') AS created_at_formatted,
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS transaction_date,
         TO_CHAR(b.created_at AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS transaction_time,
-        s.id AS schedule_id,
-        m.title AS movie_title,
-        m.genre AS movie_genre,
-        st.id AS studio_id,
-        st.name AS studio_name,
-        st.studio_type,
-        c.id AS cinema_id,
-        c.name AS cinema_name,
-        c.city AS cinema_city,
-        TO_CHAR(s.show_date, 'YYYY-MM-DD') AS show_date,
-        TO_CHAR(s.start_time, 'HH24:MI') AS start_time,
-        TO_CHAR(s.end_time, 'HH24:MI') AS end_time,
-        s.base_price,
+        ts.id AS slot_id,
+        sp.title AS space_title,
+        sp.category AS space_category,
+        rm.id AS room_id,
+        rm.name AS room_name,
+        rm.room_type,
+        v.id AS venue_id,
+        v.name AS venue_name,
+        v.city AS venue_city,
+        TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS slot_date,
+        TO_CHAR(ts.start_time, 'HH24:MI') AS start_time,
+        TO_CHAR(ts.end_time, 'HH24:MI') AS end_time,
+        ts.base_price,
         p.id AS payment_id,
         COALESCE(p.payment_method, 'QRIS') AS payment_method,
         COALESCE(p.payment_status, b.status) AS payment_status,
         COALESCE(p.amount_paid, b.total_amount) AS amount_paid,
         TO_CHAR(p.paid_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS') AS paid_at_formatted,
-        COALESCE(bs_info.seats_list, '-') AS seats_booked,
-        COALESCE(bs_info.total_seats, 1) AS total_tickets
-      FROM bookings b
+        COALESCE(bd_info.desks_list, '-') AS desks_booked,
+        COALESCE(bd_info.total_desks, 1) AS total_desks
+      FROM public.bookings b
       LEFT JOIN public.users u ON b.user_id = u.id
-      JOIN schedules s ON b.schedule_id = s.id
-      JOIN movies m ON s.movie_id = m.id
-      JOIN studios st ON s.studio_id = st.id
-      JOIN cinemas c ON st.cinema_id = c.id
-      LEFT JOIN payments p ON p.booking_id = b.id
+      JOIN public.time_slots ts ON b.slot_id = ts.id
+      JOIN public.spaces sp ON ts.space_id = sp.id
+      JOIN public.rooms rm ON ts.room_id = rm.id
+      JOIN public.venues v ON rm.venue_id = v.id
+      LEFT JOIN public.payments p ON p.booking_id = b.id
       LEFT JOIN LATERAL (
-        SELECT 
-          string_agg(CONCAT(se.row_label, se.seat_number), ', ' ORDER BY se.row_label, se.seat_number) AS seats_list,
-          count(*)::int AS total_seats
-        FROM booking_seats bs
-        JOIN seats se ON bs.seat_id = se.id
-        WHERE bs.booking_id = b.id
-      ) bs_info ON true
+        SELECT
+          string_agg(COALESCE(dk.desk_number, CONCAT(dk.row_label, dk.seat_number)), ', ' ORDER BY dk.row_label, dk.seat_number) AS desks_list,
+          count(*)::int AS total_desks
+        FROM public.booking_desks bd
+        JOIN public.desks dk ON bd.desk_id = dk.id
+        WHERE bd.booking_id = b.id
+      ) bd_info ON true
       ${whereClause}
       ORDER BY b.created_at DESC
       LIMIT $${params.length + 1} OFFSET $${params.length + 2};
@@ -124,17 +111,17 @@ export async function GET(request) {
         COUNT(*) FILTER (WHERE b.status = 'PAID')::int AS paid_count,
         COUNT(*) FILTER (WHERE b.status = 'PENDING')::int AS pending_count,
         COUNT(*) FILTER (WHERE b.status NOT IN ('PAID', 'PENDING'))::int AS cancelled_count,
-        COALESCE(SUM(COALESCE(bs_info.total_seats, 1)), 0)::int AS total_tickets
-      FROM bookings b
+        COALESCE(SUM(COALESCE(bd_info.total_desks, 1)), 0)::int AS total_desks
+      FROM public.bookings b
       LEFT JOIN public.users u ON b.user_id = u.id
-      JOIN schedules s ON b.schedule_id = s.id
-      JOIN movies m ON s.movie_id = m.id
-      JOIN studios st ON s.studio_id = st.id
+      JOIN public.time_slots ts ON b.slot_id = ts.id
+      JOIN public.spaces sp ON ts.space_id = sp.id
+      JOIN public.rooms rm ON ts.room_id = rm.id
       LEFT JOIN LATERAL (
-        SELECT count(*)::int AS total_seats
-        FROM booking_seats bs
-        WHERE bs.booking_id = b.id
-      ) bs_info ON true
+        SELECT count(*)::int AS total_desks
+        FROM public.booking_desks bd
+        WHERE bd.booking_id = b.id
+      ) bd_info ON true
       ${whereClause};
     `;
 
@@ -153,7 +140,7 @@ export async function GET(request) {
       meta: {
         totalCount,
         totalRevenue: Number(m.total_revenue || 0),
-        totalTickets: Number(m.total_tickets || 0),
+        totalDesks: Number(m.total_desks || 0),
         paidCount: Number(m.paid_count || 0),
         pendingCount: Number(m.pending_count || 0),
         cancelledCount: Number(m.cancelled_count || 0),

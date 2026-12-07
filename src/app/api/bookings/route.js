@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { randomInt, randomUUID } from "crypto";
 import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
-import { computeEffectiveTicketPrice, computeSeatTierPrice, getPricingSettings } from "@/lib/pricing-db";
+import { computeEffectiveTicketPrice, computeDeskTierPrice, getPricingSettings } from "@/lib/pricing-db";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
 import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
 
-const MAX_SEATS_PER_BOOKING = 8;
+const MAX_DESKS_PER_BOOKING = 8;
 
 export async function GET(request) {
   try {
@@ -23,21 +23,27 @@ export async function GET(request) {
         `SELECT
            b.id,
            b.booking_code,
+           b.booking_scope,
            b.total_amount,
            b.status,
            b.expires_at,
            b.created_at,
-           m.title AS movie_title,
-           m.poster_src,
-           st.name AS studio_name,
-           c.name AS cinema_name,
-           s.start_time AS show_time,
-           s.show_date,
-           COALESCE(m.base_price, s.base_price, 35000) AS ticket_price,
-           COALESCE(st.weekday_price, 35000) AS weekday_price,
-           COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
-           COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-           COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
+           sp.title AS space_title,
+           sp.title AS movie_title,
+           sp.poster_src,
+           sp.booking_mode,
+           rm.name AS room_name,
+           rm.name AS studio_name,
+           v.name AS venue_name,
+           v.name AS cinema_name,
+           ts.start_time AS show_time,
+           ts.end_time,
+           TO_CHAR(ts.slot_date, 'YYYY-MM-DD') AS show_date,
+           COALESCE(sp.base_price, ts.base_price, 35000) AS ticket_price,
+           COALESCE(rm.weekday_price, 35000) AS weekday_price,
+           COALESCE(rm.weekday_surcharge, 0) AS weekday_surcharge,
+           COALESCE(rm.weekend_surcharge, 10000) AS weekend_surcharge,
+           COALESCE(rm.holiday_surcharge, 10000) AS holiday_surcharge,
            p.payment_method,
            p.payment_status,
            p.gateway_reference,
@@ -51,30 +57,43 @@ export async function GET(request) {
            p.qr_data_uri,
            COALESCE(p.expired_at, b.expires_at) AS payment_expired_at,
            COALESCE(p.channel_fee, 0)::int AS channel_fee,
-           COUNT(bs.id)::int AS seat_count,
-           COALESCE(SUM(bs.final_price), 0)::int AS ticket_subtotal,
+           COUNT(bd.id)::int AS seat_count,
+           COUNT(bd.id)::int AS desk_count,
+           COALESCE(SUM(bd.final_price), 0)::int AS ticket_subtotal,
            COALESCE(
              JSON_AGG(
                JSON_BUILD_OBJECT(
-                 'code', se.row_label || se.seat_number::text,
-                 'tier', COALESCE(se.seat_tier, 'STANDARD'),
-                 'price', bs.final_price
+                 'code', COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text),
+                 'tier', COALESCE(dk.desk_tier, 'STANDARD'),
+                 'price', bd.final_price
                )
-               ORDER BY se.row_label, se.seat_number
-             ) FILTER (WHERE bs.id IS NOT NULL),
+               ORDER BY dk.row_label, dk.seat_number
+             ) FILTER (WHERE bd.id IS NOT NULL),
              '[]'::json
            ) AS seats_detail,
-           STRING_AGG(se.row_label || se.seat_number::text, ', ' ORDER BY se.row_label, se.seat_number) AS seats_list
-         FROM bookings b
-         LEFT JOIN schedules s ON b.schedule_id = s.id
-         LEFT JOIN movies m ON s.movie_id = m.id
-         LEFT JOIN studios st ON s.studio_id = st.id
-         LEFT JOIN cinemas c ON st.cinema_id = c.id
-         LEFT JOIN payments p ON p.booking_id = b.id
-         LEFT JOIN booking_seats bs ON bs.booking_id = b.id
-         LEFT JOIN seats se ON bs.seat_id = se.id
+           COALESCE(
+             JSON_AGG(
+               JSON_BUILD_OBJECT(
+                 'code', COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text),
+                 'tier', COALESCE(dk.desk_tier, 'STANDARD'),
+                 'price', bd.final_price
+               )
+               ORDER BY dk.row_label, dk.seat_number
+             ) FILTER (WHERE bd.id IS NOT NULL),
+             '[]'::json
+           ) AS desks_detail,
+           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text), ', ' ORDER BY dk.row_label, dk.seat_number) AS seats_list,
+           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text), ', ' ORDER BY dk.row_label, dk.seat_number) AS desks_list
+         FROM public.bookings b
+         LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
+         LEFT JOIN public.spaces sp ON ts.space_id = sp.id
+         LEFT JOIN public.rooms rm ON ts.room_id = rm.id
+         LEFT JOIN public.venues v ON rm.venue_id = v.id
+         LEFT JOIN public.payments p ON p.booking_id = b.id
+         LEFT JOIN public.booking_desks bd ON bd.booking_id = b.id
+         LEFT JOIN public.desks dk ON bd.desk_id = dk.id
          WHERE b.user_id = $1
-         GROUP BY b.id, m.title, m.poster_src, m.base_price, st.name, c.name, s.start_time, s.show_date, s.base_price, st.weekday_price, st.weekday_surcharge, st.weekend_surcharge, st.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
+         GROUP BY b.id, sp.title, sp.poster_src, sp.base_price, sp.booking_mode, rm.name, v.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
         [auth.user.id]
@@ -122,16 +141,22 @@ export async function POST(request) {
     const auth = await requireAuth(request);
     if (auth.error) return auth.error;
     const userId = auth.user.id;
-    const customerDisplayName = auth.user.name || `Penonton ${BRAND.brandName}`;
+    const customerDisplayName = auth.user.name || `Member ${BRAND.brandName}`;
 
     const body = await request.json();
     const {
+      spaceTitle,
       movieTitle,
+      slotId: reqSlotId,
       scheduleId: reqScheduleId,
+      expectedCount: reqExpectedCount,
       expectedSeatCount,
+      deskIds: reqDeskIds,
       seatIds: reqSeatIds,
+      wholeRoom: reqWholeRoom = false,
       sessionId,
       seats = [],
+      desks = [],
       paymentMethod,
       paymentMethodId,
       paymentMethodCode,
@@ -139,24 +164,31 @@ export async function POST(request) {
       promoTitle,
     } = body;
 
-    if (!movieTitle || (!seats.length && (!Array.isArray(reqSeatIds) || reqSeatIds.length === 0))) {
+    const effectiveTitle = spaceTitle || movieTitle;
+    const effectiveSlotId = reqSlotId || reqScheduleId;
+    const effectiveDeskIds = Array.isArray(reqDeskIds) && reqDeskIds.length > 0 ? reqDeskIds : reqSeatIds;
+    const effectiveDeskCodes = Array.isArray(desks) && desks.length > 0 ? desks : seats;
+    const isWholeRoom = Boolean(reqWholeRoom);
+
+    if (!effectiveTitle || (!isWholeRoom && !effectiveDeskCodes.length && (!Array.isArray(effectiveDeskIds) || effectiveDeskIds.length === 0))) {
       return NextResponse.json(
-        { success: false, error: "Data pemesanan tidak lengkap." },
+        { success: false, error: "Data pemesanan ruang tidak lengkap." },
         { status: 400 }
       );
     }
 
-    const requestedCount = Array.isArray(reqSeatIds) && reqSeatIds.length > 0 ? reqSeatIds.length : seats.length;
-    const expectedCount = Number(expectedSeatCount);
-    if (Number.isInteger(expectedCount) && expectedCount > 0 && requestedCount !== expectedCount) {
+    const requestedCount =
+      Array.isArray(effectiveDeskIds) && effectiveDeskIds.length > 0 ? effectiveDeskIds.length : effectiveDeskCodes.length;
+    const expectedCount = Number(reqExpectedCount ?? expectedSeatCount);
+    if (!isWholeRoom && Number.isInteger(expectedCount) && expectedCount > 0 && requestedCount !== expectedCount) {
       return NextResponse.json(
-        { success: false, error: `Jumlah kursi yang dipilih (${requestedCount}) harus sesuai dengan jumlah tiket (${expectedCount}).` },
+        { success: false, error: `Jumlah meja yang dipilih (${requestedCount}) harus sesuai dengan jumlah (${expectedCount}).` },
         { status: 400 }
       );
     }
-    if (requestedCount > MAX_SEATS_PER_BOOKING) {
+    if (!isWholeRoom && requestedCount > MAX_DESKS_PER_BOOKING) {
       return NextResponse.json(
-        { success: false, error: `Maksimal ${MAX_SEATS_PER_BOOKING} kursi per transaksi.` },
+        { success: false, error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja per transaksi.` },
         { status: 400 }
       );
     }
@@ -171,153 +203,192 @@ export async function POST(request) {
     client = await pool.connect();
     await client.query("BEGIN");
 
-    // 1. Lock & validate schedule + studio pricing
-    const schedRes = reqScheduleId
+    // 1. Lock & validate time_slot + room pricing
+    const slotRes = effectiveSlotId
       ? await client.query(
-          `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
-                  ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
-                  COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
-                  COALESCE(st.weekday_price, 35000) AS weekday_price,
-                  COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
-                  COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
-                  COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
-                  COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge
-           FROM schedules s
-           JOIN movies m ON s.movie_id = m.id
-           JOIN studios st ON s.studio_id = st.id
-           WHERE s.id = $1
-           FOR UPDATE OF s`,
-          [Number(reqScheduleId)]
+          `SELECT ts.id, ts.space_id, ts.room_id, ts.base_price, ts.slot_date, ts.status,
+                  ((ts.slot_date::timestamp + ts.start_time) <= (NOW() AT TIME ZONE 'Asia/Jakarta')) AS has_started,
+                  sp.booking_mode,
+                  COALESCE(sp.whole_room_price, 0)::int AS whole_room_price,
+                  COALESCE(sp.base_price, ts.base_price, 35000) AS space_base_price,
+                  COALESCE(rm.weekday_price, 35000) AS weekday_price,
+                  COALESCE(rm.weekday_surcharge, 0) AS weekday_surcharge,
+                  COALESCE(rm.weekend_surcharge, 10000) AS weekend_surcharge,
+                  COALESCE(rm.holiday_surcharge, 10000) AS holiday_surcharge,
+                  COALESCE(rm.vip_surcharge, 15000) AS vip_surcharge,
+                  COALESCE(rm.sweetbox_surcharge, 20000) AS sweetbox_surcharge
+           FROM public.time_slots ts
+           JOIN public.spaces sp ON ts.space_id = sp.id
+           JOIN public.rooms rm ON ts.room_id = rm.id
+           WHERE ts.id = $1
+           FOR UPDATE OF ts`,
+          [Number(effectiveSlotId)]
         )
       : await client.query(
-          `SELECT s.id, s.movie_id, s.studio_id, s.base_price, s.show_date, s.status,
-                  ((s.show_date + s.start_time) AT TIME ZONE 'Asia/Jakarta') <= NOW() AS has_started,
-                  COALESCE(m.base_price, s.base_price, 35000) AS movie_base_price,
-                  COALESCE(st.weekday_price, 35000) AS weekday_price,
-                  COALESCE(st.weekday_surcharge, 0) AS weekday_surcharge,
-                  COALESCE(st.weekend_surcharge, 10000) AS weekend_surcharge,
-                  COALESCE(st.holiday_surcharge, 10000) AS holiday_surcharge,
-                  COALESCE(st.vip_surcharge, 15000) AS vip_surcharge,
-                  COALESCE(st.sweetbox_surcharge, 20000) AS sweetbox_surcharge
-           FROM schedules s
-           JOIN studios st ON s.studio_id = st.id
-           JOIN movies m ON s.movie_id = m.id
-           WHERE s.status = 'OPEN' AND LOWER(m.title) = LOWER($1)
-           ORDER BY s.show_date ASC, s.start_time ASC
+          `SELECT ts.id, ts.space_id, ts.room_id, ts.base_price, ts.slot_date, ts.status,
+                  ((ts.slot_date::timestamp + ts.start_time) <= (NOW() AT TIME ZONE 'Asia/Jakarta')) AS has_started,
+                  sp.booking_mode,
+                  COALESCE(sp.whole_room_price, 0)::int AS whole_room_price,
+                  COALESCE(sp.base_price, ts.base_price, 35000) AS space_base_price,
+                  COALESCE(rm.weekday_price, 35000) AS weekday_price,
+                  COALESCE(rm.weekday_surcharge, 0) AS weekday_surcharge,
+                  COALESCE(rm.weekend_surcharge, 10000) AS weekend_surcharge,
+                  COALESCE(rm.holiday_surcharge, 10000) AS holiday_surcharge,
+                  COALESCE(rm.vip_surcharge, 15000) AS vip_surcharge,
+                  COALESCE(rm.sweetbox_surcharge, 20000) AS sweetbox_surcharge
+           FROM public.time_slots ts
+           JOIN public.rooms rm ON ts.room_id = rm.id
+           JOIN public.spaces sp ON ts.space_id = sp.id
+           WHERE ts.status = 'OPEN' AND LOWER(sp.title) = LOWER($1)
+           ORDER BY ts.slot_date ASC, ts.start_time ASC
            LIMIT 1
-           FOR UPDATE OF s`,
-          [String(movieTitle).trim()]
+           FOR UPDATE OF ts`,
+          [String(effectiveTitle).trim()]
         );
 
-    if (schedRes.rows.length === 0) {
+    if (slotRes.rows.length === 0) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Jadwal tayang tidak ditemukan." },
+        { success: false, error: "Sesi waktu tidak ditemukan." },
         { status: 404 }
       );
     }
 
-    const schedule = schedRes.rows[0];
-    if (schedule.status !== "OPEN") {
+    const slot = slotRes.rows[0];
+    if (slot.status !== "OPEN") {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Jadwal tayang ini sudah ditutup." },
+        { success: false, error: "Sesi waktu ini sudah ditutup." },
+        { status: 400 }
+      );
+    }
+
+    if (isWholeRoom && slot.booking_mode === "PER_DESK") {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Paket ruang ini hanya mendukung pemesanan per meja." },
+        { status: 400 }
+      );
+    }
+    if (!isWholeRoom && slot.booking_mode === "WHOLE_ROOM") {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { success: false, error: "Paket ruang ini hanya mendukung pemesanan seluruh ruangan." },
         { status: 400 }
       );
     }
 
     const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(auth.user.role);
-    if (schedule.has_started && !isStaffUser) {
+    if (slot.has_started && !isStaffUser) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Jadwal tayang ini sudah dimulai dan tidak dapat dipesan online." },
+        { success: false, error: "Sesi waktu ini sudah dimulai dan tidak dapat dipesan online." },
         { status: 400 }
       );
     }
 
-    const scheduleId = schedule.id;
-    const studioId = schedule.studio_id;
+    const slotId = slot.id;
+    const roomId = slot.room_id;
 
-    // 2. Resolve & verify seats belong strictly to schedule.studio_id
-    const resolvedSeats = [];
-    if (Array.isArray(reqSeatIds) && reqSeatIds.length > 0) {
-      const cleanIds = [...new Set(reqSeatIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    // 2. Resolve & verify desks belong strictly to slot.room_id
+    const resolvedDesks = [];
+    if (isWholeRoom) {
+      const allDesksRes = await client.query(
+        `SELECT id, desk_number, row_label, seat_number, desk_tier, price_multiplier
+         FROM public.desks
+         WHERE room_id = $1
+         ORDER BY id ASC`,
+        [roomId]
+      );
+      if (allDesksRes.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { success: false, error: "Denah meja untuk ruangan ini belum dikonfigurasi." },
+          { status: 400 }
+        );
+      }
+      resolvedDesks.push(...allDesksRes.rows);
+    } else if (Array.isArray(effectiveDeskIds) && effectiveDeskIds.length > 0) {
+      const cleanIds = [...new Set(effectiveDeskIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
       if (cleanIds.length === 0) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "ID kursi tidak valid." },
+          { success: false, error: "ID meja tidak valid." },
           { status: 400 }
         );
       }
-      const seatRows = await client.query(
-        `SELECT id, row_label, seat_number, seat_tier, price_multiplier
-         FROM seats
-         WHERE studio_id = $1 AND id = ANY($2::int[])`,
-        [studioId, cleanIds]
+      const deskRows = await client.query(
+        `SELECT id, desk_number, row_label, seat_number, desk_tier, price_multiplier
+         FROM public.desks
+         WHERE room_id = $1 AND id = ANY($2::int[])`,
+        [roomId, cleanIds]
       );
-      if (seatRows.rows.length !== cleanIds.length) {
+      if (deskRows.rows.length !== cleanIds.length) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "Salah satu kursi tidak valid untuk studio ini." },
+          { success: false, error: "Salah satu meja tidak valid untuk ruangan ini." },
           { status: 400 }
         );
       }
-      resolvedSeats.push(...seatRows.rows);
+      resolvedDesks.push(...deskRows.rows);
     } else {
-      for (const seatCode of seats) {
-        const cleanCode = String(seatCode || "").trim().toUpperCase();
+      for (const deskCode of effectiveDeskCodes) {
+        const cleanCode = String(deskCode || "").trim().toUpperCase();
         const rowLabel = cleanCode.charAt(0);
         const seatNumber = parseInt(cleanCode.slice(1), 10);
-        if (!rowLabel || !Number.isInteger(seatNumber)) {
-          await client.query("ROLLBACK");
-          return NextResponse.json({ success: false, error: "Format kode kursi tidak valid." }, { status: 400 });
-        }
-        const seatRes = await client.query(
-          "SELECT id, row_label, seat_number, seat_tier, price_multiplier FROM seats WHERE studio_id = $1 AND row_label = $2 AND seat_number = $3",
-          [studioId, rowLabel, seatNumber]
+        const deskRes = await client.query(
+          `SELECT id, desk_number, row_label, seat_number, desk_tier, price_multiplier
+           FROM public.desks
+           WHERE room_id = $1 AND (UPPER(COALESCE(desk_number, '')) = $2 OR (row_label = $3 AND seat_number = $4))
+           LIMIT 1`,
+          [roomId, cleanCode, rowLabel, Number.isInteger(seatNumber) ? seatNumber : -1]
         );
-        if (seatRes.rows.length === 0) {
+        if (deskRes.rows.length === 0) {
           await client.query("ROLLBACK");
-          return NextResponse.json({ success: false, error: `Kursi ${cleanCode} tidak ditemukan di studio ini.` }, { status: 400 });
+          return NextResponse.json({ success: false, error: `Meja ${cleanCode} tidak ditemukan di ruangan ini.` }, { status: 400 });
         }
-        resolvedSeats.push(seatRes.rows[0]);
+        resolvedDesks.push(deskRes.rows[0]);
       }
     }
 
-    const resolvedSeatIds = resolvedSeats.map((s) => s.id);
+    const resolvedDeskIds = resolvedDesks.map((d) => d.id);
 
-    // 3. Prevent double booking & enforce seat_locks strictly
+    // 3. Prevent double booking & enforce desk_locks strictly
     const bookedCheck = await client.query(
-      `SELECT bs.seat_id
-       FROM booking_seats bs
-       JOIN bookings b ON bs.booking_id = b.id
-       WHERE bs.schedule_id = $1
-         AND bs.seat_id = ANY($2::int[])
+      `SELECT bd.desk_id
+       FROM public.booking_desks bd
+       JOIN public.bookings b ON bd.booking_id = b.id
+       WHERE bd.slot_id = $1
+         AND bd.desk_id = ANY($2::int[])
          AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')`,
-      [scheduleId, resolvedSeatIds]
+      [slotId, resolvedDeskIds]
     );
     if (bookedCheck.rows.length > 0) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Maaf, salah satu kursi baru saja dipesan oleh penonton lain." },
+        {
+          success: false,
+          error: isWholeRoom
+            ? "Sebagian meja di ruangan ini sudah dipesan. Silakan pilih meja yang tersedia."
+            : "Maaf, salah satu meja baru saja dipesan oleh pengguna lain.",
+        },
         { status: 409 }
       );
     }
 
     const lockCheck = await client.query(
-      `SELECT seat_id
-       FROM seat_locks
-       WHERE schedule_id = $1
-         AND seat_id = ANY($2::int[])
+      `SELECT desk_id
+       FROM public.desk_locks
+       WHERE slot_id = $1
+         AND desk_id = ANY($2::int[])
          AND expires_at > NOW()
          AND ($3::text IS NULL OR session_id <> $3)`,
-      [scheduleId, resolvedSeatIds, sessionId ? String(sessionId) : null]
+      [slotId, resolvedDeskIds, sessionId ? String(sessionId) : null]
     );
     if (lockCheck.rows.length > 0) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Kursi sedang dikunci oleh penonton lain." },
+        { success: false, error: "Meja sedang dikunci oleh pengguna lain." },
         { status: 409 }
       );
     }
@@ -325,26 +396,37 @@ export async function POST(request) {
     // 4. Compute server-side authoritative price (never trust client totalPrice)
     const pricingSettings = await getPricingSettings();
     const effective = computeEffectiveTicketPrice({
-      basePrice: schedule.movie_base_price,
-      studioWeekdayPrice: schedule.weekday_price,
-      studioWeekdaySurcharge: schedule.weekday_surcharge,
-      weekendSurcharge: schedule.weekend_surcharge,
-      holidaySurcharge: schedule.holiday_surcharge,
-      showDate: schedule.show_date,
+      basePrice: slot.space_base_price,
+      studioWeekdayPrice: slot.weekday_price,
+      studioWeekdaySurcharge: slot.weekday_surcharge,
+      weekendSurcharge: slot.weekend_surcharge,
+      holidaySurcharge: slot.holiday_surcharge,
+      showDate: slot.slot_date,
       holidayDates: pricingSettings.holidayDates,
       weekendDays: pricingSettings.weekendDays,
     });
 
-    const seatPrices = resolvedSeats.map((s) => ({
-      ...s,
-      finalPrice: computeSeatTierPrice({
-        baseTicketPrice: effective.price,
-        seatTier: s.seat_tier,
-        vipSurcharge: schedule.vip_surcharge,
-        sweetboxSurcharge: schedule.sweetbox_surcharge,
-      }),
-    }));
-    const ticketSubtotal = seatPrices.reduce((sum, s) => sum + s.finalPrice, 0);
+    let deskPrices = [];
+    if (isWholeRoom && Number(slot.whole_room_price || 0) > 0) {
+      const wholePrice = Number(slot.whole_room_price);
+      const perDeskFloor = Math.floor(wholePrice / resolvedDesks.length);
+      const remainder = wholePrice - perDeskFloor * resolvedDesks.length;
+      deskPrices = resolvedDesks.map((d, idx) => ({
+        ...d,
+        finalPrice: perDeskFloor + (idx === 0 ? remainder : 0),
+      }));
+    } else {
+      deskPrices = resolvedDesks.map((d) => ({
+        ...d,
+        finalPrice: computeDeskTierPrice({
+          baseTicketPrice: effective.price,
+          deskTier: d.desk_tier,
+          vipSurcharge: slot.vip_surcharge,
+          sweetboxSurcharge: slot.sweetbox_surcharge,
+        }),
+      }));
+    }
+    const ticketSubtotal = deskPrices.reduce((sum, d) => sum + d.finalPrice, 0);
 
     // Validate payment method against active payment_methods (staff POS may also use Tunai/Cash)
     let verifiedPaymentMethod = "QRIS";
@@ -391,16 +473,16 @@ export async function POST(request) {
       const promoRes = hasPromoId
         ? await client.query(
             `SELECT title, discount_label, discount_type, discount_value, min_tickets, min_spend, valid_until,
-                    target_movie_id, target_movie_ids, target_payment_methods
-             FROM promos
+                    target_space_id, target_space_ids, target_payment_methods
+             FROM public.promos
              WHERE id = $1 AND is_active = true
              LIMIT 1`,
             [cleanPromoId]
           )
         : await client.query(
             `SELECT title, discount_label, discount_type, discount_value, min_tickets, min_spend, valid_until,
-                    target_movie_id, target_movie_ids, target_payment_methods
-             FROM promos
+                    target_space_id, target_space_ids, target_payment_methods
+             FROM public.promos
              WHERE LOWER(TRIM(title)) = LOWER($1) AND is_active = true
              LIMIT 1`,
             [cleanPromoTitle]
@@ -408,17 +490,17 @@ export async function POST(request) {
       if (promoRes.rows.length > 0) {
         const promo = promoRes.rows[0];
         const notExpired = !isPromoExpired(promo.valid_until);
-        const meetsTickets = seatPrices.length >= Number(promo.min_tickets || 0);
+        const meetsTickets = deskPrices.length >= Number(promo.min_tickets || 0);
         const meetsSpend = ticketSubtotal >= Number(promo.min_spend || 0);
 
-        let targetMovies = [];
+        let targetSpaces = [];
         try {
-          targetMovies = JSON.parse(promo.target_movie_ids || "[]").map(Number).filter(Boolean);
+          targetSpaces = JSON.parse(promo.target_space_ids || "[]").map(Number).filter(Boolean);
         } catch {
-          targetMovies = [];
+          targetSpaces = [];
         }
-        if (promo.target_movie_id) targetMovies.push(Number(promo.target_movie_id));
-        const movieMatch = targetMovies.length === 0 || targetMovies.includes(Number(schedule.movie_id));
+        if (promo.target_space_id) targetSpaces.push(Number(promo.target_space_id));
+        const spaceMatch = targetSpaces.length === 0 || targetSpaces.includes(Number(slot.space_id));
 
         let targetPms = [];
         try {
@@ -428,21 +510,22 @@ export async function POST(request) {
         }
         const pmMatch = targetPms.length === 0 || targetPms.includes(verifiedPaymentMethod.toLowerCase());
 
-        if (notExpired && meetsTickets && meetsSpend && movieMatch && pmMatch) {
+        if (notExpired && meetsTickets && meetsSpend && spaceMatch && pmMatch) {
           promoDiscount = computePromoDiscount({
             promo,
             ticketSubtotal,
-            seatUnitPrices: seatPrices.map((s) => s.finalPrice),
+            seatUnitPrices: deskPrices.map((d) => d.finalPrice),
           });
         }
       }
     }
 
-    const serviceFeeTotal = seatPrices.length * (Number(pricingSettings.serviceFeePerTicket) || 0);
+    const serviceFeeTotal =
+      (isWholeRoom ? 1 : deskPrices.length) * (Number(pricingSettings.serviceFeePerTicket) || 0);
     const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal + channelFee);
 
     // 5. Generate cryptographically random booking code & optionally initiate PayBridge transaction
-    const randomCode = "CP-" + randomInt(100000, 1000000);
+    const randomCode = "WM-" + randomInt(100000, 1000000);
     let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     let initialBookingStatus = "PAID";
     let gatewayData = null;
@@ -456,7 +539,9 @@ export async function POST(request) {
           callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
         }
       }
-      const seatSummary = seatPrices.map((s) => `${s.row_label}${s.seat_number}`).join(", ");
+      const deskSummary = isWholeRoom
+        ? "Seluruh Ruangan"
+        : deskPrices.map((d) => d.desk_number || `${d.row_label}${d.seat_number}`).join(", ");
       const gwRes = await createPaybridgeTransaction({
         orderId: randomCode,
         amount: Math.max(1000, serverTotalAmount),
@@ -464,7 +549,7 @@ export async function POST(request) {
         callbackUrl,
         customerName: customerDisplayName,
         customerEmail: auth.user.email || undefined,
-        description: `Tiket ${movieTitle} (${seatSummary})`,
+        description: `Booking ${effectiveTitle} (${deskSummary})`,
         config: gwConfig,
       });
 
@@ -483,31 +568,32 @@ export async function POST(request) {
       }
     }
 
+    const bookingScope = isWholeRoom ? "WHOLE_ROOM" : "PER_DESK";
     const bookingRes = await client.query(
-      `INSERT INTO bookings (booking_code, user_id, schedule_id, total_amount, status, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, booking_code, user_id, schedule_id, total_amount, status, expires_at, created_at`,
-      [randomCode, userId, scheduleId, serverTotalAmount, initialBookingStatus, expiresAt]
+      `INSERT INTO public.bookings (booking_code, user_id, slot_id, booking_scope, total_amount, status, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, booking_code, user_id, slot_id, booking_scope, total_amount, status, expires_at, created_at`,
+      [randomCode, userId, slotId, bookingScope, serverTotalAmount, initialBookingStatus, expiresAt]
     );
 
     const bookingId = bookingRes.rows[0].id;
 
-    // 6. Insert each seat into booking_seats
-    for (const s of seatPrices) {
-      const seatLabel = `${s.row_label}${s.seat_number}`;
-      const qrToken = `QR-${randomCode}-${seatLabel}-${randomUUID().slice(0, 8)}`;
+    // 6. Insert each desk into booking_desks
+    for (const d of deskPrices) {
+      const deskLabel = d.desk_number || `${d.row_label}${d.seat_number}`;
+      const qrToken = `QR-${randomCode}-${deskLabel}-${randomUUID().slice(0, 8)}`;
 
       await client.query(
-        `INSERT INTO booking_seats (booking_id, schedule_id, seat_id, final_price, seat_status, qr_token)
+        `INSERT INTO public.booking_desks (booking_id, slot_id, desk_id, final_price, desk_status, qr_token)
          VALUES ($1, $2, $3, $4, 'BOOKED', $5)`,
-        [bookingId, scheduleId, s.id, s.finalPrice, qrToken]
+        [bookingId, slotId, d.id, d.finalPrice, qrToken]
       );
     }
 
     // Release session locks after booking confirmed
     if (sessionId) {
-      await client.query("DELETE FROM seat_locks WHERE schedule_id = $1 AND session_id = $2", [
-        scheduleId,
+      await client.query("DELETE FROM public.desk_locks WHERE slot_id = $1 AND session_id = $2", [
+        slotId,
         String(sessionId),
       ]);
     }
@@ -550,7 +636,8 @@ export async function POST(request) {
         bookingId,
         JSON.stringify({
           booking_code: randomCode,
-          seats: seatPrices.map((s) => `${s.row_label}${s.seat_number}`),
+          booking_scope: bookingScope,
+          desks: deskPrices.map((d) => d.desk_number || `${d.row_label}${d.seat_number}`),
           total: serverTotalAmount,
           status: initialBookingStatus,
           gateway_reference: gatewayData?.reference || null,
@@ -566,7 +653,7 @@ export async function POST(request) {
       success: true,
       message:
         initialBookingStatus === "PAID"
-          ? "Tiket dan transaksi pembayaran berhasil disimpan di database!"
+          ? "Reservasi ruang kerja dan transaksi pembayaran berhasil disimpan!"
           : "Pesanan dibuat! Silakan selesaikan pembayaran melalui PayBridge.",
       booking: bookingRes.rows[0],
       payment: gatewayData

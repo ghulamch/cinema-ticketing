@@ -65,7 +65,7 @@ export async function POST(request) {
       await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.booking_id]);
     }
     if (["FAILED", "EXPIRED", "CANCELLED"].includes(validStatus)) {
-      await query(`DELETE FROM booking_seats WHERE booking_id = $1`, [booking.booking_id]);
+      await query(`DELETE FROM public.booking_desks WHERE booking_id = $1`, [booking.booking_id]);
     }
 
     return NextResponse.json({

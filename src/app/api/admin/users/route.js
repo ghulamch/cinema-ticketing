@@ -11,8 +11,6 @@ export async function GET(request) {
     ]);
     if (error) return error;
 
-    const isMaster = sessionUser.role === "ADMIN";
-    const branchId = isMaster ? null : Number(sessionUser.cinemaId || 0);
     const { searchParams } = new URL(request.url);
     const roleFilter = String(searchParams.get("role") || "ALL").toUpperCase();
     const search = String(searchParams.get("search") || "").trim();
@@ -25,11 +23,6 @@ export async function GET(request) {
 
     const conditions = [];
     const params = [];
-
-    if (!isMaster) {
-      params.push(branchId);
-      conditions.push(`u.cinema_id = $${params.length}`);
-    }
 
     if (roleFilter !== "ALL") {
       params.push(roleFilter);
@@ -45,8 +38,6 @@ export async function GET(request) {
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-    const countBaseWhere = isMaster ? "" : "WHERE u.cinema_id = $1";
-    const countBaseParams = isMaster ? [] : [branchId];
 
     const listParams = [...params, limit, offset];
     const limitIdx = params.length + 1;
@@ -54,10 +45,10 @@ export async function GET(request) {
 
     const [usersRes, totalFilteredRes, roleCountsRes] = await Promise.all([
       query(
-        `SELECT u.id, u.name, u.email, u.phone_number, u.role, u.cinema_id,
-                c.name AS cinema_name, u.created_at
+        `SELECT u.id, u.name, u.email, u.phone_number, u.role, u.venue_id,
+                v.name AS venue_name, u.created_at
          FROM public.users u
-         LEFT JOIN cinemas c ON u.cinema_id = c.id
+         LEFT JOIN public.venues v ON u.venue_id = v.id
          ${whereClause}
          ORDER BY u.id ASC
          LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
@@ -71,9 +62,7 @@ export async function GET(request) {
            COUNT(*) FILTER (WHERE u.role = 'OFFICER')::int AS branch_admin_count,
            COUNT(*) FILTER (WHERE u.role = 'KASIR')::int AS cashier_count,
            COUNT(*) FILTER (WHERE u.role = 'USER')::int AS member_count
-         FROM public.users u
-         ${countBaseWhere}`,
-        countBaseParams
+         FROM public.users u`
       ),
     ]);
 
@@ -122,10 +111,8 @@ export async function POST(request) {
       phoneNumber,
       password,
       role,
-      cinemaId,
     } = body;
     const creatorRole = sessionUser.role;
-    const creatorCinemaId = sessionUser.cinemaId;
     const operatorName = sessionUser.name || "Admin";
 
     if (!name?.trim() || !email?.trim() || !phoneNumber?.trim() || !password?.trim() || !role) {
@@ -136,34 +123,29 @@ export async function POST(request) {
     }
 
     const isCreatorAdmin = creatorRole === "ADMIN";
-    const isCreatorBranchAdmin = creatorRole === "OFFICER";
+    const isCreatorOfficer = creatorRole === "OFFICER";
 
-    if (!isCreatorAdmin && !isCreatorBranchAdmin) {
+    if (!isCreatorAdmin && !isCreatorOfficer) {
       return NextResponse.json(
         { success: false, error: "Anda tidak memiliki izin menambahkan akun staf." },
         { status: 403 }
       );
     }
 
-    let finalRole = role;
-    let finalCinemaId = cinemaId ? Number(cinemaId) : null;
+    const mainVenueRes = await query("SELECT id FROM public.venues ORDER BY id ASC LIMIT 1");
+    const mainVenueId = mainVenueRes.rows[0]?.id || 1;
 
-    if (isCreatorBranchAdmin) {
-      // Admin cabang hanya boleh membuat akun kasir (KASIR) untuk cabangnya sendiri
+    let finalRole = role;
+    let finalVenueId = mainVenueId;
+
+    if (isCreatorOfficer) {
       if (role !== "KASIR") {
         return NextResponse.json(
-          { success: false, error: "Admin Cabang hanya dapat menambahkan akun Kasir." },
-          { status: 403 }
-        );
-      }
-      if (!creatorCinemaId) {
-        return NextResponse.json(
-          { success: false, error: "Akun Admin Cabang tidak memiliki cabang bioskop yang valid." },
+          { success: false, error: "Officer hanya dapat menambahkan akun Kasir." },
           { status: 403 }
         );
       }
       finalRole = "KASIR";
-      finalCinemaId = Number(creatorCinemaId);
     } else {
       const allowedForAdmin = ["ADMIN", "OFFICER", "KASIR"];
       if (!allowedForAdmin.includes(finalRole)) {
@@ -173,15 +155,8 @@ export async function POST(request) {
         );
       }
       if (finalRole === "ADMIN") {
-        finalCinemaId = null;
+        finalVenueId = null;
       }
-    }
-
-    if (finalRole !== "ADMIN" && !finalCinemaId) {
-      return NextResponse.json(
-        { success: false, error: "Cabang bioskop wajib dipilih untuk akun Admin Cabang atau Kasir." },
-        { status: 400 }
-      );
     }
 
     const dupRes = await query(
@@ -196,16 +171,16 @@ export async function POST(request) {
     }
 
     const insertRes = await query(
-      `INSERT INTO public.users (name, email, phone_number, password_hash, role, cinema_id)
+      `INSERT INTO public.users (name, email, phone_number, password_hash, role, venue_id)
        VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
-      [name.trim(), email.trim(), phoneNumber.trim(), hashSecret(password.trim()), finalRole, finalCinemaId]
+       RETURNING id, name, email, phone_number, role, venue_id, created_at`,
+      [name.trim(), email.trim(), phoneNumber.trim(), hashSecret(password.trim()), finalRole, finalVenueId]
     );
 
     const createdUser = insertRes.rows[0];
 
     await query(
-      `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+      `INSERT INTO public.audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
        VALUES ('users', $1, 'INSERT', '{}'::jsonb, $2::jsonb, $3)`,
       [
         createdUser.id,
@@ -214,7 +189,7 @@ export async function POST(request) {
           name: createdUser.name,
           email: createdUser.email,
           role: createdUser.role,
-          cinema_id: createdUser.cinema_id,
+          venue_id: createdUser.venue_id,
         }),
         operatorName,
       ]
@@ -245,7 +220,6 @@ export async function PUT(request) {
     const phoneNumber = String(body.phoneNumber || "").trim();
     const password = String(body.password || "").trim();
     const requestedRole = String(body.role || "").trim();
-    const requestedCinemaId = body.cinemaId ? Number(body.cinemaId) : null;
 
     if (!userId || !name || !email || !phoneNumber) {
       return NextResponse.json(
@@ -262,7 +236,7 @@ export async function PUT(request) {
     }
 
     const targetRes = await query(
-      "SELECT id, name, email, phone_number, role, cinema_id FROM public.users WHERE id = $1",
+      "SELECT id, name, email, phone_number, role, venue_id FROM public.users WHERE id = $1",
       [userId]
     );
     if (targetRes.rows.length === 0) {
@@ -271,28 +245,23 @@ export async function PUT(request) {
     const target = targetRes.rows[0];
 
     const isCreatorAdmin = sessionUser.role === "ADMIN";
-    const isCreatorBranchAdmin = sessionUser.role === "OFFICER";
-    const creatorCinemaId = sessionUser.cinemaId;
+    const isCreatorOfficer = sessionUser.role === "OFFICER";
     const operatorName = sessionUser.name || "Admin";
+    const mainVenueRes = await query("SELECT id FROM public.venues ORDER BY id ASC LIMIT 1");
+    const mainVenueId = mainVenueRes.rows[0]?.id || 1;
 
     let finalRole = target.role;
-    let finalCinemaId = target.cinema_id;
+    let finalVenueId = target.venue_id;
 
-    if (isCreatorBranchAdmin) {
+    if (isCreatorOfficer) {
       if (target.role !== "KASIR") {
         return NextResponse.json(
-          { success: false, error: "Admin Cabang hanya dapat mengedit akun Kasir." },
-          { status: 403 }
-        );
-      }
-      if (!creatorCinemaId || Number(target.cinema_id) !== Number(creatorCinemaId)) {
-        return NextResponse.json(
-          { success: false, error: "Tidak dapat mengedit kasir dari cabang lain." },
+          { success: false, error: "Officer hanya dapat mengedit akun Kasir." },
           { status: 403 }
         );
       }
       finalRole = "KASIR";
-      finalCinemaId = Number(creatorCinemaId);
+      finalVenueId = mainVenueId;
     } else if (isCreatorAdmin) {
       if (requestedRole) {
         const allowedRoles = ["ADMIN", "OFFICER", "KASIR", "USER"];
@@ -308,17 +277,7 @@ export async function PUT(request) {
         finalRole = requestedRole;
       }
 
-      if (finalRole === "ADMIN" || finalRole === "USER") {
-        finalCinemaId = null;
-      } else {
-        finalCinemaId = requestedCinemaId || target.cinema_id;
-        if (!finalCinemaId) {
-          return NextResponse.json(
-            { success: false, error: "Cabang bioskop wajib dipilih untuk akun Admin Cabang atau Kasir." },
-            { status: 400 }
-          );
-        }
-      }
+      finalVenueId = finalRole === "ADMIN" || finalRole === "USER" ? null : (target.venue_id || mainVenueId);
     }
 
     const dupRes = await query(
@@ -335,23 +294,23 @@ export async function PUT(request) {
     const updRes = password
       ? await query(
           `UPDATE public.users
-           SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5, password_hash = $6
+           SET name = $1, email = $2, phone_number = $3, role = $4, venue_id = $5, password_hash = $6
            WHERE id = $7
-           RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
-          [name, email, phoneNumber, finalRole, finalCinemaId, hashSecret(password), userId]
+           RETURNING id, name, email, phone_number, role, venue_id, created_at`,
+          [name, email, phoneNumber, finalRole, finalVenueId, hashSecret(password), userId]
         )
       : await query(
           `UPDATE public.users
-           SET name = $1, email = $2, phone_number = $3, role = $4, cinema_id = $5
+           SET name = $1, email = $2, phone_number = $3, role = $4, venue_id = $5
            WHERE id = $6
-           RETURNING id, name, email, phone_number, role, cinema_id, created_at`,
-          [name, email, phoneNumber, finalRole, finalCinemaId, userId]
+           RETURNING id, name, email, phone_number, role, venue_id, created_at`,
+          [name, email, phoneNumber, finalRole, finalVenueId, userId]
         );
 
     const updatedUser = updRes.rows[0];
 
     await query(
-      `INSERT INTO audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
+      `INSERT INTO public.audit_logs (table_name, record_id, action_type, old_values, new_values, changed_by)
        VALUES ('users', $1, 'UPDATE', $2::jsonb, $3::jsonb, $4)`,
       [
         userId,
@@ -361,7 +320,7 @@ export async function PUT(request) {
           email: target.email,
           phone_number: target.phone_number,
           role: target.role,
-          cinema_id: target.cinema_id,
+          venue_id: target.venue_id,
         }),
         JSON.stringify({
           id: updatedUser.id,
@@ -369,7 +328,7 @@ export async function PUT(request) {
           email: updatedUser.email,
           phone_number: updatedUser.phone_number,
           role: updatedUser.role,
-          cinema_id: updatedUser.cinema_id,
+          venue_id: updatedUser.venue_id,
           password_changed: Boolean(password),
         }),
         operatorName,
@@ -418,7 +377,7 @@ export async function DELETE(request) {
     }
 
     const targetRes = await query(
-      "SELECT id, name, email, role, cinema_id FROM public.users WHERE id = $1",
+      "SELECT id, name, email, role, venue_id FROM public.users WHERE id = $1",
       [userId]
     );
     if (targetRes.rows.length === 0) {
@@ -427,19 +386,11 @@ export async function DELETE(request) {
 
     const target = targetRes.rows[0];
 
-    if (isCreatorBranchAdmin) {
-      if (target.role !== "KASIR") {
-        return NextResponse.json(
-          { success: false, error: "Admin Cabang hanya dapat menghapus akun Kasir." },
-          { status: 403 }
-        );
-      }
-      if (!creatorCinemaId || Number(target.cinema_id) !== Number(creatorCinemaId)) {
-        return NextResponse.json(
-          { success: false, error: "Tidak dapat menghapus kasir dari cabang lain." },
-          { status: 403 }
-        );
-      }
+    if (isCreatorBranchAdmin && target.role !== "KASIR") {
+      return NextResponse.json(
+        { success: false, error: "Officer hanya dapat menghapus akun Kasir." },
+        { status: 403 }
+      );
     }
 
     // Ensure bookings.user_id uses ON DELETE SET NULL so booking/revenue history stays intact when user PII is deleted
@@ -473,7 +424,7 @@ export async function DELETE(request) {
       END $$;
     `);
 
-    await query("DELETE FROM seat_locks WHERE user_id = $1", [userId]).catch(() => {});
+    await query("DELETE FROM public.desk_locks WHERE user_id = $1", [userId]).catch(() => {});
     await query("DELETE FROM public.users WHERE id = $1", [userId]);
 
     await query(

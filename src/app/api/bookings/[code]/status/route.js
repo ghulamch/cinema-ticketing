@@ -54,7 +54,7 @@ export async function GET(request, context) {
           booking.status = nextStatus;
           booking.payment_status = nextStatus;
           if (["FAILED", "EXPIRED", "CANCELLED"].includes(nextStatus)) {
-            await query(`DELETE FROM booking_seats WHERE booking_id = $1`, [booking.id]);
+            await query(`DELETE FROM public.booking_desks WHERE booking_id = $1`, [booking.id]);
           }
         }
       } catch (err) {
@@ -110,7 +110,7 @@ export async function POST(request, context) {
       await query(`UPDATE payments SET payment_status = $1 WHERE booking_id = $2`, [validStatus, booking.id]);
     }
     if (["FAILED", "EXPIRED", "CANCELLED"].includes(validStatus)) {
-      await query(`DELETE FROM booking_seats WHERE booking_id = $1`, [booking.id]);
+      await query(`DELETE FROM public.booking_desks WHERE booking_id = $1`, [booking.id]);
     }
 
     return NextResponse.json({

@@ -15,7 +15,7 @@ const EMPTY_FORM = {
   image_url: "",
   valid_until: "",
   terms: "",
-  target_movie_ids: [],
+  target_space_ids: [],
   target_payment_methods: [],
   min_tickets: 1,
   min_spend: 0,
@@ -72,11 +72,11 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
   useEffect(() => {
     loadPromos();
     if (propMovies.length === 0) {
-      fetch("/api/movies")
+      fetch("/api/spaces")
         .then((r) => r.json())
         .then((d) => {
           if (d.success && d.data) {
-            const all = [...(d.data.nowPlaying || []), ...(d.data.advanceSales || [])];
+            const all = [...(d.data.availableSpaces || []), ...(d.data.comingSoonSpaces || [])];
             setFetchedMovies(all);
           }
         })
@@ -107,7 +107,7 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
       image_url: promo.image_url || "",
       valid_until: promo.valid_until || "",
       terms: promo.terms || "",
-      target_movie_ids: parseJsonArray(promo.target_movie_ids, promo.target_movie_id ? [Number(promo.target_movie_id)] : []),
+      target_space_ids: parseJsonArray(promo.target_space_ids || promo.target_movie_ids, (promo.target_space_id || promo.target_movie_id) ? [Number(promo.target_space_id || promo.target_movie_id)] : []),
       target_payment_methods: parseJsonArray(promo.target_payment_methods, []),
       min_tickets: promo.min_tickets || 1,
       min_spend: promo.min_spend || 0,
@@ -405,24 +405,25 @@ export function AdminPromosTab({ showToast, movies: propMovies = [] }) {
 
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
-                  Berlaku Untuk Film (kosongkan = Semua Film)
+                  Berlaku Untuk Ruang Kerja (kosongkan = Semua Ruang)
                 </label>
                 <div className="max-h-28 overflow-y-auto rounded-xl border border-zinc-200 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-zinc-50/50">
                   {movies.length === 0 ? (
-                    <span className="text-xs text-zinc-400 col-span-2">Tidak ada film ditemukan.</span>
+                    <span className="text-xs text-zinc-400 col-span-2">Tidak ada ruang kerja ditemukan.</span>
                   ) : (
                     movies.map((m) => {
-                      const checked = form.target_movie_ids.includes(Number(m.id));
+                      const checked = (form.target_space_ids || []).includes(Number(m.id));
                       return (
                         <label key={m.id} className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={(e) => {
+                              const current = form.target_space_ids || [];
                               const next = e.target.checked
-                                ? [...form.target_movie_ids, Number(m.id)]
-                                : form.target_movie_ids.filter((id) => id !== Number(m.id));
-                              setForm({ ...form, target_movie_ids: next });
+                                ? [...current, Number(m.id)]
+                                : current.filter((id) => id !== Number(m.id));
+                              setForm({ ...form, target_space_ids: next });
                             }}
                           />
                           <span className="truncate">{m.title}</span>

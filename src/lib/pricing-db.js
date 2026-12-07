@@ -12,13 +12,13 @@ export async function ensurePricingSchema() {
     )
   `);
 
-  await query(`ALTER TABLE movies ADD COLUMN IF NOT EXISTS base_price INTEGER DEFAULT 35000`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekday_price INTEGER DEFAULT 35000`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekday_surcharge INTEGER DEFAULT 0`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS weekend_surcharge INTEGER DEFAULT 10000`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS holiday_surcharge INTEGER DEFAULT 10000`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS vip_surcharge INTEGER DEFAULT 15000`);
-  await query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS sweetbox_surcharge INTEGER DEFAULT 20000`);
+  await query(`ALTER TABLE spaces ADD COLUMN IF NOT EXISTS base_price INTEGER DEFAULT 35000`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS weekday_price INTEGER DEFAULT 35000`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS weekday_surcharge INTEGER DEFAULT 0`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS weekend_surcharge INTEGER DEFAULT 10000`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS holiday_surcharge INTEGER DEFAULT 10000`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS vip_surcharge INTEGER DEFAULT 15000`);
+  await query(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS sweetbox_surcharge INTEGER DEFAULT 20000`);
 
   const countRes = await query("SELECT COUNT(*)::int AS total FROM pricing_settings");
   if ((countRes.rows[0]?.total || 0) === 0) {
@@ -82,19 +82,22 @@ export function computeEffectiveTicketPrice({
   return { price: base, priceType: "WEEKDAY", surcharge: 0 };
 }
 
-export function computeSeatTierPrice({
+export function computeDeskTierPrice({
   baseTicketPrice,
-  seatTier,
+  deskTier,
   vipSurcharge = 15000,
   sweetboxSurcharge = 20000,
 }) {
   const base = Number(baseTicketPrice || 0);
-  const tier = String(seatTier || "STANDARD").toUpperCase();
-  if (tier === "VIP") {
+  const tier = String(deskTier || "STANDARD").toUpperCase();
+  if (tier === "VIP" || tier === "VIP_POD") {
     return base + Math.max(0, Number(vipSurcharge ?? 15000));
   }
-  if (tier === "SWEETBOX" || tier === "COUPLE") {
+  if (tier === "SWEETBOX" || tier === "COUPLE" || tier === "COUPLE_DESK") {
     return base + Math.round(Math.max(0, Number(sweetboxSurcharge ?? 20000)) / 2);
   }
   return base;
 }
+
+export const computeSeatTierPrice = ({ seatTier, deskTier, ...rest }) =>
+  computeDeskTierPrice({ ...rest, deskTier: deskTier || seatTier });

@@ -22,12 +22,11 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
   async function loadPricing() {
     setLoading(true);
     try {
-      const targetCinema = !isAdmin && cinemaId ? cinemaId : "ALL";
-      const res = await fetch(`/api/admin/pricing?cinemaId=${targetCinema}`);
+      const res = await fetch("/api/admin/pricing");
       const data = await res.json();
       if (data.success) {
         if (data.settings) setSettings(data.settings);
-        setStudios(data.studios || []);
+        setStudios(data.rooms || data.studios || []);
       }
     } catch {
       showToast?.("error", "Gagal Memuat", "Tidak dapat memuat pengaturan harga.");
@@ -38,7 +37,7 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
 
   useEffect(() => {
     loadPricing();
-  }, [cinemaId, isAdmin]);
+  }, []);
 
   async function saveGlobalSettings() {
     setSavingGlobal(true);
@@ -74,8 +73,8 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          type: "STUDIO",
-          studioId: st.id,
+          type: "ROOM",
+          roomId: st.id,
           weekdaySurcharge: st.weekday_surcharge,
           weekendSurcharge: st.weekend_surcharge,
           holidaySurcharge: st.holiday_surcharge,
@@ -272,26 +271,12 @@ export function AdminPricingTab({ isAdmin, userRole, cinemaId, showToast }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-zinc-900">
-              Harga Per Cabang &amp; Per Studio
+              Harga Per Zona &amp; Tipe Ruangan
             </h3>
             <p className="text-[11px] text-zinc-500">
-              Admin cabang dapat menyesuaikan nominal tambahan weekend/libur masing-masing studio, dan tetap dimonitor oleh Admin Master.
+              Sesuaikan nominal tambahan tarif akhir pekan, hari libur nasional, serta tier meja VIP/Private di lokasi utama.
             </p>
           </div>
-          {isAdmin && uniqueCinemas.length > 1 && (
-            <select
-              value={filterCinema}
-              onChange={(e) => setFilterCinema(e.target.value)}
-              className="rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white font-semibold"
-            >
-              <option value="ALL">Semua Cabang</option>
-              {uniqueCinemas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

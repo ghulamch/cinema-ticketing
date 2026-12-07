@@ -60,7 +60,7 @@ export function attachSessionCookie(response, user, request) {
   const token = signPayload({
     uid: Number(user.id),
     role: user.role || "USER",
-    cid: user.cinema_id || user.cinemaId || null,
+    cid: user.venue_id || user.venueId || user.cinema_id || user.cinemaId || null,
     exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
   });
   response.cookies.set(SESSION_COOKIE, token, {
@@ -121,7 +121,7 @@ export async function getSessionUser(request) {
   if (!parsed?.uid) return null;
 
   const res = await query(
-    "SELECT id, name, email, phone_number, role, cinema_id FROM users WHERE id = $1 LIMIT 1",
+    "SELECT id, name, email, phone_number, role, venue_id FROM public.users WHERE id = $1 LIMIT 1",
     [Number(parsed.uid)]
   );
   if (res.rows.length === 0) return null;
@@ -132,7 +132,8 @@ export async function getSessionUser(request) {
     email: u.email,
     phoneNumber: u.phone_number,
     role: u.role || "USER",
-    cinemaId: u.cinema_id ? Number(u.cinema_id) : null,
+    venueId: u.venue_id ? Number(u.venue_id) : null,
+    cinemaId: u.venue_id ? Number(u.venue_id) : null,
   };
 }
 
