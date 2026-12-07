@@ -151,6 +151,7 @@ export async function initDatabase({ force = false } = {}) {
         CONSTRAINT uq_physical_desk UNIQUE (room_id, row_label, desk_number)
       );
     `);
+    await query(`ALTER TABLE public.desks ALTER COLUMN desk_number TYPE VARCHAR(20) USING desk_number::text`).catch(() => {});
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS pos_x INTEGER DEFAULT 0`);
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS pos_y INTEGER DEFAULT 0`);
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS width_cells INTEGER DEFAULT 1`);

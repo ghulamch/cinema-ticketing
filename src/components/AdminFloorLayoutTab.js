@@ -229,7 +229,16 @@ export default function AdminFloorLayoutTab() {
     const existing = occupiedMap.get(`${x},${y}`);
     if (existing) {
       if (activeTool === "ERASER") {
-        setDesks((prev) => prev.filter((d) => d._key !== existing._key));
+        setDesks((prev) =>
+          prev.filter((d) => {
+            const dx = Number(d.pos_x) || 0;
+            const dy = Number(d.pos_y) || 0;
+            const dw = Number(d.width_cells) || 1;
+            const dh = Number(d.height_cells) || 1;
+            const coversCell = x >= dx && x < dx + dw && y >= dy && y < dy + dh;
+            return !coversCell;
+          })
+        );
         if (selectedDeskKey === existing._key) setSelectedDeskKey(null);
       } else if (activeTool === "ROTATE") {
         const nextRot = ((Number(existing.rotation) || 0) + 90) % 360;
@@ -554,6 +563,16 @@ export default function AdminFloorLayoutTab() {
                 }`}
               >
                 Hapus Unit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDesks([]);
+                  setSelectedDeskKey(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              >
+                Kosongkan Lantai
               </button>
             </div>
 
