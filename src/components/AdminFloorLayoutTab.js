@@ -124,6 +124,7 @@ export default function AdminFloorLayoutTab() {
   const [newFloorName, setNewFloorName] = useState("");
   const [newFloorNumber, setNewFloorNumber] = useState(2);
   const [editFloorName, setEditFloorName] = useState("");
+  const [showEditFloor, setShowEditFloor] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState({ type: "", text: "" });
@@ -502,6 +503,22 @@ export default function AdminFloorLayoutTab() {
                 {fl.name} ({fl.desks?.length || 0} unit)
               </button>
             ))}
+            {currentFloor && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditFloorName(currentFloor.name || "");
+                  setShowEditFloor((v) => !v);
+                }}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                  showEditFloor
+                    ? "border-[#D94E32] bg-[#D94E32]/10 text-[#D94E32]"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {showEditFloor ? "Tutup Ubah" : "Ubah Lantai"}
+              </button>
+            )}
           </div>
 
           <form onSubmit={handleAddFloor} className="flex flex-wrap items-center gap-2">
@@ -531,9 +548,15 @@ export default function AdminFloorLayoutTab() {
           </form>
         </div>
 
-        {currentFloor && (
+        {currentFloor && showEditFloor && (
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <form onSubmit={handleRenameFloor} className="flex flex-wrap items-center gap-2">
+            <form
+              onSubmit={async (e) => {
+                await handleRenameFloor(e);
+                setShowEditFloor(false);
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
               <span className="text-[11px] font-bold text-slate-500">Ubah Nama Lantai Aktif:</span>
               <input
                 type="text"
@@ -555,7 +578,10 @@ export default function AdminFloorLayoutTab() {
               <button
                 type="button"
                 disabled={saving}
-                onClick={handleDeleteFloor}
+                onClick={async () => {
+                  await handleDeleteFloor();
+                  setShowEditFloor(false);
+                }}
                 className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
               >
                 Hapus Lantai "{currentFloor.name}"
