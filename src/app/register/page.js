@@ -206,18 +206,30 @@ export default function RegisterPage() {
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
-                <span className={password.length >= 6 ? "font-semibold text-emerald-700" : "text-stone-500"}>
-                  {password.length >= 6 ? "✓" : "•"} {isId ? "Min. 6 karakter" : "Min. 6 characters"}
-                </span>
-                <span className={/[A-Z]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
-                  {/[A-Z]/.test(password) ? "✓" : "•"} {isId ? "1 huruf besar (A-Z)" : "1 uppercase (A-Z)"}
-                </span>
-                <span className={/[0-9]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
-                  {/[0-9]/.test(password) ? "✓" : "•"} {isId ? "1 angka (0-9)" : "1 number (0-9)"}
-                </span>
-                <span className={/[^A-Za-z0-9\s]/.test(password) ? "font-semibold text-emerald-700" : "text-stone-500"}>
-                  {/[^A-Za-z0-9\s]/.test(password) ? "✓" : "•"} {isId ? "1 karakter spesial" : "1 special char"}
-                </span>
+                {[
+                  { ok: password.length >= 6, label: isId ? "Min. 6 karakter" : "Min. 6 characters" },
+                  { ok: /[A-Z]/.test(password), label: isId ? "1 huruf besar (A-Z)" : "1 uppercase (A-Z)" },
+                  { ok: /[0-9]/.test(password), label: isId ? "1 angka (0-9)" : "1 number (0-9)" },
+                  { ok: /[^A-Za-z0-9\s]/.test(password), label: isId ? "1 karakter spesial" : "1 special char" },
+                ].map((rule) => (
+                  <span
+                    key={rule.label}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-colors ${
+                      rule.ok
+                        ? "border-emerald-400 bg-emerald-50 font-semibold text-emerald-700"
+                        : "border-stone-200 bg-stone-50/70 text-stone-500"
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                        rule.ok ? "bg-emerald-600 text-white" : "bg-stone-300 text-white"
+                      }`}
+                    >
+                      {rule.ok ? "✓" : ""}
+                    </span>
+                    {rule.label}
+                  </span>
+                ))}
               </div>
             </div>
 
