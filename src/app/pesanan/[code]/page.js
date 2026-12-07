@@ -188,7 +188,7 @@ function TicketDetailContent() {
         ) : !booking ? (
           <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">
             <p className="text-sm font-bold text-slate-800">
-              {isId ? "Tiket tidak ditemukan" : "Ticket not found"}
+              {isId ? "Booking tidak ditemukan" : "Booking not found"}
             </p>
             <Link
               href={localePath("/pesanan")}
@@ -288,7 +288,7 @@ function TicketDetailContent() {
                   <div className="flex justify-between gap-4">
                     <div>
                       <span>
-                        {isId ? "Harga Tiket" : "Ticket Price"}{" "}
+                        {isId ? "Biaya Sewa" : "Rental Fee"}{" "}
                         {uniformSeatPrice !== null
                           ? `(${seatCount}× ${formatRupiah(uniformSeatPrice)})`
                           : `(${seatCount} ${isId ? "kursi" : "seats"})`}
@@ -433,7 +433,7 @@ function TicketDetailContent() {
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
                     {isId
-                      ? "Jadwal tayang untuk tiket ini sudah lewat sehingga QR Code redeem tidak lagi tersedia."
+                      ? "Sesi booking ini sudah berakhir sehingga QR check-in tidak lagi aktif."
                       : "The showtime for this ticket has passed, so the redeem QR code is no longer available."}
                   </p>
                 </div>
@@ -441,7 +441,7 @@ function TicketDetailContent() {
                 <>
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-slate-900">
-                      {isId ? "QR Code E-Tiket" : "E-Ticket QR Code"}
+                      {isId ? "QR Check-In Booking" : "Booking Check-In QR"}
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       {isId

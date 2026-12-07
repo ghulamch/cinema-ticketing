@@ -258,15 +258,15 @@ function PaymentPageContent() {
                     </h2>
                     <p className="text-xs text-slate-500">
                       {isId
-                        ? "Pembayaran telah dikonfirmasi. Mengalihkan ke E-Tiket Anda..."
-                        : "Your payment is confirmed. Redirecting to your E-Ticket..."}
+                        ? "Pembayaran telah dikonfirmasi. Mengalihkan ke Booking Pass Anda..."
+                        : "Your payment is confirmed. Redirecting to your Booking Pass..."}
                     </p>
                   </div>
                   <Link
                     href={localePath(`/pesanan/${encodeURIComponent(booking.booking_code)}`)}
                     className="inline-block rounded-full bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] px-6 py-2.5 text-xs font-bold text-white transition"
                   >
-                    {isId ? "Lihat E-Tiket Sekarang →" : "View E-Ticket Now →"}
+                    {isId ? "Lihat Booking Pass & QR →" : "View Booking Pass & QR →"}
                   </Link>
                 </div>
               ) : isFailed ? (
@@ -288,7 +288,7 @@ function PaymentPageContent() {
                     href={localePath("/film")}
                     className="inline-block rounded-full bg-slate-900 hover:bg-slate-800 px-6 py-2.5 text-xs font-bold text-white transition"
                   >
-                    {isId ? "Pesan Tiket Lagi" : "Book Tickets Again"}
+                    {isId ? "Booking Meja Lagi" : "Book Another Desk"}
                   </Link>
                 </div>
               ) : (
@@ -393,8 +393,8 @@ function PaymentPageContent() {
                           </li>
                           <li>
                             {isId
-                              ? "Konfirmasi transaksi. E-Tiket Anda akan otomatis aktif setelah pembayaran diterima."
-                              : "Confirm payment. Your E-Ticket will activate automatically once payment is received."}
+                              ? "Konfirmasi transaksi. Booking Pass & QR Anda akan otomatis aktif setelah pembayaran diterima."
+                              : "Confirm payment. Your Booking Pass & QR will activate automatically once payment is received."}
                           </li>
                         </ol>
                       </div>

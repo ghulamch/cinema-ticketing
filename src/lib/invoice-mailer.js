@@ -111,7 +111,7 @@ export async function sendBookingInvoiceEmail(bookingCode) {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:16px;overflow:hidden;">
     <tr>
       <td style="padding:24px 28px;background-color:${PRIMARY_TEAL};color:#ffffff;">
-        <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:0.85;">Invoice & E-Ticket</div>
+        <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:0.85;">Invoice & Booking Pass</div>
         <div style="font-size:22px;font-weight:800;margin-top:4px;">${escapeHtml(brandName)}</div>
         <div style="font-size:13px;opacity:0.9;margin-top:4px;">Kode Booking: <strong>${escapeHtml(row.booking_code)}</strong></div>
       </td>
