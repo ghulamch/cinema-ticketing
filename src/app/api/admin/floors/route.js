@@ -318,8 +318,24 @@ export async function DELETE(request) {
       return NextResponse.json({ success: false, error: "floorId wajib diisi." }, { status: 400 });
     }
 
+    // Remove legacy unused time_slots on this room so DELETE succeeds cleanly
+    await query(
+      `DELETE FROM public.time_slots ts
+       WHERE ts.room_id = $1
+         AND NOT EXISTS (SELECT 1 FROM public.bookings b WHERE b.slot_id = ts.id)`,
+      [floorId]
+    );
+    await query(`DELETE FROM public.desks d WHERE d.room_id = $1 AND NOT EXISTS (SELECT 1 FROM public.booking_desks bd WHERE bd.desk_id = d.id)`, [floorId]);
     await query(`UPDATE public.desks SET is_active = FALSE WHERE room_id = $1`, [floorId]);
-    await query(`DELETE FROM public.rooms WHERE id = $1`, [floorId]);
+
+    try {
+      await query(`DELETE FROM public.rooms WHERE id = $1`, [floorId]);
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Lantai ini memiliki riwayat transaksi sehingga tidak dapat dihapus (silakan ubah namanya saja)." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {

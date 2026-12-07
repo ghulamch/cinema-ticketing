@@ -123,6 +123,7 @@ export default function AdminFloorLayoutTab() {
 
   const [newFloorName, setNewFloorName] = useState("");
   const [newFloorNumber, setNewFloorNumber] = useState(2);
+  const [editFloorName, setEditFloorName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState({ type: "", text: "" });
@@ -141,6 +142,7 @@ export default function AdminFloorLayoutTab() {
           list.find((f) => Number(f.id) === Number(keepFloorId || selectedFloorId)) || list[0] || null;
         if (target) {
           setSelectedFloorId(target.id);
+          setEditFloorName(target.name || "");
           setGridCols(Number(target.grid_cols) || 10);
           setGridRows(Number(target.grid_rows) || 8);
           setDesks(
@@ -169,15 +171,60 @@ export default function AdminFloorLayoutTab() {
 
   const handleSelectFloor = (floor) => {
     setSelectedFloorId(floor.id);
+    setEditFloorName(floor.name || "");
     setGridCols(Number(floor.grid_cols) || 10);
     setGridRows(Number(floor.grid_rows) || 8);
     setDesks((floor.desks || []).map((d) => ({ ...d, _key: `d-${d.id}` })));
     setSelectedDeskKey(null);
   };
 
+  const handleRenameFloor = async (e) => {
+    e.preventDefault();
+    if (!selectedFloorId || !editFloorName.trim()) return;
+    setSaving(true);
+    setToast({ type: "", text: "" });
+    try {
+      const res = await fetch("/api/admin/floors", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          floorId: selectedFloorId,
+          name: editFloorName.trim(),
+          gridCols,
+          gridRows,
+        }),
+      }).then((r) => r.json());
+      if (!res.success) throw new Error(res.error || "Gagal mengubah nama lantai.");
+      setToast({ type: "ok", text: `Nama lantai diubah menjadi "${editFloorName.trim()}".` });
+      await loadFloors(selectedFloorId);
+    } catch (err) {
+      setToast({ type: "error", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteFloor = async () => {
+    if (!selectedFloorId || floors.length <= 1) return;
+    setSaving(true);
+    setToast({ type: "", text: "" });
+    try {
+      const res = await fetch(`/api/admin/floors?floorId=${selectedFloorId}`, {
+        method: "DELETE",
+      }).then((r) => r.json());
+      if (!res.success) throw new Error(res.error || "Gagal menghapus lantai.");
+      setToast({ type: "ok", text: "Lantai berhasil dihapus." });
+      await loadFloors();
+    } catch (err) {
+      setToast({ type: "error", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleAddFloor = async (e) => {
     e.preventDefault();
-    if (!newFloorName.trim()) return;
+    const floorTitle = newFloorName.trim() || `Lantai ${floors.length + 1}`;
     setSaving(true);
     setToast({ type: "", text: "" });
     try {
@@ -185,7 +232,7 @@ export default function AdminFloorLayoutTab() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: newFloorName.trim(),
+          name: floorTitle,
           floorNumber: Number(newFloorNumber) || floors.length + 1,
           gridCols: 10,
           gridRows: 8,
@@ -437,50 +484,85 @@ export default function AdminFloorLayoutTab() {
         </div>
       )}
 
-      {/* Floor Selector + Add Floor */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {floors.map((fl) => (
+      {/* Floor Selector + Rename/Delete + Add Floor */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {floors.map((fl) => (
+              <button
+                key={fl.id}
+                type="button"
+                onClick={() => handleSelectFloor(fl)}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                  Number(fl.id) === Number(selectedFloorId)
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {fl.name} ({fl.desks?.length || 0} unit)
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleAddFloor} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={newFloorName}
+              onChange={(e) => setNewFloorName(e.target.value)}
+              placeholder={`Nama lantai baru (mis: Lantai ${floors.length + 1})`}
+              className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 w-52"
+            />
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={newFloorNumber}
+              onChange={(e) => setNewFloorNumber(e.target.value)}
+              className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-800 w-16"
+              title="Nomor Lantai"
+            />
             <button
-              key={fl.id}
-              type="button"
-              onClick={() => handleSelectFloor(fl)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                Number(fl.id) === Number(selectedFloorId)
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
             >
-              {fl.name} ({fl.desks?.length || 0} unit)
+              + Tambah Lantai
             </button>
-          ))}
+          </form>
         </div>
 
-        <form onSubmit={handleAddFloor} className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={newFloorName}
-            onChange={(e) => setNewFloorName(e.target.value)}
-            placeholder="Tambah lantai (mis: Lantai 2)"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 w-48"
-          />
-          <input
-            type="number"
-            min={1}
-            max={20}
-            value={newFloorNumber}
-            onChange={(e) => setNewFloorNumber(e.target.value)}
-            className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-800 w-16"
-            title="Nomor Lantai"
-          />
-          <button
-            type="submit"
-            disabled={saving || !newFloorName.trim()}
-            className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
-          >
-            + Tambah Lantai
-          </button>
-        </form>
+        {currentFloor && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <form onSubmit={handleRenameFloor} className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-500">Ubah Nama Lantai Aktif:</span>
+              <input
+                type="text"
+                value={editFloorName}
+                onChange={(e) => setEditFloorName(e.target.value)}
+                placeholder="Nama lantai (mis: Lantai 1)"
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-900 w-52"
+              />
+              <button
+                type="submit"
+                disabled={saving || !editFloorName.trim()}
+                className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-200 disabled:opacity-50 cursor-pointer"
+              >
+                Simpan Nama
+              </button>
+            </form>
+
+            {floors.length > 1 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleDeleteFloor}
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+              >
+                Hapus Lantai "{currentFloor.name}"
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Universal Pricing per Category */}
