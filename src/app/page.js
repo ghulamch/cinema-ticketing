@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { UserAccountMenu } from "@/components/UserAccountMenu";
 import { useLang } from "@/lib/i18n";
 import { BRAND, getFooterBrandDisplay } from "@/lib/brand";
@@ -352,7 +351,7 @@ export default function CoworkingLandingPage() {
             href={localePath("/")}
             className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#D94E32] rounded-md"
           >
-            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-6 sm:h-9 w-auto" />
+            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-5 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-stone-600">
@@ -403,7 +402,7 @@ export default function CoworkingLandingPage() {
         </div>
       </header>
 
-      <main className="pb-28">
+      <main className="pb-12">
         <section className="relative overflow-hidden bg-[#FDF8F3]">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-12 sm:pt-16 pb-8 text-center relative z-10 space-y-4">
             <h1 className="font-['Playfair_Display',Georgia,serif] text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[#141414] leading-[1.06]">
@@ -658,8 +657,6 @@ export default function CoworkingLandingPage() {
           </footer>
         </div>
       </main>
-
-      <MobileBottomNav active="home" />
     </div>
   );
 }
