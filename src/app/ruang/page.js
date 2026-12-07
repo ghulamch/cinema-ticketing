@@ -294,9 +294,6 @@ export default function UserBookingDashboardPage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
-            <Link href={localePath("/")} className="hover:text-[#141414]">
-              Beranda
-            </Link>
             <span className="text-[#141414] font-bold">Booking Meja</span>
             <Link href={localePath("/pesanan")} className="hover:text-[#141414]">
               Pesanan Saya
