@@ -13,19 +13,43 @@ function formatRupiah(num) {
   return "Rp " + Number(num || 0).toLocaleString("id-ID");
 }
 
-const FALLBACK_IMAGE_BY_CATEGORY = {
-  "Hot Desk": "/spaces/hot-desk.jpg",
-  "Quiet Pod": "/spaces/quiet-pod.jpg",
-  "Meeting Room": "/spaces/hero-workspace.jpg",
-  "Private Office": "/spaces/quiet-pod.jpg",
-};
-
-function getSpaceImage(space) {
+function getSpaceImage(space, idx = 0) {
   const src = space?.posterSrc || space?.poster_src || "";
-  if (src && !src.includes("poster-hotdesk") && !src.includes("poster-hunger-games")) {
+  if (src && (src.startsWith("http") || src.startsWith("/spaces/") || src.startsWith("/posters/"))) {
     return src;
   }
-  return FALLBACK_IMAGE_BY_CATEGORY[space?.category] || "/spaces/hot-desk.jpg";
+  const text = `${space?.title || ""} ${space?.category || ""}`.toLowerCase();
+  if (text.includes("pod") || text.includes("quiet") || text.includes("focus") || text.includes("individual")) {
+    return "/spaces/quiet-pod.jpg";
+  }
+  if (text.includes("meeting") || text.includes("collab") || text.includes("study") || text.includes("office")) {
+    return "/spaces/hero-workspace.jpg";
+  }
+  const pool = ["/spaces/hot-desk.jpg", "/spaces/quiet-pod.jpg", "/spaces/hero-workspace.jpg"];
+  return pool[idx % pool.length];
+}
+
+function formatAmenities(raw) {
+  if (!raw) return "";
+  if (Array.isArray(raw)) {
+    return raw.map((x) => String(x).trim()).filter(Boolean).join(" · ");
+  }
+  const str = String(raw).trim();
+  if (str.startsWith("[")) {
+    try {
+      const arr = JSON.parse(str);
+      if (Array.isArray(arr)) return arr.map((x) => String(x).trim()).filter(Boolean).join(" · ");
+    } catch {
+      // Fallback to string cleanup
+    }
+  }
+  return str
+    .replace(/<\/(li|p|div|span|br)\s*>/gi, " · ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s*·\s*/g, " · ")
+    .replace(/^(·\s*)+|(\s*·)+$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function BrandMark() {
@@ -291,17 +315,17 @@ export default function CoworkingLandingPage() {
 
   const displayedSpaces = useMemo(() => {
     if (availableSpaces.length > 0) {
-      return availableSpaces.map((sp) => ({
+      return availableSpaces.map((sp, idx) => ({
         id: sp.id,
         href: `/ruang/${slugifyTitle(sp.title)}`,
         title: sp.title,
-        subtitle: sp.amenities || sp.category,
+        subtitle: formatAmenities(sp.amenities) || sp.category,
         capacity: sp.capacityLabel || "1 Orang",
         priceLabel: formatRupiah(
           sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice
         ),
         unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
-        image: getSpaceImage(sp),
+        image: getSpaceImage(sp, idx),
       }));
     }
     return DEFAULT_SPACE_TYPES.map((item) => ({
@@ -470,53 +494,50 @@ export default function CoworkingLandingPage() {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-44 rounded-lg bg-stone-200/70 animate-pulse" />
+                  <div key={i} className="h-72 rounded-xl bg-stone-200/70 animate-pulse" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {displayedSpaces.slice(0, 4).map((sp) => (
                   <Link
                     key={sp.id}
                     href={localePath(sp.href)}
-                    className="group rounded-lg bg-white border border-stone-200 p-4 sm:p-5 flex flex-col sm:flex-row gap-5 hover:border-[#141414] transition focus-visible:outline-2 focus-visible:outline-[#D94E32]"
+                    className="group flex flex-col justify-between space-y-3 focus-visible:outline-2 focus-visible:outline-[#D94E32] rounded-xl"
                   >
-                    <div className="w-full sm:w-48 h-44 sm:h-40 rounded-md overflow-hidden bg-stone-100 shrink-0">
-                      <img
-                        src={sp.image}
-                        alt={sp.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover group-hover:scale-[1.03] transition duration-300"
-                      />
-                    </div>
-
-                    <div className="flex-1 flex flex-col justify-between space-y-3 min-w-0">
-                      <div className="space-y-1.5">
-                        <h3 className="text-base font-extrabold text-[#141414] truncate">{sp.title}</h3>
-                        <p className="text-xs text-stone-600 line-clamp-2">{sp.subtitle}</p>
-                        <p className="text-xs font-bold text-[#141414] pt-0.5 tabular-nums">
+                    <div className="space-y-3">
+                      <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-stone-200">
+                        <img
+                          src={sp.image}
+                          alt={sp.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover group-hover:scale-[1.03] transition duration-300"
+                        />
+                        <span className="absolute top-3 left-3 rounded-md bg-[#141414]/85 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums">
                           {sp.capacity}
-                        </p>
-
-                        <div className="flex items-center gap-2.5 pt-1 text-stone-500">
-                          <FacilityIcon name="ac" className="h-4 w-4" />
-                          <FacilityIcon name="wifi" className="h-4 w-4" />
-                          <FacilityIcon name="drink" className="h-4 w-4" />
-                          <FacilityIcon name="print" className="h-4 w-4" />
-                        </div>
-                      </div>
-
-                      <div className="flex items-end justify-between gap-2 pt-2.5 border-t border-stone-100">
-                        <div className="tabular-nums">
-                          <p className="text-sm font-extrabold text-[#141414]">{sp.priceLabel}</p>
-                          <p className="text-[10px] text-stone-500">{sp.unitLabel}</p>
-                        </div>
-                        <span className="text-xs font-bold text-[#D94E32] group-hover:translate-x-0.5 transition">
-                          Pilih sesi →
                         </span>
                       </div>
+
+                      <div className="space-y-1">
+                        <h3 className="text-base font-extrabold text-[#141414] group-hover:text-[#D94E32] transition truncate">
+                          {sp.title}
+                        </h3>
+                        <p className="text-xs text-stone-600 leading-relaxed line-clamp-2">
+                          {sp.subtitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline justify-between pt-2 border-t border-stone-200/80 tabular-nums">
+                      <div>
+                        <span className="text-sm font-extrabold text-[#141414]">{sp.priceLabel}</span>
+                        <span className="ml-1 text-[11px] text-stone-500">{sp.unitLabel}</span>
+                      </div>
+                      <span className="text-xs font-bold text-[#D94E32] group-hover:translate-x-0.5 transition">
+                        Booking →
+                      </span>
                     </div>
                   </Link>
                 ))}
