@@ -46,6 +46,7 @@ export async function GET(request) {
               COALESCE(height_cells, 1)::int AS height_cells,
               COALESCE(space_category, 'INDIVIDUAL_DESK') AS space_category,
               COALESCE(hourly_price, 25000)::int AS hourly_price,
+              COALESCE(rotation, 0)::int AS rotation,
               COALESCE(is_active, TRUE) AS is_active
        FROM public.desks
        WHERE COALESCE(is_active, TRUE) = TRUE
@@ -165,6 +166,7 @@ export async function PUT(request) {
         const heightCells = Math.max(1, Math.min(rows - posY, Number(d.height_cells) || 1));
         const category = normalizeCategory(d.space_category);
         const hourlyPrice = Math.max(0, Number(d.hourly_price) || 25000);
+        const rotation = [0, 90, 180, 270].includes(Number(d.rotation)) ? Number(d.rotation) : 0;
         const rowLabel = String.fromCharCode(65 + (posY % 26));
         const seatNum = posX + 1;
 
@@ -180,16 +182,17 @@ export async function PUT(request) {
                  height_cells = $7,
                  space_category = $8,
                  hourly_price = $9,
+                 rotation = $10,
                  is_active = TRUE
-             WHERE id = $10 AND room_id = $11`,
-            [deskCode, rowLabel, seatNum, posX, posY, widthCells, heightCells, category, hourlyPrice, Number(d.id), Number(floorId)]
+             WHERE id = $11 AND room_id = $12`,
+            [deskCode, rowLabel, seatNum, posX, posY, widthCells, heightCells, category, hourlyPrice, rotation, Number(d.id), Number(floorId)]
           );
           keptIds.add(Number(d.id));
         } else {
           const ins = await client.query(
             `INSERT INTO public.desks
-               (room_id, row_label, desk_number, seat_number, desk_tier, pos_x, pos_y, width_cells, height_cells, space_category, hourly_price, is_active)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, TRUE)
+               (room_id, row_label, desk_number, seat_number, desk_tier, pos_x, pos_y, width_cells, height_cells, space_category, hourly_price, rotation, is_active)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, TRUE)
              ON CONFLICT (room_id, row_label, desk_number)
              DO UPDATE SET
                seat_number = EXCLUDED.seat_number,
@@ -199,9 +202,10 @@ export async function PUT(request) {
                height_cells = EXCLUDED.height_cells,
                space_category = EXCLUDED.space_category,
                hourly_price = EXCLUDED.hourly_price,
+               rotation = EXCLUDED.rotation,
                is_active = TRUE
              RETURNING id`,
-            [Number(floorId), rowLabel, deskCode, seatNum, category, posX, posY, widthCells, heightCells, category, hourlyPrice]
+            [Number(floorId), rowLabel, deskCode, seatNum, category, posX, posY, widthCells, heightCells, category, hourlyPrice, rotation]
           );
           keptIds.add(Number(ins.rows[0].id));
         }
@@ -226,7 +230,7 @@ export async function PUT(request) {
 
     const updatedDesks = await query(
       `SELECT id, room_id, desk_number, row_label, seat_number,
-              pos_x, pos_y, width_cells, height_cells, space_category, hourly_price, is_active
+              pos_x, pos_y, width_cells, height_cells, space_category, hourly_price, COALESCE(rotation, 0)::int AS rotation, is_active
        FROM public.desks
        WHERE room_id = $1 AND COALESCE(is_active, TRUE) = TRUE
        ORDER BY pos_y ASC, pos_x ASC, id ASC`,

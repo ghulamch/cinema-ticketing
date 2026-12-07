@@ -156,6 +156,7 @@ export async function initDatabase({ force = false } = {}) {
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS height_cells INTEGER DEFAULT 1`);
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS space_category VARCHAR(50) DEFAULT 'INDIVIDUAL_DESK'`);
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS hourly_price INTEGER DEFAULT 25000`);
+    await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS rotation INTEGER DEFAULT 0`);
     await query(`ALTER TABLE public.desks ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE`);
 
     // 5. Table spaces (Working Space Catalog & Packages)

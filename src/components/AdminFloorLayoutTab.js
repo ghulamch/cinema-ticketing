@@ -240,6 +240,7 @@ export default function AdminFloorLayoutTab() {
       height_cells: 1,
       space_category: activeTool,
       hourly_price: meta.defaultPrice,
+      rotation: 0,
     };
     setDesks((prev) => [...prev, newDesk]);
     setSelectedDeskKey(newKey);
@@ -278,6 +279,7 @@ export default function AdminFloorLayoutTab() {
             height_cells: Number(d.height_cells) || 1,
             space_category: d.space_category,
             hourly_price: Number(d.hourly_price) || 25000,
+            rotation: Number(d.rotation) || 0,
           })),
         }),
       }).then((r) => r.json());
@@ -494,6 +496,7 @@ export default function AdminFloorLayoutTab() {
                           category={occ.space_category}
                           label={occ.desk_number}
                           selected={isSelected}
+                          rotation={occ.rotation || 0}
                         />
                         {!isFacilityCategory(occ.space_category) ? (
                           <span className="text-[9px] font-semibold text-slate-600 mt-0.5">
@@ -585,6 +588,40 @@ export default function AdminFloorLayoutTab() {
                   />
                 </div>
               )}
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-[11px] font-bold text-slate-700">Arah Hadap / Rotasi</label>
+                  <button
+                    type="button"
+                    onClick={() => updateSelectedDesk({ rotation: ((Number(selectedDesk.rotation) || 0) + 90) % 360 })}
+                    className="text-[11px] font-bold text-[#D94E32] hover:underline cursor-pointer"
+                  >
+                    ↻ Putar 90°
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { deg: 0, label: "↑ 0°" },
+                    { deg: 90, label: "→ 90°" },
+                    { deg: 180, label: "↓ 180°" },
+                    { deg: 270, label: "← 270°" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.deg}
+                      type="button"
+                      onClick={() => updateSelectedDesk({ rotation: opt.deg })}
+                      className={`rounded-lg border py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                        (Number(selectedDesk.rotation) || 0) === opt.deg
+                          ? "border-[#D94E32] bg-[#D94E32] text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">

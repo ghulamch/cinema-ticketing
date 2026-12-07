@@ -26,8 +26,10 @@ export function DeskChairVisual({
   label = "",
   selected = false,
   booked = false,
+  rotation = 0,
 }) {
   const cat = String(category || "INDIVIDUAL_DESK").toUpperCase();
+  const rot = [0, 90, 180, 270].includes(Number(rotation)) ? Number(rotation) : 0;
 
   if (cat === "TOILET") {
     return (
@@ -107,14 +109,16 @@ export function DeskChairVisual({
   if (cat === "GROUP_DESK") {
     return (
       <svg viewBox="0 0 64 48" className="w-14 h-11 shrink-0" fill="none" aria-hidden="true">
-        {/* Top 2 chairs */}
-        <rect x="14" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-        <rect x="38" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-        {/* Table */}
-        <rect x="6" y="11" width="52" height="24" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
-        {/* Bottom 2 chairs */}
-        <rect x="14" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-        <rect x="38" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        <g transform={`rotate(${rot} 32 24)`}>
+          {/* Top 2 chairs */}
+          <rect x="14" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+          <rect x="38" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+          {/* Table */}
+          <rect x="6" y="11" width="52" height="24" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
+          {/* Bottom 2 chairs */}
+          <rect x="14" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+          <rect x="38" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        </g>
         {label && (
           <text x="32" y="27" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
             {label}
@@ -125,16 +129,20 @@ export function DeskChairVisual({
   }
 
   if (cat === "STUDY_ROOM") {
+    const studyTextPos =
+      rot === 90 ? { x: 36, y: 27.5 } : rot === 180 ? { x: 32, y: 32 } : rot === 270 ? { x: 28, y: 27.5 } : { x: 32, y: 23.5 };
     return (
       <svg viewBox="0 0 64 48" className="w-14 h-11 shrink-0" fill="none" aria-hidden="true">
-        {/* Enclosed study booth */}
-        <rect x="4" y="3" width="56" height="42" rx="6" stroke={stroke} strokeWidth="1.8" strokeDasharray="4 2.5" />
-        {/* Desk */}
-        <rect x="12" y="10" width="40" height="19" rx="4" fill={deskFill} stroke={stroke} strokeWidth="2" />
-        {/* Chair */}
-        <rect x="22" y="32" width="20" height="8" rx="4" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        <g transform={`rotate(${rot} 32 24)`}>
+          {/* Enclosed study booth */}
+          <rect x="4" y="3" width="56" height="42" rx="6" stroke={stroke} strokeWidth="1.8" strokeDasharray="4 2.5" />
+          {/* Desk */}
+          <rect x="12" y="10" width="40" height="19" rx="4" fill={deskFill} stroke={stroke} strokeWidth="2" />
+          {/* Chair */}
+          <rect x="22" y="32" width="20" height="8" rx="4" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+        </g>
         {label && (
-          <text x="32" y="23.5" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
+          <text x={studyTextPos.x} y={studyTextPos.y} textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
             {label}
           </text>
         )}
@@ -145,15 +153,17 @@ export function DeskChairVisual({
   if (cat === "COLLABORATE_ROOM") {
     return (
       <svg viewBox="0 0 68 48" className="w-15 h-11 shrink-0" fill="none" aria-hidden="true">
-        {/* Chairs around conference table */}
-        <rect x="17" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        <rect x="40" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        <rect x="17" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        <rect x="40" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        <rect x="3" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        <rect x="59.5" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
-        {/* Conference table */}
-        <rect x="11" y="11" width="46" height="26" rx="7" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        <g transform={`rotate(${rot} 34 24)`}>
+          {/* Chairs around conference table */}
+          <rect x="17" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          <rect x="40" y="3" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          <rect x="17" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          <rect x="40" y="39.5" width="11" height="5.5" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          <rect x="3" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          <rect x="59.5" y="18" width="5.5" height="12" rx="2.75" fill={chairFill} stroke={stroke} strokeWidth="1.7" />
+          {/* Conference table */}
+          <rect x="11" y="11" width="46" height="26" rx="7" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        </g>
         {label && (
           <text x="34" y="28" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
             {label}
@@ -163,16 +173,21 @@ export function DeskChairVisual({
     );
   }
 
-  // INDIVIDUAL_DESK: Sculpted top-down desk + ergonomic chair with seat code inside desk
+  const indTextPos =
+    rot === 90 ? { x: 36, y: 28 } : rot === 180 ? { x: 27, y: 36.5 } : rot === 270 ? { x: 18, y: 28 } : { x: 27, y: 19 };
+
+  // INDIVIDUAL_DESK: Sculpted top-down desk + ergonomic chair with upright seat code
   return (
     <svg viewBox="0 0 54 48" className="w-12 h-11 shrink-0" fill="none" aria-hidden="true">
-      {/* Desk surface */}
-      <rect x="5" y="4" width="44" height="22" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
-      {/* Chair cushion + curved backrest */}
-      <rect x="16" y="29" width="22" height="10" rx="5" fill={chairFill} stroke={stroke} strokeWidth="1.9" />
-      <path d="M18 42.5C21 44.5 33 44.5 36 42.5" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+      <g transform={`rotate(${rot} 27 24)`}>
+        {/* Desk surface */}
+        <rect x="5" y="4" width="44" height="22" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
+        {/* Chair cushion + curved backrest */}
+        <rect x="16" y="29" width="22" height="10" rx="5" fill={chairFill} stroke={stroke} strokeWidth="1.9" />
+        <path d="M18 42.5C21 44.5 33 44.5 36 42.5" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+      </g>
       {label && (
-        <text x="27" y="19" textAnchor="middle" fill={textColor} fontSize="11.5" fontWeight="800" fontFamily="sans-serif">
+        <text x={indTextPos.x} y={indTextPos.y} textAnchor="middle" fill={textColor} fontSize="11.5" fontWeight="800" fontFamily="sans-serif">
           {label}
         </text>
       )}

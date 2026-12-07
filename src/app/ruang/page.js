@@ -557,6 +557,7 @@ export default function UserBookingDashboardPage() {
                             label={occ.desk_number}
                             selected={isSelected}
                             booked={occ.isBooked}
+                            rotation={occ.rotation || 0}
                           />
                           <span
                             className={`text-[9px] font-semibold mt-0.5 ${

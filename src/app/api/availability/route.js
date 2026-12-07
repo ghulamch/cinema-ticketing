@@ -30,7 +30,8 @@ export async function GET(request) {
               COALESCE(width_cells, 1)::int AS width_cells,
               COALESCE(height_cells, 1)::int AS height_cells,
               COALESCE(space_category, 'INDIVIDUAL_DESK') AS space_category,
-              COALESCE(hourly_price, 25000)::int AS hourly_price
+              COALESCE(hourly_price, 25000)::int AS hourly_price,
+              COALESCE(rotation, 0)::int AS rotation
        FROM public.desks
        WHERE COALESCE(is_active, TRUE) = TRUE
        ORDER BY COALESCE(pos_y, 0) ASC, COALESCE(pos_x, 0) ASC, id ASC`
