@@ -21,13 +21,13 @@ async function ensureLoginAttemptsTable() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const identifier = (body.email || body.phoneNumber || body.username || "").trim();
-    const secret = (body.password || body.pin || "").trim();
-    const portal = body.portal || "mtixx"; // "admin" or "mtixx"
+    const email = (body.email || body.username || "").trim().toLowerCase();
+    const password = (body.password || "").trim();
+    const portal = body.portal || "mtixx";
 
-    if (!identifier || !secret) {
+    if (!email || !password) {
       return NextResponse.json(
-        { success: false, error: "Email / nomor telepon dan password / PIN wajib diisi." },
+        { success: false, error: "Email dan password wajib diisi." },
         { status: 400 }
       );
     }
@@ -39,7 +39,7 @@ export async function POST(request) {
     }
 
     await ensureLoginAttemptsTable();
-    const rateKey = `${portal}:${identifier.toLowerCase()}`;
+    const rateKey = `${portal}:${email}`;
     const lockRes = await query(
       "SELECT failed_count, locked_until FROM login_attempts WHERE identifier_key = $1 LIMIT 1",
       [rateKey]
@@ -59,13 +59,13 @@ export async function POST(request) {
     }
 
     const res = await query(
-      "SELECT id, name, phone_number, email, password_hash, role, venue_id FROM public.users WHERE phone_number = $1 OR LOWER(email) = LOWER($1)",
-      [identifier]
+      "SELECT id, name, phone_number, email, password_hash, role, venue_id FROM public.users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      [email]
     );
 
     if (res.rows.length === 0) {
       return NextResponse.json(
-        { success: false, error: "Akun dengan email atau nomor telepon tersebut belum terdaftar." },
+        { success: false, error: "Akun dengan email tersebut belum terdaftar." },
         { status: 404 }
       );
     }
@@ -81,7 +81,7 @@ export async function POST(request) {
       );
     }
 
-    if (!verifySecret(secret, user.password_hash)) {
+    if (!verifySecret(password, user.password_hash)) {
       const failRes = await query(
         `INSERT INTO login_attempts (identifier_key, failed_count, locked_until, updated_at)
          VALUES ($1, 1, NULL, NOW())

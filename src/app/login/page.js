@@ -3,193 +3,170 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND, BRAND_SHORT_PARTS, ACCENT_COLOR as ACCENT, AMBIENT_BG, getFooterBrandDisplay } from "@/lib/brand";
+import { useLang } from "@/lib/i18n";
+import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
+
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7 text-[#141414]" aria-hidden="true">
+      <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2" />
+      <path d="M7.5 9.5L11 18.5L14 11.5L17 18.5L20.5 9.5" stroke="#D94E32" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
+  const { lang, localePath } = useLang();
+  const isId = lang === "id";
   const liveBrand = useLiveBrand();
-  const footerBrand = getFooterBrandDisplay(liveBrand);
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [pin, setPin] = useState("");
-  const [showPin, setShowPin] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Workmora").replace(/cin[eé]mora/gi, "Workmora");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!phoneNumber || !pin) {
-      alert("Harap masukkan nomor telepon / email dan PIN kamu.");
+    setErrorMsg("");
+    if (!email.trim() || !password) {
+      setErrorMsg(isId ? "Email dan password wajib diisi." : "Email and password are required.");
       return;
     }
-    setIsLoading(true);
+
+    setLoading(true);
     try {
-      const res = await fetch("/api/auth/otp/send", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: phoneNumber, pin, purpose: "login" }),
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+          portal: "mtixx",
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        alert(data.error || "Gagal masuk. Periksa kembali nomor telepon / email dan PIN kamu.");
-      } else {
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(
-            "cinepolos_pending_otp",
-            JSON.stringify({
-              email: data.email,
-              identifier: phoneNumber,
-              previewCode: data.previewCode || "",
-            })
-          );
-        }
-        router.push("/verify-otp");
+        setErrorMsg(data.error || (isId ? "Email atau password salah." : "Invalid email or password."));
+        return;
       }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("cinepolos_user", JSON.stringify(data.user));
+        localStorage.setItem("mtixx_user", JSON.stringify(data.user));
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const nextUrl = params.get("next");
+      router.push(nextUrl && nextUrl.startsWith("/") ? nextUrl : localePath("/"));
     } catch {
-      alert("Gagal terhubung ke server.");
+      setErrorMsg(isId ? "Gagal terhubung ke server." : "Failed to connect to server.");
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div style={AMBIENT_BG} className="min-h-screen text-slate-800 flex flex-col justify-between">
-      {/* Top Navbar: Minimalist Cinépolos Logo + Back Button */}
-      <header className="w-full px-4 sm:px-6 py-4 border-b border-slate-200/50 bg-white/70 backdrop-blur-xs">
-        <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-baseline gap-1" aria-label="Kembali ke Beranda">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight">
-              <span style={{ color: "var(--brand-primary)" }}>{BRAND.brandPrefix}</span>
-              <span style={{ color: "var(--brand-accent)" }}>{BRAND.brandAccent}</span>
-            </span>
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-          >
-            <span>←</span>
-            <span>Kembali</span>
-          </Link>
-        </div>
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] flex flex-col selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <header className="w-full border-b border-stone-200/80 px-4 sm:px-8 lg:px-12 py-4 flex items-center justify-between">
+        <Link href={localePath("/")} className="flex items-center gap-2.5">
+          <BrandMark />
+          <span className="text-lg font-extrabold tracking-tight text-[#141414]">{brandDisplay}</span>
+        </Link>
+        <Link href={localePath("/")} className="text-sm font-semibold text-stone-600 hover:text-[#141414] transition">
+          ← {isId ? "Kembali ke Beranda" : "Back to Home"}
+        </Link>
       </header>
 
-      {/* Main Centered Login Section */}
       <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[400px]">
-          {/* Brand & Heading above card */}
-          <div className="mb-4 text-left">
-            <div className="flex items-center gap-1">
-              <span className="text-xl sm:text-2xl font-black tracking-tight" style={{ color: "var(--brand-primary)" }}>
-                {BRAND_SHORT_PARTS.prefix}
-                {BRAND_SHORT_PARTS.dot && (
-                  <span style={{ color: "var(--brand-accent)" }}>{BRAND_SHORT_PARTS.dot}</span>
-                )}
-                {BRAND_SHORT_PARTS.suffix}
-              </span>
-            </div>
-            <h1 className="mt-1.5 text-base sm:text-lg font-bold text-slate-800">
-              Hai, senang ketemu lagi!
+        <div className="w-full max-w-md space-y-7">
+          <div className="space-y-2 text-center">
+            <h1 className="font-['Playfair_Display',Georgia,serif] text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414]">
+              {isId ? `Masuk ke ${brandDisplay}` : `Sign in to ${brandDisplay}`}
             </h1>
+            <p className="text-sm text-stone-600">
+              {isId
+                ? "Gunakan email dan password terdaftar untuk memesan meja atau ruang."
+                : "Use your registered email and password to book a desk or room."}
+            </p>
           </div>
 
-          {/* Login Card */}
-          <div className="rounded-2xl bg-white p-6 sm:p-7 shadow-[0_4px_24px_var(--brand-accent-shadow)] border border-slate-100">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Nomor Telepon Input */}
-              <div>
-                <label htmlFor="login-phone" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
-                  Nomor Telepon atau Email
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-xl bg-white border border-stone-200 p-6 sm:p-8 space-y-5"
+          >
+            {errorMsg && (
+              <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-700">
+                {errorMsg}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label htmlFor="login-email" className="block text-sm font-bold text-[#141414]">
+                Email
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@email.com"
+                className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-3 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="login-password" className="block text-sm font-bold text-[#141414]">
+                  Password
                 </label>
-                <div className="relative">
-                  <input
-                    id="login-phone"
-                    type="text"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="Contoh: 081234567890 atau email@domain.com"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* PIN Input with Eye Toggle */}
-              <div>
-                <label htmlFor="login-pin" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
-                  PIN (6 digit angka)
-                </label>
-                <div className="relative">
-                  <input
-                    id="login-pin"
-                    type={showPin ? "text" : "password"}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={6}
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="Masukkan PIN kamu"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-3 pr-10 text-xs sm:text-[13px] text-slate-900 placeholder-slate-400 focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] focus:outline-none transition tracking-wide"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPin(!showPin)}
-                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 focus:outline-none"
-                    aria-label={showPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
-                  >
-                    {showPin ? (
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                        <path d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                      </svg>
-                    ) : (
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                        <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-1">
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full rounded-full bg-[#18181B] hover:bg-[#27272A] py-3 text-xs sm:text-[13px] font-semibold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-50"
-                >
-                  {isLoading ? "Memproses..." : "Login"}
-                </button>
-              </div>
-
-              {/* Forgot PIN Link */}
-              <div className="text-center pt-1">
-                <Link
-                  href="/lupa-pin"
-                  className="text-xs sm:text-[13px] font-semibold text-[var(--brand-accent)] hover:underline"
-                >
-                  Lupa PIN?
+                <Link href={localePath("/lupa-pin")} className="text-xs font-semibold text-[#D94E32] hover:underline">
+                  {isId ? "Lupa password?" : "Forgot password?"}
                 </Link>
               </div>
-            </form>
-          </div>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password Anda"
+                  className="w-full rounded-lg border border-stone-300 bg-[#FDF8F3]/50 px-4 py-3 pr-16 text-sm text-[#141414] placeholder-stone-400 focus:border-[#141414] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((p) => !p)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-500 hover:text-[#141414]"
+                >
+                  {showPassword ? "Sembunyi" : "Lihat"}
+                </button>
+              </div>
+            </div>
 
-          {/* Bottom Link: Register */}
-          <div className="mt-4 text-center text-xs text-slate-500">
-            <span>Gak punya akun? </span>
-            <Link
-              href="/register"
-              className="font-bold text-[var(--brand-accent)] hover:underline"
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-[#141414] py-3.5 text-sm font-bold text-white hover:bg-[#292524] transition disabled:opacity-50"
             >
-              Yuk, buat akun
-            </Link>
-          </div>
+              {loading ? (isId ? "Memproses..." : "Signing in...") : (isId ? "Masuk" : "Sign In")}
+            </button>
+
+            <div className="pt-2 border-t border-stone-100 text-center text-sm text-stone-600">
+              {isId ? "Belum punya akun?" : "Don't have an account?"}{" "}
+              <Link href={localePath("/register")} className="font-bold text-[#D94E32] hover:underline">
+                {isId ? "Daftar sekarang" : "Create account"}
+              </Link>
+            </div>
+          </form>
         </div>
       </main>
-
-      {/* Subtle Footer */}
-      <footer className="w-full py-4 text-center text-[11px] text-slate-400">
-        {footerBrand.copyright} • {footerBrand.brandShort} Online Cinema Ticketing
-      </footer>
     </div>
   );
 }
