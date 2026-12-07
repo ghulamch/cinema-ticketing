@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { useLiveBrand } from "@/lib/useLiveBrand";
+import { DeskChairVisual } from "@/components/DeskChairVisual";
 
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -486,8 +487,8 @@ export default function UserBookingDashboardPage() {
                 <div
                   className="grid gap-2 rounded-2xl border border-stone-200 bg-[#FDF8F3]/70 p-4 min-w-[640px]"
                   style={{
-                    gridTemplateColumns: `repeat(${gridCols}, minmax(52px, 1fr))`,
-                    gridTemplateRows: `repeat(${gridRows}, 60px)`,
+                    gridTemplateColumns: `repeat(${gridCols}, minmax(60px, 1fr))`,
+                    gridTemplateRows: `repeat(${gridRows}, 72px)`,
                   }}
                 >
                   {Array.from({ length: gridRows }).map((_, y) =>
@@ -533,14 +534,16 @@ export default function UserBookingDashboardPage() {
                           } ${dimmed ? "opacity-35" : ""}`}
                           title={`${occ.desk_number} • ${meta.label} • ${formatRupiah(occ.hourly_price)}/jam`}
                         >
-                          <span className="text-xs font-extrabold leading-tight">
+                          <DeskChairVisual
+                            category={occ.space_category}
+                            selected={isSelected}
+                            booked={occ.isBooked}
+                          />
+                          <span className="text-[11px] font-extrabold leading-tight mt-0.5">
                             {occ.desk_number}
                           </span>
-                          <span className="text-[9px] font-bold uppercase opacity-80">
-                            {occ.isBooked ? "TERISI" : meta.short}
-                          </span>
                           <span className="text-[9px] font-semibold opacity-85">
-                            {formatRupiah(occ.hourly_price)}/j
+                            {occ.isBooked ? "TERISI" : `${formatRupiah(occ.hourly_price)}/j`}
                           </span>
                         </button>
                       );

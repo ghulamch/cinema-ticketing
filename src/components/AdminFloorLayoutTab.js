@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { DeskChairVisual } from "@/components/DeskChairVisual";
 
 const CATEGORY_META = {
   INDIVIDUAL_DESK: {
@@ -371,9 +372,9 @@ export default function AdminFloorLayoutTab() {
           <div className="overflow-x-auto pb-2">
             <div
               className="grid gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 min-w-[640px]"
-              style={{
-                gridTemplateColumns: `repeat(${gridCols}, minmax(52px, 1fr))`,
-                gridTemplateRows: `repeat(${gridRows}, 56px)`,
+                style={{
+                gridTemplateColumns: `repeat(${gridCols}, minmax(60px, 1fr))`,
+                gridTemplateRows: `repeat(${gridRows}, 72px)`,
               }}
             >
               {Array.from({ length: gridRows }).map((_, y) =>
@@ -398,8 +399,8 @@ export default function AdminFloorLayoutTab() {
                           meta.bg
                         } ${isSelected ? "ring-2 ring-[#D94E32] shadow-md" : "hover:brightness-95"}`}
                       >
-                        <span className="text-xs font-extrabold leading-tight">{occ.desk_number}</span>
-                        <span className="text-[9px] font-bold uppercase opacity-75">{meta.short}</span>
+                        <DeskChairVisual category={occ.space_category} />
+                        <span className="text-[11px] font-extrabold leading-tight mt-0.5">{occ.desk_number}</span>
                         <span className="text-[9px] font-semibold opacity-80">{formatRupiah(occ.hourly_price)}/j</span>
                       </button>
                     );
