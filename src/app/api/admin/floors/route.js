@@ -36,18 +36,33 @@ export async function GET(request) {
 
     await initDatabase();
 
-    const venueRes = await query("SELECT id, name, category_prices FROM public.venues ORDER BY id ASC LIMIT 1");
-    const venue = venueRes.rows[0] || null;
+    let venueRes = await query("SELECT id, name, category_prices FROM public.venues ORDER BY id ASC LIMIT 1");
+    if (venueRes.rows.length === 0) {
+      venueRes = await query(
+        `INSERT INTO public.venues (name, city, address) VALUES ('Studyholic Hub SCBD', 'JAKARTA', 'Jl. Sudirman No. 1') RETURNING id, name, category_prices`
+      );
+    }
+    const venue = venueRes.rows[0];
     const categoryPrices = {
       ...DEFAULT_CATEGORY_PRICES,
       ...(venue?.category_prices && typeof venue.category_prices === "object" ? venue.category_prices : {}),
     };
 
-    const floorsRes = await query(
+    let floorsRes = await query(
       `SELECT id, venue_id, name, floor_number, COALESCE(grid_cols, 10)::int AS grid_cols, COALESCE(grid_rows, 8)::int AS grid_rows, total_capacity
        FROM public.rooms
        ORDER BY COALESCE(floor_number, 1) ASC, id ASC`
     );
+
+    if (floorsRes.rows.length === 0) {
+      const created = await query(
+        `INSERT INTO public.rooms (venue_id, name, room_type, floor_number, grid_cols, grid_rows, total_capacity)
+         VALUES ($1, 'Lantai 1', 'FLOOR', 1, 10, 8, 0)
+         RETURNING id, venue_id, name, floor_number, grid_cols, grid_rows, total_capacity`,
+        [venue.id]
+      );
+      floorsRes = { rows: created.rows };
+    }
 
     const desksRes = await query(
       `SELECT id, room_id, desk_number, row_label, seat_number,

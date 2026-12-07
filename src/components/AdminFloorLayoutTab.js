@@ -293,15 +293,33 @@ export default function AdminFloorLayoutTab() {
   };
 
   const handleSaveLayout = async () => {
-    if (!selectedFloorId) return;
     setSaving(true);
     setToast({ type: "", text: "" });
     try {
+      let targetFloorId = selectedFloorId;
+      if (!targetFloorId) {
+        const createRes = await fetch("/api/admin/floors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Lantai 1",
+            floorNumber: 1,
+            gridCols,
+            gridRows,
+          }),
+        }).then((r) => r.json());
+        if (!createRes.success || !createRes.floor?.id) {
+          throw new Error(createRes.error || "Gagal membuat Lantai 1.");
+        }
+        targetFloorId = createRes.floor.id;
+        setSelectedFloorId(targetFloorId);
+      }
+
       const res = await fetch("/api/admin/floors", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          floorId: selectedFloorId,
+          floorId: targetFloorId,
           gridCols,
           gridRows,
           categoryPrices,
@@ -322,7 +340,7 @@ export default function AdminFloorLayoutTab() {
       }).then((r) => r.json());
       if (!res.success) throw new Error(res.error || "Gagal menyimpan denah lantai.");
       setToast({ type: "ok", text: "Denah lantai berhasil disimpan ke database!" });
-      await loadFloors(selectedFloorId);
+      await loadFloors(targetFloorId);
     } catch (err) {
       setToast({ type: "error", text: err.message });
     } finally {
@@ -346,7 +364,7 @@ export default function AdminFloorLayoutTab() {
         <button
           type="button"
           onClick={handleSaveLayout}
-          disabled={saving || !selectedFloorId}
+          disabled={saving}
           className="rounded-xl bg-[#D94E32] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c44228] disabled:opacity-50 transition cursor-pointer"
         >
           {saving ? "Menyimpan..." : "Simpan Denah Lantai"}
