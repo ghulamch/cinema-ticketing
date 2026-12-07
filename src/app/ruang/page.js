@@ -32,7 +32,7 @@ const CATEGORY_META = {
     dot: "bg-sky-500",
   },
   GROUP_DESK: {
-    label: "Group Desk",
+    label: "Group Desk (Meja Bersama)",
     short: "GRP",
     badge: "bg-amber-50 border-amber-300 text-amber-900",
     dot: "bg-amber-500",

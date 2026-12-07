@@ -117,7 +117,7 @@ export default function AdminFloorLayoutTab() {
     STUDY_ROOM: 85000,
     COLLABORATE_ROOM: 150000,
   });
-  const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "ERASER" or "ROTATE" or "SELECT"
+  const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "GROUP_CLUSTER_4" or "ERASER" or "ROTATE" or "SELECT"
   const [defaultRotation, setDefaultRotation] = useState(0);
   const [selectedDeskKey, setSelectedDeskKey] = useState(null);
 
@@ -253,6 +253,39 @@ export default function AdminFloorLayoutTab() {
     }
 
     if (activeTool === "ERASER" || activeTool === "ROTATE" || activeTool === "SELECT") return;
+
+    // 1-click 4-seat Group Desk cluster (2x2 per-seat shared table)
+    if (activeTool === "GROUP_CLUSTER_4") {
+      if (x + 1 >= gridCols || y + 1 >= gridRows) return;
+      const cells = [
+        { cx: x, cy: y, rot: 180 },
+        { cx: x + 1, cy: y, rot: 180 },
+        { cx: x, cy: y + 1, rot: 0 },
+        { cx: x + 1, cy: y + 1, rot: 0 },
+      ];
+      if (cells.some((c) => occupiedMap.has(`${c.cx},${c.cy}`))) return;
+      const used = new Set(desks.map((d) => String(d.desk_number).toUpperCase()));
+      let n = 1;
+      const newCluster = cells.map((c, idx) => {
+        while (used.has(`G${n}`)) n++;
+        const code = `G${n}`;
+        used.add(code);
+        return {
+          _key: `new-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+          desk_number: code,
+          pos_x: c.cx,
+          pos_y: c.cy,
+          width_cells: 1,
+          height_cells: 1,
+          space_category: "GROUP_DESK",
+          hourly_price: Number(categoryPrices.GROUP_DESK ?? 45000),
+          rotation: c.rot,
+        };
+      });
+      setDesks((prev) => [...prev, ...newCluster]);
+      setSelectedDeskKey(newCluster[0]._key);
+      return;
+    }
 
     const meta = CATEGORY_META[activeTool] || CATEGORY_META.INDIVIDUAL_DESK;
     const desiredW = activeTool === "COLLABORATE_ROOM" ? 3 : activeTool === "STUDY_ROOM" ? 2 : 1;
@@ -499,6 +532,18 @@ export default function AdminFloorLayoutTab() {
                       {meta.label}
                     </button>
                   ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveTool("GROUP_CLUSTER_4")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    activeTool === "GROUP_CLUSTER_4"
+                      ? "bg-amber-50 border-amber-500 text-amber-950 ring-2 ring-amber-400/30"
+                      : "border-amber-200 bg-amber-50/40 text-amber-900 hover:bg-amber-50"
+                  }`}
+                  title="Tempatkan 1 meja grup berisi 4 kursi (2×2) sekaligus"
+                >
+                  + Blok Group (4 Kursi)
+                </button>
               </div>
 
               <div className="flex items-center gap-2 text-xs text-slate-600">

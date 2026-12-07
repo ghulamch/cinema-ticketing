@@ -107,20 +107,18 @@ export function DeskChairVisual({
   const textColor = booked ? "#78716C" : selected ? "#FFFFFF" : base.text;
 
   if (cat === "GROUP_DESK") {
+    const grpTextPos =
+      rot === 90 ? { x: 35, y: 28 } : rot === 180 ? { x: 27, y: 35.5 } : rot === 270 ? { x: 19, y: 28 } : { x: 27, y: 19.5 };
     return (
-      <svg viewBox="0 0 64 48" className="w-14 h-11 shrink-0" fill="none" aria-hidden="true">
-        <g transform={`rotate(${rot} 32 24)`}>
-          {/* Top 2 chairs */}
-          <rect x="14" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-          <rect x="38" y="3" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-          {/* Table */}
-          <rect x="6" y="11" width="52" height="24" rx="5" fill={deskFill} stroke={stroke} strokeWidth="2" />
-          {/* Bottom 2 chairs */}
-          <rect x="14" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
-          <rect x="38" y="37" width="12" height="6" rx="3" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
+      <svg viewBox="0 0 54 48" className="w-12 h-11 shrink-0" fill="none" aria-hidden="true">
+        <g transform={`rotate(${rot} 27 24)`}>
+          {/* Shared-table segment (flat/flush edges) */}
+          <rect x="3" y="4" width="48" height="24" rx="4" fill={deskFill} stroke={stroke} strokeWidth="2" />
+          {/* Single chair on outside */}
+          <rect x="17" y="31" width="20" height="9" rx="4.5" fill={chairFill} stroke={stroke} strokeWidth="1.8" />
         </g>
         {label && (
-          <text x="32" y="27" textAnchor="middle" fill={textColor} fontSize="11" fontWeight="800" fontFamily="sans-serif">
+          <text x={grpTextPos.x} y={grpTextPos.y} textAnchor="middle" fill={textColor} fontSize="11.5" fontWeight="800" fontFamily="sans-serif">
             {label}
           </text>
         )}
