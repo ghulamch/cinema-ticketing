@@ -82,7 +82,7 @@ export function SiteHeader({
         {/* Left: Brand Logo + City Selector Pill */}
         <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-3">
           <Link href={localePath("/")} className="flex items-center" aria-label={`${BRAND.brandName} Beranda`}>
-            <img src="/logo_studyholic.svg" alt={BRAND.brandName} className="h-8 sm:h-9 w-auto" />
+            <img src="/logo_titikfokus.svg" alt={BRAND.brandName} className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <Link
@@ -96,7 +96,7 @@ export function SiteHeader({
                 clipRule="evenodd"
               />
             </svg>
-            <span>{selectedCity || "Studyholic Hub SCBD"}</span>
+            <span>{selectedCity || "TitikFokus Hub SCBD"}</span>
           </Link>
         </div>
 

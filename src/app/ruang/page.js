@@ -56,9 +56,9 @@ export default function UserBookingDashboardPage() {
   const router = useRouter();
   const { localePath } = useLang();
   const liveBrand = useLiveBrand();
-  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "TitikFokus").replace(
     /cin[eé]mora|workmora/gi,
-    "Studyholic"
+    "TitikFokus"
   );
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -334,7 +334,7 @@ export default function UserBookingDashboardPage() {
 
   const venueTitle = String(venue?.name || `${brandDisplay} Hub SCBD`).replace(
     /cin[eé]mora|workmora/gi,
-    "Studyholic"
+    "TitikFokus"
   );
   const gridCols = Number(currentFloor?.grid_cols) || 10;
   const gridRows = Number(currentFloor?.grid_rows) || 8;
@@ -344,7 +344,7 @@ export default function UserBookingDashboardPage() {
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
           <Link href={localePath("/")} className="flex items-center">
-            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+            <img src="/logo_titikfokus.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">

@@ -12,7 +12,7 @@ export default function LoginPage() {
   const { lang, localePath } = useLang();
   const isId = lang === "id";
   const liveBrand = useLiveBrand();
-  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(/cin[eé]mora|workmora/gi, "Studyholic");
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "TitikFokus").replace(/cin[eé]mora|workmora/gi, "TitikFokus");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,7 +75,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#FDF8F3] text-[#141414] flex flex-col selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="w-full border-b border-stone-200/80 px-4 sm:px-8 lg:px-12 py-4 flex items-center justify-between">
         <Link href={localePath("/")} className="flex items-center">
-          <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+          <img src="/logo_titikfokus.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
         </Link>
         <Link href={localePath("/")} className="text-sm font-semibold text-stone-600 hover:text-[#141414] transition">
           ← {isId ? "Kembali ke Beranda" : "Back to Home"}

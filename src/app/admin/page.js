@@ -602,7 +602,7 @@ export default function AdminDashboardPage() {
         ...r,
         studio_type: r.room_type || r.studio_type || "OPEN_DESK",
         cinema_id: r.venue_id || r.cinema_id || 1,
-        cinema_name: r.venue_name || r.cinema_name || "Studyholic Hub SCBD",
+        cinema_name: r.venue_name || r.cinema_name || "TitikFokus Hub SCBD",
         cinema_city: r.venue_city || r.cinema_city || "JAKARTA",
       }));
       const slotsList = (raw.slots || raw.schedules || []).map((sl) => ({
@@ -614,7 +614,7 @@ export default function AdminDashboardPage() {
         studio_name: sl.room_name || sl.studio_name,
         studio_type: sl.room_type || sl.studio_type,
         cinema_id: sl.venue_id || sl.cinema_id || 1,
-        cinema_name: sl.venue_name || sl.cinema_name || "Studyholic Hub SCBD",
+        cinema_name: sl.venue_name || sl.cinema_name || "TitikFokus Hub SCBD",
       }));
 
       setDashboardData({
@@ -2714,10 +2714,10 @@ export default function AdminDashboardPage() {
             }`}
         >
           <div className="flex flex-col h-full space-y-4">
-            {/* Header: Studyholic Logo */}
+            {/* Header: TitikFokus Logo */}
             <div className="flex items-center justify-between pb-3.5 border-b border-stone-200/80">
               <Link href="/" className="inline-flex flex-col gap-1 group">
-                <img src="/logo_studyholic.svg" alt="Studyholic" className="h-7 w-auto" />
+                <img src="/logo_titikfokus.svg" alt="TitikFokus" className="h-7 w-auto" />
                 <span className="text-[10px] tabular-nums tracking-[0.14em] uppercase text-[#D94E32] font-bold block">
                   {isAdmin ? "Admin Panel" : isCinemaOfficer ? "Operasional Hub" : "Kasir Resepsionis"}
                 </span>
@@ -2891,7 +2891,7 @@ export default function AdminDashboardPage() {
                 <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-4">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D94E32]">
-                      Studyholic Operations
+                      TitikFokus Operations
                     </p>
                     <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#141414]">
                       Ringkasan Performa Hub
@@ -5254,7 +5254,7 @@ export default function AdminDashboardPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-stone-200">
                   <div>
                     <h2 className="font-['Playfair_Display',Georgia,serif] text-xl font-bold text-[#141414]">
-                      Profil Lokasi Studyholic
+                      Profil Lokasi TitikFokus
                     </h2>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-stone-500 tabular-nums">
                       <span className="font-semibold text-[#141414]">
@@ -5314,7 +5314,7 @@ export default function AdminDashboardPage() {
                         </div>
 
                         <p className="text-xs text-stone-600 leading-relaxed">
-                          {cinema.address || "Studyholic Coworking Hub"}
+                          {cinema.address || "TitikFokus Coworking Hub"}
                         </p>
 
                         <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
@@ -6338,7 +6338,7 @@ export default function AdminDashboardPage() {
                   <div className="flex justify-between items-center pb-2 border-b border-stone-100">
                     <div>
                       <h3 className="font-bold text-[#141414] text-sm">
-                        Edit Profil Lokasi Studyholic
+                        Edit Profil Lokasi TitikFokus
                       </h3>
                       <p className="text-[11px] text-stone-500">
                         Perbarui nama, kota, alamat, jam operasional, dan fasilitas lokasi utama.
@@ -6361,7 +6361,7 @@ export default function AdminDashboardPage() {
                       <input
                         type="text"
                         required
-                        placeholder="Contoh: Studyholic Hub SCBD"
+                        placeholder="Contoh: TitikFokus Hub SCBD"
                         value={cinemaForm.name}
                         onChange={(e) => setCinemaForm((prev) => ({ ...prev, name: e.target.value }))}
                         className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-[#FDF8F3]/50"
@@ -6562,7 +6562,7 @@ export default function AdminDashboardPage() {
 
                       {userForm.role !== "ADMIN" && userForm.role !== "USER" && (
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Lokasi Studyholic</label>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Lokasi TitikFokus</label>
                           {isCinemaOfficer && currentUser?.cinemaId ? (
                             <input
                               type="text"

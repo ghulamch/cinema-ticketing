@@ -254,7 +254,7 @@ export default function ProfileHubPage() {
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
           <Link href={localePath("/")} className="flex items-center">
-            <img src="/logo_studyholic.svg" alt="Studyholic" className="h-8 sm:h-9 w-auto" />
+            <img src="/logo_titikfokus.svg" alt="TitikFokus" className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
@@ -292,7 +292,7 @@ export default function ProfileHubPage() {
           <>
             <div className="space-y-1">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#D94E32]">
-                Studyholic Account
+                TitikFokus Account
               </p>
               <h1 className="font-['Playfair_Display',Georgia,serif] text-3xl font-bold text-[#141414]">
                 {lang === "id" ? "Profil Saya" : "My Profile"}
@@ -307,7 +307,7 @@ export default function ProfileHubPage() {
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-[#141414] truncate">
-                    {fullName || "Member Studyholic"}
+                    {fullName || "Member TitikFokus"}
                   </h2>
                   <p className="text-xs text-stone-500 truncate">{email || phoneNumber || "-"}</p>
                 </div>

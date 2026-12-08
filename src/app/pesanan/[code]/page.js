@@ -26,9 +26,9 @@ function TicketDetailContent() {
   const { lang, localePath } = useLang();
   const isId = lang === "id";
   const liveBrand = useLiveBrand();
-  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "Studyholic").replace(
+  const brandDisplay = String(liveBrand.brandName || BRAND.brandName || "TitikFokus").replace(
     /cin[eé]mora|workmora/gi,
-    "Studyholic"
+    "TitikFokus"
   );
 
   const code = decodeURIComponent(String(params?.code || ""));
@@ -145,7 +145,7 @@ function TicketDetailContent() {
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="w-full flex items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-3.5">
           <Link href={localePath("/")} className="flex items-center">
-            <img src="/logo_studyholic.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
+            <img src="/logo_titikfokus.svg" alt={brandDisplay} className="h-8 sm:h-9 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
@@ -227,7 +227,7 @@ function TicketDetailContent() {
                     {booking.space_title || booking.movie_title || `${BRAND.brandName} Space`}
                   </h2>
                   <p className="text-xs font-semibold text-stone-700">
-                    {String(booking.venue_name || booking.cinema_name || brandDisplay).replace(/cin[eé]mora|workmora/gi, "Studyholic")} • {booking.room_name || booking.studio_name || "Lantai 1"}
+                    {String(booking.venue_name || booking.cinema_name || brandDisplay).replace(/cin[eé]mora|workmora/gi, "TitikFokus")} • {booking.room_name || booking.studio_name || "Lantai 1"}
                   </p>
                   <p className="text-xs text-slate-500 tabular-nums">
                     {booking.show_date

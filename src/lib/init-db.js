@@ -2,7 +2,7 @@ import { query } from "./db.js";
 import { hashSecret } from "./password.js";
 import brandConfig from "../config/brand.json" with { type: "json" };
 
-const BRAND_NAME = brandConfig.brandName || "Studyholic";
+const BRAND_NAME = brandConfig.brandName || "TitikFokus";
 
 export async function initDatabase({ force = false } = {}) {
   if (!force && globalThis.__cinepolosDbInitialized) {

@@ -40,8 +40,8 @@ export async function GET(request) {
            sp.booking_mode,
            COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
            COALESCE(rm.name, fl.name, 'Lantai 1') AS studio_name,
-           COALESCE(v.name, fv.name, 'Studyholic Hub') AS venue_name,
-           COALESCE(v.name, fv.name, 'Studyholic Hub') AS cinema_name,
+           COALESCE(v.name, fv.name, 'TitikFokus Hub') AS venue_name,
+           COALESCE(v.name, fv.name, 'TitikFokus Hub') AS cinema_name,
            COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS show_time,
            COALESCE(TO_CHAR(b.end_time, 'HH24:MI'), TO_CHAR(ts.end_time, 'HH24:MI')) AS end_time,
            COALESCE(TO_CHAR(b.booking_date, 'YYYY-MM-DD'), TO_CHAR(ts.slot_date, 'YYYY-MM-DD')) AS show_date,
@@ -277,7 +277,7 @@ export async function POST(request) {
           pointsUsed = subtotal;
           channelFee = 0;
           isFullPoints = true;
-          verifiedPaymentMethod = "Poin Studyholic";
+          verifiedPaymentMethod = "Poin TitikFokus";
         } else {
           pointsUsed = Math.min(currentPointsBalance, subtotal + channelFee);
         }

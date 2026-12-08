@@ -5,7 +5,7 @@ import { query } from "./db.js";
  * Uses a process-wide flag after first run to avoid redundant DDL.
  */
 export async function ensurePointsSchema(db = { query }) {
-  if (globalThis.__studyholicPointsSchemaReady) return;
+  if (globalThis.__titikfokusPointsSchemaReady) return;
   await db.query(`
     ALTER TABLE public.users
       ADD COLUMN IF NOT EXISTS points_balance INTEGER DEFAULT 0;
@@ -17,7 +17,7 @@ export async function ensurePointsSchema(db = { query }) {
       ADD COLUMN IF NOT EXISTS points_settled BOOLEAN DEFAULT FALSE,
       ADD COLUMN IF NOT EXISTS points_refunded BOOLEAN DEFAULT FALSE;
   `);
-  globalThis.__studyholicPointsSchemaReady = true;
+  globalThis.__titikfokusPointsSchemaReady = true;
 }
 
 /**

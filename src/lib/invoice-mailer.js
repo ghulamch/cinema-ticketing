@@ -42,7 +42,7 @@ export async function sendBookingInvoiceEmail(bookingCode) {
          u.name AS user_name,
          u.email AS user_email,
          COALESCE(rm.name, fl.name, 'Lantai 1') AS floor_name,
-         COALESCE(v.name, 'Studyholic Hub') AS venue_name,
+         COALESCE(v.name, 'TitikFokus Hub') AS venue_name,
          p.payment_method,
          COALESCE(p.channel_fee, 0)::int AS channel_fee,
          COALESCE(
@@ -90,7 +90,7 @@ export async function sendBookingInvoiceEmail(bookingCode) {
       color: { dark: "#141414", light: "#FFFFFF" },
     });
 
-    const brandName = BRAND.brandName || "Studyholic";
+    const brandName = BRAND.brandName || "TitikFokus";
     const subject = `Invoice & QR Booking ${brandName} — ${row.booking_code} (Kursi ${deskCodes})`;
 
     const desksRowsHtml = desks
@@ -154,7 +154,7 @@ export async function sendBookingInvoiceEmail(bookingCode) {
     </tr>
     <tr>
       <td style="padding:14px 28px;background:#fafaf9;border-top:1px solid #e7e5e4;font-size:11px;color:#78716c;text-align:center;">
-        ${escapeHtml(BRAND.footerCopyright || "© 2026 Studyholic")} • ${escapeHtml(BRAND.footerEmail || "cs@studyholic.id")}
+        ${escapeHtml(BRAND.footerCopyright || "© 2026 TitikFokus")} • ${escapeHtml(BRAND.footerEmail || "cs@titikfokus.id")}
       </td>
     </tr>
   </table>

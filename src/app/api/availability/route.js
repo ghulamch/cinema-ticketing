@@ -12,7 +12,7 @@ export async function GET(request) {
     const endHour = String(searchParams.get("endHour") || "10:00").slice(0, 5);
 
     const venueRes = await query(`SELECT id, name, city, address FROM public.venues ORDER BY id ASC LIMIT 1`);
-    const venue = venueRes.rows[0] || { id: 1, name: "Studyholic Hub", city: "JAKARTA", address: "" };
+    const venue = venueRes.rows[0] || { id: 1, name: "TitikFokus Hub", city: "JAKARTA", address: "" };
 
     const floorsRes = await query(
       `SELECT id, venue_id, name, COALESCE(floor_number, 1)::int AS floor_number,

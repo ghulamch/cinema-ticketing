@@ -71,7 +71,7 @@ export async function GET(request) {
         COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
         COALESCE(rm.room_type, fl.room_type, 'FLOOR') AS room_type,
         COALESCE(v.id, fv.id, 1) AS venue_id,
-        COALESCE(v.name, fv.name, 'Studyholic Hub') AS venue_name,
+        COALESCE(v.name, fv.name, 'TitikFokus Hub') AS venue_name,
         COALESCE(v.city, fv.city, 'JAKARTA') AS venue_city,
         COALESCE(TO_CHAR(b.booking_date, 'YYYY-MM-DD'), TO_CHAR(ts.slot_date, 'YYYY-MM-DD')) AS slot_date,
         COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS start_time,

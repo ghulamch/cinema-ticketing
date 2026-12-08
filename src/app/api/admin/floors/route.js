@@ -39,7 +39,7 @@ export async function GET(request) {
     let venueRes = await query("SELECT id, name, category_prices FROM public.venues ORDER BY id ASC LIMIT 1");
     if (venueRes.rows.length === 0) {
       venueRes = await query(
-        `INSERT INTO public.venues (name, city, address) VALUES ('Studyholic Hub SCBD', 'JAKARTA', 'Jl. Sudirman No. 1') RETURNING id, name, category_prices`
+        `INSERT INTO public.venues (name, city, address) VALUES ('TitikFokus Hub SCBD', 'JAKARTA', 'Jl. Sudirman No. 1') RETURNING id, name, category_prices`
       );
     }
     const venue = venueRes.rows[0];
@@ -114,7 +114,7 @@ export async function POST(request) {
     let venueRes = await query("SELECT id FROM public.venues ORDER BY id ASC LIMIT 1");
     if (venueRes.rows.length === 0) {
       venueRes = await query(
-        `INSERT INTO public.venues (name, city, address) VALUES ('Studyholic Hub', 'JAKARTA', 'Jl. Sudirman No. 1') RETURNING id`
+        `INSERT INTO public.venues (name, city, address) VALUES ('TitikFokus Hub', 'JAKARTA', 'Jl. Sudirman No. 1') RETURNING id`
       );
     }
     const venueId = venueRes.rows[0].id;
