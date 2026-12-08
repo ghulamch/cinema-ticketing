@@ -94,9 +94,8 @@ function SearchableDropdown({ label, value, options, onChange, placeholder = "Ca
 
 export default function ProfileHubPage() {
   const router = useRouter();
-  const { lang, setLang, t, localePath } = useLang();
+  const { lang, t, localePath } = useLang();
   const [viewMode, setViewMode] = useState("hub"); // "hub" | "edit" | "security"
-  const [langModalOpen, setLangModalOpen] = useState(false);
 
   // Security / Change PIN state
   const [pinStep, setPinStep] = useState("otp"); // "otp" | "new_pin"
@@ -368,22 +367,6 @@ export default function ProfileHubPage() {
                   <i className="fi fi-rr-key text-sm leading-none" aria-hidden="true" />
                 </span>
                 <span>{lang === "id" ? "Keamanan akun (Ganti PIN)" : "Account security (Change PIN)"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLangModalOpen(true)}
-                className="w-full py-2.5 flex items-center justify-between text-left text-xs font-semibold text-slate-800 hover:text-slate-950"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-600">
-                    <i className="fi fi-rr-globe text-sm leading-none" aria-hidden="true" />
-                  </span>
-                  <span>{t.language}</span>
-                </span>
-                <span className="text-[11px] font-bold text-[var(--brand-primary)] uppercase">
-                  {lang === "id" ? "Indonesia" : "English"}
-                </span>
               </button>
             </div>
 
@@ -856,51 +839,6 @@ export default function ProfileHubPage() {
           </>
         )}
       </main>
-
-      {/* Language Picker Modal */}
-      {langModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-xs rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">{t.language}</h3>
-              <button
-                type="button"
-                onClick={() => setLangModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="space-y-2 text-xs">
-              {[
-                { id: "id", label: "Bahasa Indonesia (Default)" },
-                { id: "en", label: "English" },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setLang(opt.id);
-                    setLangModalOpen(false);
-                  }}
-                  className={`w-full rounded-xl px-4 py-3 text-left font-semibold border flex items-center justify-between transition cursor-pointer ${
-                    lang === opt.id
-                      ? "border-[#D94E32] bg-[#D94E32]/10 text-[#D94E32]"
-                      : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {lang === opt.id && <span>✓</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

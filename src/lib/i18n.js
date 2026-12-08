@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { BRAND } from "@/lib/brand";
 
 export const DICT = {
@@ -51,104 +51,15 @@ export const DICT = {
     footerTagline: BRAND.footerTaglineId,
     continueBtn: "Lanjut",
   },
-  en: {
-    myOrders: "My Orders",
-    promo: "Promo",
-    profile: "My Profile",
-    logout: "Log out",
-    login: "Login",
-    register: "Sign up",
-    home: "Home",
-    myAccount: BRAND.myAccountLabel,
-    nowPlaying: "Available Spaces",
-    seeAll: "See All",
-    comingSoon: "Coming Soon",
-    viewAll: "View all",
-    watchTrailer: "Virtual Tour",
-    buyTicket: "Book Now",
-    soonLabel: "Coming Soon",
-    searchPlaceholder: "Search desks, meeting rooms, or amenities...",
-    breadcrumbHome: "Home",
-    myCpolos: BRAND.myAccountLabel,
-    editProfile: "Edit profile",
-    paymentMethod: "Payment methods",
-    paymentSub: "Manage cards and e-wallets",
-    settings: "Settings",
-    accountSecurity: "Account security",
-    language: "Language",
-    others: "Others",
-    terms: "Terms of use",
-    helpCenter: "Help center",
-    privacyPolicy: "Privacy policy",
-    care: `${BRAND.brandShort} care`,
-    save: "Save",
-    saving: "Saving...",
-    activeOrdersEmptyTitle: "Book your workspace today!",
-    activeOrdersEmptySub: "Pick a hot desk, focus pod, or private meeting room for peak productivity!",
-    seeNowPlaying: "Browse available spaces",
-    orderHistory: "Booking history",
-    movieSuggestion: "Space Suggestion",
-    selectSeats: "Select your desks or whole room",
-    seatsNeeded: "How many desks needed?",
-    heroTitle1: BRAND.taglineEn,
-    heroTitle2: "",
-    cinemasLabel: "Location",
-    moviesLabel: "Workspaces",
-    rentStudioLabel: "Rent Room",
-    footerTagline: BRAND.footerTaglineEn,
-    continueBtn: "Continue",
-  },
 };
 
+const NOOP = () => {};
+
 export function useLang() {
-  const [lang, setLangState] = useState("id");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const path = window.location.pathname;
-    if (path === "/en" || path.startsWith("/en/")) {
-      setLangState("en");
-      localStorage.setItem("cinepolos_lang", "en");
-      document.cookie = "cinepolos_lang=en; path=/; max-age=31536000";
-    } else if (path === "/id" || path.startsWith("/id/")) {
-      setLangState("id");
-      localStorage.setItem("cinepolos_lang", "id");
-      document.cookie = "cinepolos_lang=id; path=/; max-age=31536000";
-    } else {
-      const saved = localStorage.getItem("cinepolos_lang");
-      if (saved === "en" || saved === "id") setLangState(saved);
-    }
-
-    const onSync = () => {
-      const next = localStorage.getItem("cinepolos_lang");
-      if (next === "en" || next === "id") setLangState(next);
-    };
-    window.addEventListener("cinepolos_lang_change", onSync);
-    window.addEventListener("storage", onSync);
-    return () => {
-      window.removeEventListener("cinepolos_lang_change", onSync);
-      window.removeEventListener("storage", onSync);
-    };
-  }, []);
-
-  const setLang = useCallback((next) => {
-    const val = next === "en" ? "en" : "id";
-    setLangState(val);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("cinepolos_lang", val);
-      document.cookie = `cinepolos_lang=${val}; path=/; max-age=31536000`;
-      window.dispatchEvent(new Event("cinepolos_lang_change"));
-      const curPath = window.location.pathname.replace(/^\/(id|en)(?=\/|$)/, "") || "/";
-      const search = window.location.search || "";
-      const target = `/${val}${curPath === "/" ? "" : curPath}${search}`;
-      window.history.replaceState(null, "", target);
-    }
-  }, []);
-
   const localePath = useCallback((path) => {
-    const clean = path === "/" ? "" : path;
-    return `/${lang}${clean}`;
-  }, [lang]);
+    if (!path) return "/";
+    return path.startsWith("/") ? path : `/${path}`;
+  }, []);
 
-  return { lang, setLang, localePath, t: DICT[lang] || DICT.id };
+  return { lang: "id", setLang: NOOP, localePath, t: DICT.id };
 }
