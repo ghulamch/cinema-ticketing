@@ -11,43 +11,24 @@ export default function HelpCenterPage() {
   const isId = lang === "id";
   const [openIdx, setOpenIdx] = useState(0);
 
-  const faqs = isId
-    ? [
-        {
-          q: `Bagaimana cara memesan tiket di ${BRAND.brandName}?`,
-          a: "Pilih film yang sedang tayang, tentukan lokasi bioskop dan jam tayang, pilih kursi yang tersedia, lalu selesaikan pembayaran. E-tiket akan langsung muncul di menu Pesanan Saya.",
-        },
-        {
-          q: "Bagaimana cara mengganti PIN akun?",
-          a: "Buka halaman Profil > Keamanan akun (Ganti PIN). Sistem akan mengirimkan kode OTP 6 digit ke email Anda untuk verifikasi sebelum Anda dapat membuat PIN baru.",
-        },
-        {
-          q: "Apakah tiket yang sudah dibeli bisa di-refund atau ubah jadwal?",
-          a: "Tiket yang sudah terkonfirmasi tidak dapat dibatalkan atau diubah jadwalnya. Refund hanya berlaku jika terjadi pembatalan penayangan dari pihak bioskop.",
-        },
-        {
-          q: "Bagaimana cara menunjukkan tiket saat masuk studio?",
-          a: "Buka menu Pesanan Saya, pilih tiket aktif Anda, lalu tunjukkan kode QR atau kode booking kepada petugas di pintu masuk studio.",
-        },
-      ]
-    : [
-        {
-          q: `How do I book tickets on ${BRAND.brandName}?`,
-          a: "Select a now-playing movie, choose your cinema location and showtime, pick available seats, and complete payment. Your e-ticket will appear immediately under My Orders.",
-        },
-        {
-          q: "How do I change my account PIN?",
-          a: "Go to Profile > Account security (Change PIN). We will send a 6-digit OTP code to your email for verification before you can set a new PIN.",
-        },
-        {
-          q: "Can purchased tickets be refunded or rescheduled?",
-          a: "Confirmed tickets cannot be canceled or rescheduled. Refunds only apply if the cinema officially cancels the screening.",
-        },
-        {
-          q: "How do I present my ticket at the studio entrance?",
-          a: "Open My Orders, select your active ticket, and show the QR code or booking code to the staff at the studio entrance.",
-        },
-      ];
+  const faqs = [
+    {
+      q: `Bagaimana cara booking meja di ${BRAND.brandName}?`,
+      a: "Buka menu Booking Meja (/ruang), pilih tanggal serta jam mulai dan jam selesai, pilih lantai pada denah interaktif, klik meja/kursi yang tersedia, lalu selesaikan pembayaran. QR Check-In akan langsung muncul di menu Pesanan Saya.",
+    },
+    {
+      q: "Bagaimana cara kerja Poin Saya?",
+      a: "Setiap pembayaran non-poin yang lunas otomatis memberi poin 10% dalam Rupiah. Anda bisa mengaktifkan opsi Pakai Poin Saya saat checkout untuk memotong total sewa atau membayar penuh jika saldo mencukupi.",
+    },
+    {
+      q: "Bagaimana cara mengganti PIN/Password akun?",
+      a: "Buka halaman Profil > Keamanan akun. Sistem akan mengirimkan kode OTP 6 digit ke email Anda untuk verifikasi sebelum Anda dapat membuat PIN/Password baru.",
+    },
+    {
+      q: "Bagaimana cara check-in saat tiba di lokasi?",
+      a: "Buka menu Pesanan Saya, pilih booking aktif Anda, lalu tunjukkan kode QR Check-In atau kode booking STD-XXXXXX kepada kasir/resepsionis untuk dipindai.",
+    },
+  ];
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
@@ -70,9 +51,7 @@ export default function HelpCenterPage() {
             {isId ? "Pusat Bantuan" : "Help Center"}
           </h1>
           <p className="text-xs text-slate-500">
-            {isId
-              ? `Pertanyaan yang sering diajukan seputar pemesanan tiket dan akun ${BRAND.brandName}.`
-              : `Frequently asked questions about ticket booking and your ${BRAND.brandName} account.`}
+            {`Pertanyaan yang sering diajukan seputar reservasi meja, poin, dan akun ${BRAND.brandName}.`}
           </p>
         </div>
 

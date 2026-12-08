@@ -9,43 +9,24 @@ export default function TermsPage() {
   const { lang, localePath } = useLang();
   const isId = lang === "id";
 
-  const sections = isId
-    ? [
-        {
-          title: "1. Ketentuan Umum",
-          body: `Dengan mengakses dan menggunakan layanan ${BRAND.brandName}, Anda menyetujui untuk terikat oleh syarat dan ketentuan penggunaan ini. Layanan ini ditujukan untuk pemesanan tiket bioskop, informasi jadwal tayang, dan pengelolaan akun pelanggan.`,
-        },
-        {
-          title: "2. Pemesanan & Pembayaran Tiket",
-          body: "Tiket yang sudah dibeli dan dikonfirmasi tidak dapat dibatalkan, ditukar, atau dikembalikan dananya, kecuali terdapat pembatalan penayangan resmi dari pihak bioskop. Pastikan jadwal, lokasi bioskop, dan kursi yang dipilih sudah sesuai sebelum menyelesaikan pembayaran.",
-        },
-        {
-          title: "3. Akun & Keamanan",
-          body: `Anda bertanggung jawab menjaga kerahasiaan PIN dan kode OTP akun Anda. ${BRAND.brandName} tidak bertanggung jawab atas penyalahgunaan akun akibat kelalaian pengguna dalam menjaga informasi kredensial.`,
-        },
-        {
-          title: "4. Tata Tertib Bioskop",
-          body: "Pengunjung wajib membawa e-tiket atau kode booking yang sah saat memasuki studio. Dilarang membawa makanan/minuman dari luar serta merekam tayangan film di dalam studio.",
-        },
-      ]
-    : [
-        {
-          title: "1. General Terms",
-          body: `By accessing and using ${BRAND.brandName} services, you agree to be bound by these terms of use. This service is intended for cinema ticket booking, showtime information, and customer account management.`,
-        },
-        {
-          title: "2. Ticket Booking & Payment",
-          body: "Tickets that have been purchased and confirmed cannot be canceled, exchanged, or refunded, except in the event of an official screening cancellation by the cinema. Please verify the schedule, cinema location, and selected seats before completing payment.",
-        },
-        {
-          title: "3. Account & Security",
-          body: `You are responsible for maintaining the confidentiality of your account PIN and OTP codes. ${BRAND.brandName} is not liable for account misuse resulting from user negligence in safeguarding credentials.`,
-        },
-        {
-          title: "4. Cinema Etiquette",
-          body: "Visitors must present a valid e-ticket or booking code when entering the studio. Outside food and beverages as well as recording movies inside the studio are strictly prohibited.",
-        },
-      ];
+  const sections = [
+    {
+      title: "1. Ketentuan Umum",
+      body: `Dengan mengakses dan menggunakan layanan ${BRAND.brandName}, Anda menyetujui untuk terikat oleh syarat dan ketentuan penggunaan ini. Layanan ini ditujukan untuk reservasi meja dan ruang working space per jam, pengelolaan poin loyalitas, serta manajemen akun pelanggan.`,
+    },
+    {
+      title: "2. Reservasi & Pembayaran",
+      body: "Reservasi yang sudah dibayar dan dikonfirmasi tidak dapat dibatalkan, ditukar, atau dikembalikan dananya, kecuali terdapat kendala operasional resmi dari pihak pengelola. Pastikan tanggal, jam sewa, lantai, dan meja/kursi yang dipilih sudah sesuai sebelum menyelesaikan pembayaran.",
+    },
+    {
+      title: "3. Akun, Poin & Keamanan",
+      body: `Anda bertanggung jawab menjaga kerahasiaan password/PIN dan kode OTP akun Anda. ${BRAND.brandName} tidak bertanggung jawab atas penyalahgunaan akun akibat kelalaian pengguna dalam menjaga informasi kredensial.`,
+    },
+    {
+      title: "4. Tata Tertib Working Space",
+      body: "Pengunjung wajib menunjukkan QR Check-In atau kode booking yang sah kepada kasir/resepsionis saat tiba di lokasi, menjaga ketenangan di zona fokus, serta menyelesaikan penggunaan meja sesuai durasi sewa yang dipesan.",
+    },
+  ];
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">

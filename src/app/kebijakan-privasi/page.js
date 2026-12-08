@@ -9,43 +9,24 @@ export default function PrivacyPolicyPage() {
   const { lang, localePath } = useLang();
   const isId = lang === "id";
 
-  const sections = isId
-    ? [
-        {
-          title: "1. Data yang Kami Kumpulkan",
-          body: `Kami mengumpulkan informasi yang Anda berikan saat mendaftar dan menggunakan layanan ${BRAND.brandName}, seperti nama lengkap, alamat email, nomor telepon, tanggal lahir, serta domisili (provinsi dan kota).`,
-        },
-        {
-          title: "2. Penggunaan Informasi",
-          body: "Data Anda digunakan untuk memproses pemesanan tiket, mengirimkan kode OTP keamanan, menampilkan rekomendasi bioskop terdekat sesuai domisili, serta meningkatkan kualitas layanan kami.",
-        },
-        {
-          title: "3. Perlindungan Data",
-          body: `${BRAND.brandName} menjaga keamanan data pribadi Anda dan tidak akan menjual atau membagikan informasi pribadi kepada pihak ketiga tanpa persetujuan Anda, kecuali diwajibkan oleh hukum.`,
-        },
-        {
-          title: "4. Hak Pengguna",
-          body: "Anda dapat memperbarui informasi profil kapan saja melalui halaman Edit Profil atau menghubungi layanan pelanggan kami jika memerlukan bantuan terkait data akun Anda.",
-        },
-      ]
-    : [
-        {
-          title: "1. Data We Collect",
-          body: `We collect information you provide when registering and using ${BRAND.brandName} services, such as your full name, email address, phone number, date of birth, and domicile (province and city).`,
-        },
-        {
-          title: "2. How We Use Information",
-          body: "Your data is used to process ticket bookings, send security OTP codes, display nearby cinema recommendations based on your domicile, and improve our services.",
-        },
-        {
-          title: "3. Data Protection",
-          body: `${BRAND.brandName} protects your personal data and will never sell or share your personal information with third parties without your consent, except as required by law.`,
-        },
-        {
-          title: "4. User Rights",
-          body: "You may update your profile information at any time via the Edit Profile page or contact our customer care if you need assistance regarding your account data.",
-        },
-      ];
+  const sections = [
+    {
+      title: "1. Data yang Kami Kumpulkan",
+      body: `Kami mengumpulkan informasi yang Anda berikan saat mendaftar dan menggunakan layanan ${BRAND.brandName}, seperti nama lengkap, alamat email, nomor telepon, tanggal lahir, serta domisili (provinsi dan kota).`,
+    },
+    {
+      title: "2. Penggunaan Informasi",
+      body: "Data Anda digunakan untuk memproses reservasi meja dan ruang working space, mengelola saldo Poin Saya, mengirimkan kode OTP keamanan serta invoice QR Check-In, dan meningkatkan kualitas layanan kami.",
+    },
+    {
+      title: "3. Perlindungan Data",
+      body: `${BRAND.brandName} menjaga keamanan data pribadi Anda dan tidak akan menjual atau membagikan informasi pribadi kepada pihak ketiga tanpa persetujuan Anda, kecuali diwajibkan oleh hukum.`,
+    },
+    {
+      title: "4. Hak Pengguna",
+      body: "Anda dapat memperbarui informasi profil kapan saja melalui halaman Edit Profil atau menghubungi layanan pelanggan kami jika memerlukan bantuan terkait data akun Anda.",
+    },
+  ];
 
   return (
     <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
