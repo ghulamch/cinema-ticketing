@@ -74,8 +74,8 @@ export async function POST(request) {
 
     const user = res.rows[0];
 
-    // If logging into admin portal, restrict to ADMIN, OFFICER, KASIR
-    const staffRoles = ["ADMIN", "OFFICER", "KASIR"];
+    // If logging into admin portal, restrict to ADMIN, KASIR
+    const staffRoles = ["ADMIN", "KASIR"];
     if (portal === "admin" && !staffRoles.includes(user.role)) {
       return NextResponse.json(
         { success: false, error: `Akses ditolak: Akun ini tidak memiliki hak akses manajemen ${BRAND.brandName}.` },

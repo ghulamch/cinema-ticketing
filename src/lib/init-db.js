@@ -557,13 +557,6 @@ export async function initDatabase({ force = false } = {}) {
           role: "ADMIN",
         },
         {
-          name: "Operasional & Jadwal Ruang",
-          email: "petugas@cinepolos.id",
-          phone: "08111999888",
-          pin: "petugas123",
-          role: "OFFICER",
-        },
-        {
           name: "Resepsionis POS & Check-In",
           email: "outlet@cinepolos.id",
           phone: "08111555666",

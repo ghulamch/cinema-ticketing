@@ -474,7 +474,7 @@ export default function AdminDashboardPage() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersPage, setUsersPage] = useState(1);
   const [usersPagination, setUsersPagination] = useState({ page: 1, limit: 20, totalCount: 0, totalPages: 1 });
-  const [usersRoleCounts, setUsersRoleCounts] = useState({ ALL: 0, ADMIN: 0, OFFICER: 0, KASIR: 0, USER: 0 });
+  const [usersRoleCounts, setUsersRoleCounts] = useState({ ALL: 0, ADMIN: 0, KASIR: 0, USER: 0 });
 
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
@@ -491,7 +491,7 @@ export default function AdminDashboardPage() {
     email: "",
     phoneNumber: "",
     password: "",
-    role: "OFFICER",
+    role: "KASIR",
     cinemaId: "",
   });
   const [isSubmittingUser, setIsSubmittingUser] = useState(false);
@@ -530,7 +530,7 @@ export default function AdminDashboardPage() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
 
   const isAdmin = currentUser?.role === "ADMIN";
-  const isCinemaOfficer = currentUser?.role === "OFFICER";
+  const isCinemaOfficer = false;
   const isOutletStaff = currentUser?.role === "KASIR";
 
   useEffect(() => {
@@ -539,7 +539,7 @@ export default function AdminDashboardPage() {
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          const validStaffRoles = ["ADMIN", "OFFICER", "KASIR"];
+          const validStaffRoles = ["ADMIN", "KASIR"];
           if (validStaffRoles.includes(parsed.role)) {
             setCurrentUser(parsed);
           } else {
@@ -2027,7 +2027,7 @@ export default function AdminDashboardPage() {
       email: "",
       phoneNumber: "",
       password: "",
-      role: isCinemaOfficer ? "KASIR" : "OFFICER",
+      role: "KASIR",
       cinemaId: defaultCinemaId,
     });
     setUserModalOpen(true);
@@ -5703,14 +5703,7 @@ export default function AdminDashboardPage() {
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "ADMIN" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
                           }`}
                       >
-                        Admin Pusat
-                      </button>
-                      <button
-                        onClick={() => setUserRoleFilter("OFFICER")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${userRoleFilter === "OFFICER" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-                          }`}
-                      >
-                        Admin Cabang
+                        Admin Utama
                       </button>
                       <button
                         onClick={() => setUserRoleFilter("KASIR")}
@@ -5757,7 +5750,7 @@ export default function AdminDashboardPage() {
                         className="px-3.5 py-2 bg-[var(--brand-primary-dark)] hover:bg-[var(--brand-primary-darker)] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 shrink-0"
                       >
                         <IconPlus className="w-3.5 h-3.5 text-emerald-300" />
-                        <span>{isCinemaOfficer ? "Tambah Kasir" : "Tambah Admin Cabang"}</span>
+                        <span>Tambah Kasir / Admin</span>
                       </button>
                     )}
                   </div>
@@ -6466,7 +6459,7 @@ export default function AdminDashboardPage() {
                           ? "Perbarui profil, penugasan cabang, atau atur password baru untuk akun ini."
                           : isCinemaOfficer
                             ? "Buat akun kasir / petugas gate untuk cabang Anda."
-                            : "Tambahkan Admin Cabang atau staf untuk cabang bioskop."}
+                            : "Tambahkan akun Kasir atau Admin untuk mengelola TitikFokus."}
                       </span>
                     </div>
                     <button
@@ -6485,7 +6478,7 @@ export default function AdminDashboardPage() {
                       <label className="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap</label>
                       <input
                         type="text"
-                        placeholder={isCinemaOfficer ? "Contoh: Rina Kasir" : "Contoh: Budi Admin Cabang"}
+                        placeholder="Contoh: Rina Kasir"
                         value={userForm.name}
                         onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[var(--brand-primary-dark)]"
@@ -6552,9 +6545,8 @@ export default function AdminDashboardPage() {
                             onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
                             className="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[var(--brand-primary-dark)]"
                           >
-                            <option value="OFFICER">Admin Cabang</option>
-                            <option value="KASIR">Kasir Cabang</option>
-                            <option value="ADMIN">Admin Pusat</option>
+                            <option value="KASIR">Kasir</option>
+                            <option value="ADMIN">Admin</option>
                             {editingUserId && userForm.role === "USER" && <option value="USER">Member</option>}
                           </select>
                         )}

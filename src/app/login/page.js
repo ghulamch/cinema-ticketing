@@ -48,7 +48,7 @@ export default function LoginPage() {
       if (typeof window !== "undefined") {
         localStorage.setItem("cinepolos_user", JSON.stringify(data.user));
         localStorage.setItem("mtixx_user", JSON.stringify(data.user));
-        if (["ADMIN", "OFFICER", "KASIR"].includes(data.user?.role)) {
+        if (["ADMIN", "KASIR"].includes(data.user?.role)) {
           localStorage.setItem("cinepolos_admin_user", JSON.stringify(data.user));
         } else {
           localStorage.removeItem("cinepolos_admin_user");
@@ -57,7 +57,7 @@ export default function LoginPage() {
 
       const params = new URLSearchParams(window.location.search);
       const nextUrl = params.get("next");
-      const isStaff = ["ADMIN", "OFFICER", "KASIR"].includes(data.user?.role);
+      const isStaff = ["ADMIN", "KASIR"].includes(data.user?.role);
 
       if (isStaff) {
         router.push(nextUrl && nextUrl.startsWith("/admin") ? nextUrl : "/admin");

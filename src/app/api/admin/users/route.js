@@ -5,10 +5,7 @@ import { requireStaff } from "@/lib/session";
 
 export async function GET(request) {
   try {
-    const { user: sessionUser, error } = await requireStaff(request, [
-      "ADMIN",
-      "OFFICER",
-    ]);
+    const { user: sessionUser, error } = await requireStaff(request, ["ADMIN"]);
     if (error) return error;
 
     const { searchParams } = new URL(request.url);
@@ -76,7 +73,6 @@ export async function GET(request) {
       roleCounts: {
         ALL: Number(rc.all_count || 0),
         ADMIN: Number(rc.admin_count || 0),
-        OFFICER: Number(rc.branch_admin_count || 0),
         KASIR: Number(rc.cashier_count || 0),
         USER: Number(rc.member_count || 0),
       },
@@ -98,10 +94,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const { user: sessionUser, error } = await requireStaff(request, [
-      "ADMIN",
-      "OFFICER",
-    ]);
+    const { user: sessionUser, error } = await requireStaff(request, ["ADMIN"]);
     if (error) return error;
 
     const body = await request.json();
@@ -147,7 +140,7 @@ export async function POST(request) {
       }
       finalRole = "KASIR";
     } else {
-      const allowedForAdmin = ["ADMIN", "OFFICER", "KASIR"];
+      const allowedForAdmin = ["ADMIN", "KASIR"];
       if (!allowedForAdmin.includes(finalRole)) {
         return NextResponse.json(
           { success: false, error: "Role akun tidak valid." },
@@ -207,10 +200,7 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    const { user: sessionUser, error } = await requireStaff(request, [
-      "ADMIN",
-      "OFFICER",
-    ]);
+    const { user: sessionUser, error } = await requireStaff(request, ["ADMIN"]);
     if (error) return error;
 
     const body = await request.json();
@@ -264,7 +254,7 @@ export async function PUT(request) {
       finalVenueId = mainVenueId;
     } else if (isCreatorAdmin) {
       if (requestedRole) {
-        const allowedRoles = ["ADMIN", "OFFICER", "KASIR", "USER"];
+        const allowedRoles = ["ADMIN", "KASIR", "USER"];
         if (!allowedRoles.includes(requestedRole)) {
           return NextResponse.json({ success: false, error: "Role akun tidak valid." }, { status: 400 });
         }
@@ -347,10 +337,7 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
-    const { user: sessionUser, error } = await requireStaff(request, [
-      "ADMIN",
-      "OFFICER",
-    ]);
+    const { user: sessionUser, error } = await requireStaff(request, ["ADMIN"]);
     if (error) return error;
 
     const { searchParams } = new URL(request.url);
