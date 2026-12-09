@@ -79,11 +79,18 @@ export async function GET(request) {
        ORDER BY COALESCE(pos_y, 0) ASC, COALESCE(pos_x, 0) ASC, id ASC`
     );
 
+    const FACILITY_CATS = new Set(["TOILET", "STAIRS", "ELEVATOR", "ENTRANCE", "PANTRY", "MUSHOLLA", "PRINTER"]);
     const desksByFloor = new Map();
     for (const d of desksRes.rows) {
       const fid = Number(d.room_id);
+      const cat = String(d.space_category || "INDIVIDUAL_DESK").toUpperCase();
+      const masterPrice = FACILITY_CATS.has(cat)
+        ? 0
+        : categoryPrices[cat] !== undefined
+          ? Number(categoryPrices[cat])
+          : Number(d.hourly_price || 5000);
       if (!desksByFloor.has(fid)) desksByFloor.set(fid, []);
-      desksByFloor.get(fid).push(d);
+      desksByFloor.get(fid).push({ ...d, hourly_price: masterPrice });
     }
 
     const floors = floorsRes.rows.map((f) => ({

@@ -11,8 +11,9 @@ export async function GET(request) {
     const startHour = String(searchParams.get("startHour") || "09:00").slice(0, 5);
     const endHour = String(searchParams.get("endHour") || "10:00").slice(0, 5);
 
-    const venueRes = await query(`SELECT id, name, city, address FROM public.venues ORDER BY id ASC LIMIT 1`);
-    const venue = venueRes.rows[0] || { id: 1, name: "TitikFokus Hub", city: "JAKARTA", address: "" };
+    const venueRes = await query(`SELECT id, name, city, address, category_prices FROM public.venues ORDER BY id ASC LIMIT 1`);
+    const venue = venueRes.rows[0] || { id: 1, name: "TitikFokus Hub", city: "JAKARTA", address: "", category_prices: {} };
+    const categoryPrices = venue?.category_prices && typeof venue.category_prices === "object" ? venue.category_prices : {};
 
     const floorsRes = await query(
       `SELECT id, venue_id, name, COALESCE(floor_number, 1)::int AS floor_number,
@@ -56,12 +57,20 @@ export async function GET(request) {
       }
     }
 
+    const FACILITY_CATS = new Set(["TOILET", "STAIRS", "ELEVATOR", "ENTRANCE", "PANTRY", "MUSHOLLA", "PRINTER"]);
     const desksByFloor = new Map();
     for (const d of desksRes.rows) {
       const fid = Number(d.room_id);
+      const cat = String(d.space_category || "INDIVIDUAL_DESK").toUpperCase();
+      const masterPrice = FACILITY_CATS.has(cat)
+        ? 0
+        : categoryPrices[cat] !== undefined
+          ? Number(categoryPrices[cat])
+          : Number(d.hourly_price || 5000);
       if (!desksByFloor.has(fid)) desksByFloor.set(fid, []);
       desksByFloor.get(fid).push({
         ...d,
+        hourly_price: masterPrice,
         isBooked: bookedDeskIds.has(Number(d.id)),
       });
     }

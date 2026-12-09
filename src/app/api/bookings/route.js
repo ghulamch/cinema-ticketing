@@ -263,10 +263,22 @@ export async function POST(request) {
         }
       }
 
-      const deskItems = desksRes.rows.map((d) => ({
-        ...d,
-        finalPrice: Number(d.hourly_price) * durationHours,
-      }));
+      const venuePriceRes = await client.query(`SELECT category_prices FROM public.venues ORDER BY id ASC LIMIT 1`);
+      const masterCatPrices =
+        venuePriceRes.rows[0]?.category_prices && typeof venuePriceRes.rows[0].category_prices === "object"
+          ? venuePriceRes.rows[0].category_prices
+          : {};
+
+      const deskItems = desksRes.rows.map((d) => {
+        const cat = String(d.space_category || "INDIVIDUAL_DESK").toUpperCase();
+        const masterUnitPrice =
+          masterCatPrices[cat] !== undefined ? Number(masterCatPrices[cat]) : Number(d.hourly_price);
+        return {
+          ...d,
+          hourly_price: masterUnitPrice,
+          finalPrice: masterUnitPrice * durationHours,
+        };
+      });
       const subtotal = deskItems.reduce((acc, d) => acc + d.finalPrice, 0);
 
       const usePoints = Boolean(body.usePoints);
