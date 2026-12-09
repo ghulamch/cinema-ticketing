@@ -917,11 +917,11 @@ export default function AdminDashboardPage() {
         isCinemaOfficer && currentUser?.cinemaName
           ? currentUser.cinemaName
           : selectedCinemaId === "ALL"
-            ? "Semua Bioskop"
+            ? "Semua Lantai"
             : cinemaObj
               ? cinemaObj.name
               : BRAND.brandName;
-      const filename = `Jadwal_Tayang_${BRAND_EXPORT_NAME}_${selectedDate || "Semua"}.xlsx`;
+      const filename = `Sesi_Waktu_${BRAND_EXPORT_NAME}_${selectedDate || "Semua"}.xlsx`;
       const success = await exportSchedulesToExcel(daySchedules, {
         filename,
         cinemaName: cinemaLabel,
@@ -929,9 +929,9 @@ export default function AdminDashboardPage() {
         exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
       });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${daySchedules.length} sesi tayang berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${daySchedules.length} sesi waktu berhasil diunduh ke Excel.`);
       } else {
-        showToast("warning", "Data Kosong", "Tidak ada jadwal tayang pada tanggal/cabang ini untuk diekspor.");
+        showToast("warning", "Data Kosong", "Tidak ada sesi waktu pada tanggal/lantai ini untuk diekspor.");
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -942,16 +942,16 @@ export default function AdminDashboardPage() {
     try {
       const movies = filteredMovies;
       if (movies.length === 0) {
-        showToast("warning", "Data Kosong", "Tidak ada film sesuai filter saat ini untuk diekspor.");
+        showToast("warning", "Data Kosong", "Tidak ada layanan sesuai filter saat ini untuk diekspor.");
         return;
       }
       const statusLabel =
         movieFilter === "ALL"
           ? "Semua Status"
           : movieFilter === "NOW_SHOWING"
-            ? "Sedang Tayang"
-            : "Advance Ticket";
-      const filename = `Katalog_Film_${BRAND_EXPORT_NAME}.xlsx`;
+            ? "Aktif"
+            : "Lainnya";
+      const filename = `Katalog_Ruang_${BRAND_EXPORT_NAME}.xlsx`;
       const success = await exportMoviesToExcel(movies, {
         filename,
         statusFilter: statusLabel,
@@ -959,7 +959,7 @@ export default function AdminDashboardPage() {
         exportedBy: currentUser?.fullName || currentUser?.name || "Admin",
       });
       if (success) {
-        showToast("success", "Ekspor Berhasil", `${movies.length} judul film sesuai filter berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${movies.length} layanan sesuai filter berhasil diunduh ke Excel.`);
       }
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
@@ -969,7 +969,7 @@ export default function AdminDashboardPage() {
   const handleExportCinemas = async () => {
     try {
       const cinemas = dashboardData?.cinemas || [];
-      const filename = `Direktori_Bioskop_Studio_${BRAND_EXPORT_NAME}.xlsx`;
+      const filename = `Profil_Lokasi_Lantai_${BRAND_EXPORT_NAME}.xlsx`;
       const success = await exportCinemasToExcel(cinemas, {
         filename,
         studios: dashboardData?.studios || [],
@@ -1003,9 +1003,9 @@ export default function AdminDashboardPage() {
       }
       const roleLabels = {
         ALL: "Semua Role",
-        ADMIN: "Admin Pusat",
-        OFFICER: "Admin Cabang",
-        KASIR: isCinemaOfficer ? `Kasir (${currentUser?.cinemaName || "Cabang"})` : "Kasir",
+        ADMIN: "Admin",
+        OFFICER: "Staf",
+        KASIR: "Kasir",
         USER: "Member",
       };
       const filename = `Data_Pengguna_${BRAND_EXPORT_NAME}.xlsx`;
@@ -1024,20 +1024,21 @@ export default function AdminDashboardPage() {
 
   const handleExportScanLogs = async () => {
     try {
+      const units = verifiedTicket?.desks || verifiedTicket?.seats || [];
       const logs = verifiedTicket?.booking
         ? [
             {
               scanned_at: new Date().toISOString(),
               booking_code: verifiedTicket.booking.booking_code,
-              movie_title: verifiedTicket.booking.movie_title,
-              cinema_name: verifiedTicket.booking.cinema_name || BRAND.brandName,
-              studio_name: verifiedTicket.booking.studio_name,
-              seats: (verifiedTicket.seats || []).map((s) => `${s.row_label}${s.seat_number}`).join(", "),
+              space_title: verifiedTicket.booking.space_title || verifiedTicket.booking.movie_title || "Coworking Hourly Booking",
+              venue_name: verifiedTicket.booking.venue_name || verifiedTicket.booking.cinema_name || BRAND.brandName,
+              room_name: verifiedTicket.booking.room_name || verifiedTicket.booking.studio_name || "Lantai 1",
+              desks: units.map((s) => s.desk_number || `${s.row_label || ""}${s.seat_number || ""}`).join(", "),
               customer_name: verifiedTicket.booking.customer_name,
-              status: verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN")
+              status: units.length > 0 && units.every((s) => (s.desk_status || s.seat_status) === "CHECKED_IN")
                 ? "SUDAH CHECK-IN"
                 : "TERVERIFIKASI",
-              scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+              scanned_by: currentUser?.fullName || currentUser?.name || "Kasir / Admin",
             },
           ]
         : [];
@@ -1045,9 +1046,6 @@ export default function AdminDashboardPage() {
         let sourceTx = transactions.filter((t) => t.booking_status === "PAID");
         if (sourceTx.length === 0) {
           const params = new URLSearchParams({ status: "PAID", export: "1" });
-          if ((isCinemaOfficer || isOutletStaff) && currentUser?.cinemaId) {
-            params.set("cinemaId", String(currentUser.cinemaId));
-          }
           const res = await fetch(`/api/admin/transactions?${params.toString()}`);
           const json = await res.json();
           if (json.success && Array.isArray(json.transactions)) {
@@ -1057,32 +1055,32 @@ export default function AdminDashboardPage() {
         const verified = sourceTx.slice(0, 100).map((t) => ({
           scanned_at: t.created_at || t.paid_at_formatted || t.created_at_formatted,
           booking_code: t.booking_code,
-          movie_title: t.movie_title,
-          cinema_name: t.cinema_name,
-          studio_name: t.studio_name,
-          seats: t.seats_booked,
+          space_title: t.space_title || t.movie_title || "Coworking Hourly Booking",
+          venue_name: t.venue_name || t.cinema_name || BRAND.brandName,
+          room_name: t.room_name || t.studio_name || "Lantai 1",
+          desks: t.desks_booked || t.seats_booked || "-",
           customer_name: t.customer_name,
           status: "SUDAH CHECK-IN / LUNAS",
-          scanned_by: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+          scanned_by: currentUser?.fullName || currentUser?.name || "Kasir / Admin",
         }));
         if (verified.length === 0) {
-          showToast("info", "Data Kosong", "Belum ada log validasi tiket untuk diekspor.");
+          showToast("info", "Data Kosong", "Belum ada log check-in untuk diekspor.");
           return;
         }
         await exportScanLogsToExcel(verified, {
-          filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx`,
-          cinemaName: currentUser?.cinemaName || "Semua Bioskop",
-          exportedBy: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+          filename: `Log_CheckIn_${BRAND_EXPORT_NAME}.xlsx`,
+          cinemaName: BRAND.brandName,
+          exportedBy: currentUser?.fullName || currentUser?.name || "Kasir / Admin",
         });
-        showToast("success", "Ekspor Berhasil", `${verified.length} log verifikasi tiket berhasil diunduh ke Excel.`);
+        showToast("success", "Ekspor Berhasil", `${verified.length} log check-in berhasil diunduh ke Excel.`);
         return;
       }
       await exportScanLogsToExcel(logs, {
-        filename: `Log_Validasi_Tiket_${BRAND_EXPORT_NAME}.xlsx`,
-        cinemaName: currentUser?.cinemaName || "Semua Bioskop",
-        exportedBy: currentUser?.fullName || currentUser?.name || "Petugas Gate Scanner",
+        filename: `Log_CheckIn_${BRAND_EXPORT_NAME}.xlsx`,
+        cinemaName: BRAND.brandName,
+        exportedBy: currentUser?.fullName || currentUser?.name || "Kasir / Admin",
       });
-      showToast("success", "Ekspor Berhasil", "Log validasi tiket berhasil diunduh.");
+      showToast("success", "Ekspor Berhasil", "Log check-in berhasil diunduh.");
     } catch (err) {
       showToast("error", "Gagal Ekspor", err.message);
     }
@@ -2417,7 +2415,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           code: verifiedTicket.booking.booking_code,
           action: "CHECK_IN",
-          officerName: currentUser?.fullName || "Petugas Bioskop",
+          officerName: currentUser?.fullName || "Kasir / Admin",
         }),
       });
       const data = await res.json();
@@ -5018,9 +5016,9 @@ export default function AdminDashboardPage() {
                         <IconBarcode className="w-4 h-4" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-sm text-slate-900">Scanner Tiket & QR</h3>
+                        <h3 className="font-bold text-sm text-slate-900">Scanner Reservasi & QR</h3>
                         <span className="text-[11px] text-slate-500 block">
-                          {isCinemaOfficer ? "Gate Check-in Bioskop" : isOutletStaff ? "POS Kasir & Tiket" : "Validasi Gate"}
+                          {isOutletStaff ? "POS Kasir & Check-In" : "Validasi Check-In Meja"}
                         </span>
                       </div>
                     </div>
@@ -5029,7 +5027,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={handleExportScanLogs}
                       className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition"
-                      title="Ekspor Log Validasi Tiket ke Excel (.xlsx)"
+                      title="Ekspor Log Check-In ke Excel (.xlsx)"
                     >
                       <IconDownload className="w-3.5 h-3.5 text-[var(--brand-primary-dark)]" />
                       <span>Ekspor Log (.xlsx)</span>
@@ -5442,7 +5440,7 @@ export default function AdminDashboardPage() {
                           <div className="w-3/4 max-w-md text-center space-y-1">
                             <div className="h-2 rounded-full bg-gradient-to-r from-slate-200 via-[var(--brand-primary-dark)] to-slate-200 shadow-xs" />
                             <span className="text-[10px] tabular-nums tracking-[0.25em] text-slate-400 uppercase block">
-                              LAYAR BIOSKOP
+                              AREA DEPAN / JENDELA
                             </span>
                           </div>
 
@@ -5697,9 +5695,9 @@ export default function AdminDashboardPage() {
                     </div>
                   ) : (
                     <div>
-                      <h2 className="text-sm font-bold text-slate-900">Akun Kasir Cabang</h2>
+                      <h2 className="text-sm font-bold text-slate-900">Akun Kasir</h2>
                       <span className="text-[11px] text-slate-500">
-                        Kelola akun kasir / petugas gate untuk cabang bioskop Anda.
+                        Kelola akun kasir untuk operasional check-in & reservasi TitikFokus.
                       </span>
                     </div>
                   )}
@@ -6431,9 +6429,9 @@ export default function AdminDashboardPage() {
                       </h3>
                       <span className="text-[11px] text-slate-500 block mt-0.5">
                         {editingUserId
-                          ? "Perbarui profil, penugasan cabang, atau atur password baru untuk akun ini."
+                          ? "Perbarui profil, role, atau atur password baru untuk akun ini."
                           : isCinemaOfficer
-                            ? "Buat akun kasir / petugas gate untuk cabang Anda."
+                            ? "Buat akun kasir untuk operasional check-in."
                             : "Tambahkan akun Kasir atau Admin untuk mengelola TitikFokus."}
                       </span>
                     </div>

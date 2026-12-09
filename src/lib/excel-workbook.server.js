@@ -60,21 +60,21 @@ const STATUS_STYLES = {
   PAID: { fill: "FFECFDF5", font: "FF065F46", label: "LUNAS" },
   LUNAS: { fill: "FFECFDF5", font: "FF065F46", label: "LUNAS" },
   OPEN: { fill: "FFECFDF5", font: "FF065F46", label: "OPEN" },
-  NOW_SHOWING: { fill: "FFECFDF5", font: "FF065F46", label: "Sedang Tayang" },
+  NOW_SHOWING: { fill: "FFECFDF5", font: "FF065F46", label: "Aktif" },
   "SUDAH CHECK-IN": { fill: "FFECFDF5", font: "FF065F46", label: "SUDAH CHECK-IN" },
   "SUDAH CHECK-IN / LUNAS": { fill: "FFECFDF5", font: "FF065F46", label: "SUDAH CHECK-IN / LUNAS" },
   TERVERIFIKASI: { fill: "FFECFDF5", font: "FF065F46", label: "TERVERIFIKASI" },
   PENDING: { fill: "FFFFFBEB", font: "FF92400E", label: "MENUNGGU" },
   MENUNGGU: { fill: "FFFFFBEB", font: "FF92400E", label: "MENUNGGU" },
-  ADVANCE: { fill: "FFFFFBEB", font: "FF92400E", label: "Advance Ticket" },
-  ADVANCE_TICKET: { fill: "FFFFFBEB", font: "FF92400E", label: "Advance Ticket" },
-  UPCOMING: { fill: "FFFFFBEB", font: "FF92400E", label: "Akan Tayang" },
+  ADVANCE: { fill: "FFFFFBEB", font: "FF92400E", label: "Segera" },
+  ADVANCE_TICKET: { fill: "FFFFFBEB", font: "FF92400E", label: "Segera" },
+  UPCOMING: { fill: "FFFFFBEB", font: "FF92400E", label: "Segera Hadir" },
   CANCELLED: { fill: "FFFFF1F2", font: "FF9F1239", label: "BATAL" },
   EXPIRED: { fill: "FFFFF1F2", font: "FF9F1239", label: "KADALUARSA" },
   BATAL: { fill: "FFFFF1F2", font: "FF9F1239", label: "BATAL" },
   CLOSED: { fill: "FFFFF1F2", font: "FF9F1239", label: "CLOSED" },
-  ADMIN: { fill: "FFF5F3FF", font: "FF5B21B6", label: "Admin Pusat" },
-  OFFICER: { fill: "FFFFFBEB", font: "FF92400E", label: "Admin Cabang" },
+  ADMIN: { fill: "FFF5F3FF", font: "FF5B21B6", label: "Admin" },
+  OFFICER: { fill: "FFFFFBEB", font: "FF92400E", label: "Staf" },
   KASIR: { fill: "FFEFF6FF", font: "FF1D4ED8", label: "Kasir" },
   USER: { fill: "FFF1F5F9", font: "FF334155", label: "Member" },
   INSERT: { fill: "FFECFDF5", font: "FF065F46", label: "INSERT" },
@@ -575,10 +575,10 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         };
       },
     });
-  } else if (type === "schedules") {
-    const { cinemaName = "Semua Bioskop", date = "", exportedBy = "Admin" } = options;
-    const uniqueMovies = new Set(rows.map((s) => s.movie_title).filter(Boolean)).size;
-    const uniqueStudios = new Set(rows.map((s) => `${s.cinema_name}-${s.studio_name}`)).size;
+  } else if (type === "schedules" || type === "slots") {
+    const { cinemaName = "Semua Lantai", date = "", exportedBy = "Admin" } = options;
+    const uniqueSpaces = new Set(rows.map((s) => s.space_title || s.movie_title).filter(Boolean)).size;
+    const uniqueFloors = new Set(rows.map((s) => `${s.venue_name || s.cinema_name || "Hub"}-${s.room_name || s.studio_name || "L1"}`)).size;
     const avgPrice =
       rows.length > 0
         ? Math.round(
@@ -587,28 +587,28 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         : 0;
 
     buildStyledSheet(wb, theme, {
-      sheetName: "Jadwal Tayang",
-      reportTitle: "Jadwal Penayangan Bioskop",
-      subtitle: "Daftar Sesi Penayangan Aktif Sesuai Filter Cabang & Tanggal",
-      filterSummary: `Tanggal: ${date || "Semua"}  |  Cabang: ${cinemaName}`,
+      sheetName: "Sesi Waktu",
+      reportTitle: "Jadwal Sesi Coworking",
+      subtitle: "Daftar Sesi Waktu Aktif Sesuai Filter Lantai & Tanggal",
+      filterSummary: `Tanggal: ${date || "Semua"}  |  Lantai: ${cinemaName}`,
       exportedBy,
       kpis: [
         { label: "Total Sesi", value: rows.length, numFmt: "#,##0" },
-        { label: "Judul Film Tayang", value: uniqueMovies, numFmt: "#,##0" },
-        { label: "Studio Beroperasi", value: uniqueStudios, numFmt: "#,##0" },
-        { label: "Rata-Rata HTM", value: avgPrice, numFmt: '"Rp "#,##0', accent: true },
+        { label: "Layanan Aktif", value: uniqueSpaces, numFmt: "#,##0" },
+        { label: "Lantai Beroperasi", value: uniqueFloors, numFmt: "#,##0" },
+        { label: "Rata-Rata Tarif", value: avgPrice, numFmt: '"Rp "#,##0', accent: true },
       ],
       columns: [
         { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
-        { key: "movie_title", header: "Judul Film", width: 28, bold: true },
-        { key: "cinema_name", header: "Bioskop", width: 26, value: (s) => s.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 20 },
-        { key: "show_date", header: "Tanggal", width: 14, align: "center" },
+        { key: "movie_title", header: "Layanan", width: 28, bold: true, value: (s) => s.space_title || s.movie_title || "Coworking Hourly" },
+        { key: "cinema_name", header: "Lokasi", width: 24, value: (s) => s.venue_name || s.cinema_name || "TitikFokus Hub" },
+        { key: "studio_name", header: "Lantai", width: 18, value: (s) => s.room_name || s.studio_name || "-" },
+        { key: "show_date", header: "Tanggal", width: 14, align: "center", value: (s) => s.slot_date || s.show_date || "-" },
         { key: "start_time", header: "Mulai", width: 11, align: "center", value: (s) => String(s.start_time || s.show_time || "-").slice(0, 5) },
         { key: "end_time", header: "Selesai", width: 11, align: "center", value: (s) => String(s.end_time || "-").slice(0, 5) },
         {
           key: "price",
-          header: "Harga Tiket",
+          header: "Tarif / Jam",
           width: 17,
           align: "right",
           bold: true,
@@ -620,34 +620,34 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
       rows,
       footerLabelSpan: 2,
       footerBuilder: () => ({
-        __label: `TOTAL ${rows.length} SESI PENAYANGAN`,
+        __label: `TOTAL ${rows.length} SESI WAKTU`,
         price: { value: avgPrice, numFmt: '"Avg Rp "#,##0', accent: true },
       }),
     });
-  } else if (type === "movies") {
+  } else if (type === "movies" || type === "spaces") {
     const { statusFilter = "Semua Status", searchQuery = "", exportedBy = "Admin" } = options;
-    const nowCount = rows.filter((m) => m.status === "NOW_SHOWING").length;
-    const advCount = rows.filter((m) => m.status !== "NOW_SHOWING").length;
+    const nowCount = rows.filter((m) => m.status === "NOW_SHOWING" || m.status === "ACTIVE").length;
+    const advCount = rows.length - nowCount;
     const filterParts = [`Status: ${statusFilter}`, searchQuery ? `Cari: "${searchQuery}"` : null].filter(Boolean);
 
     buildStyledSheet(wb, theme, {
-      sheetName: "Katalog Film",
-      reportTitle: "Katalog & Jadwal Film",
-      subtitle: "Daftar Film Terkurasi Sesuai Filter Pencarian & Status Tayang",
+      sheetName: "Katalog Ruang",
+      reportTitle: "Katalog Ruang & Layanan",
+      subtitle: "Daftar Layanan Coworking & Tipe Meja Tersedia",
       filterSummary: filterParts.join("  |  "),
       exportedBy,
       kpis: [
-        { label: "Total Film", value: rows.length, numFmt: "#,##0" },
-        { label: "Sedang Tayang", value: nowCount, numFmt: "#,##0" },
-        { label: "Advance / Segera", value: advCount, numFmt: "#,##0", accent: true },
+        { label: "Total Layanan", value: rows.length, numFmt: "#,##0" },
+        { label: "Aktif", value: nowCount, numFmt: "#,##0" },
+        { label: "Lainnya", value: advCount, numFmt: "#,##0", accent: true },
       ],
       columns: [
         { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
-        { key: "title", header: "Judul Film", width: 32, bold: true },
-        { key: "genre", header: "Genre", width: 22 },
-        { key: "duration_minutes", header: "Durasi (Menit)", width: 16, align: "center", numFmt: '#,##0" m"', value: (m) => Number(m.duration_minutes || m.duration || 0) },
-        { key: "age_rating", header: "Rating Usia", width: 14, align: "center", value: (m) => m.age_rating || m.rating || "-" },
-        { key: "badge_format", header: "Format", width: 14, align: "center", value: (m) => m.badge_format || m.format || "2D" },
+        { key: "title", header: "Nama Layanan", width: 32, bold: true },
+        { key: "genre", header: "Kategori", width: 22, value: (m) => m.category || m.genre || "-" },
+        { key: "duration_minutes", header: "Durasi (Menit)", width: 16, align: "center", numFmt: '#,##0" m"', value: (m) => Number(m.duration_minutes || m.duration || 60) },
+        { key: "age_rating", header: "Kapasitas", width: 14, align: "center", value: (m) => m.capacity_label || m.age_rating || "-" },
+        { key: "badge_format", header: "Tipe", width: 14, align: "center", value: (m) => m.badge_format || m.format || "-" },
         { key: "schedule_count", header: "Jumlah Sesi", width: 14, align: "center", numFmt: "#,##0", value: (m) => Number(m.schedule_count || 0) },
         { key: "status", header: "Status", width: 18, statusBadge: true, value: (m) => m.status || "NOW_SHOWING" },
       ],
@@ -656,43 +656,43 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
       footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
         const schedCol = colLetterForKey("schedule_count");
         return {
-          __label: `TOTAL ${rows.length} JUDUL FILM`,
+          __label: `TOTAL ${rows.length} LAYANAN`,
           schedule_count: { value: { formula: `SUM(${schedCol}${firstDataRowIdx}:${schedCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
         };
       },
     });
-  } else if (type === "cinemas") {
+  } else if (type === "cinemas" || type === "venue" || type === "rooms") {
     const { studios = [], exportedBy = "Admin" } = options;
-    const totalStudios =
+    const totalFloors =
       studios.length > 0
         ? studios.length
         : rows.reduce((sum, c) => sum + Number(c.studio_count || c.studios?.length || 0), 0);
 
     buildStyledSheet(wb, theme, {
-      sheetName: "Cabang Bioskop",
-      reportTitle: "Direktori Cabang Bioskop",
-      subtitle: "Daftar Lengkap Cabang, Kota Operasional, dan Alamat Outlet",
-      filterSummary: `Semua Cabang Aktif (${rows.length} Outlet)`,
+      sheetName: "Lokasi Hub",
+      reportTitle: "Profil Lokasi Coworking",
+      subtitle: "Informasi Lokasi Operasional & Alamat TitikFokus Hub",
+      filterSummary: `Lokasi Aktif (${rows.length})`,
       exportedBy,
       kpis: [
-        { label: "Total Cabang", value: rows.length, numFmt: "#,##0" },
+        { label: "Total Lokasi", value: rows.length, numFmt: "#,##0" },
         { label: "Total Kota", value: new Set(rows.map((c) => c.city).filter(Boolean)).size, numFmt: "#,##0" },
-        { label: "Total Studio", value: totalStudios, numFmt: "#,##0", accent: true },
+        { label: "Total Lantai", value: totalFloors, numFmt: "#,##0", accent: true },
       ],
       columns: [
         { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
-        { key: "name", header: "Nama Bioskop", width: 28, bold: true },
+        { key: "name", header: "Nama Lokasi", width: 28, bold: true },
         { key: "city", header: "Kota", width: 18, align: "center" },
         { key: "address", header: "Alamat Lengkap", width: 44, maxWidth: 52, wrap: true },
         {
           key: "studio_count",
-          header: "Jumlah Studio",
+          header: "Jumlah Lantai",
           width: 16,
           align: "center",
           numFmt: "#,##0",
           value: (c) =>
             studios.length > 0
-              ? studios.filter((s) => Number(s.cinema_id) === Number(c.id)).length
+              ? studios.filter((s) => Number(s.cinema_id || s.venue_id) === Number(c.id)).length
               : Number(c.studio_count || c.studios?.length || 0),
         },
       ],
@@ -701,24 +701,24 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
       footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
         const stCol = colLetterForKey("studio_count");
         return {
-          __label: `TOTAL ${rows.length} CABANG BIOSKOP`,
+          __label: `TOTAL ${rows.length} LOKASI`,
           studio_count: { value: { formula: `SUM(${stCol}${firstDataRowIdx}:${stCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
         };
       },
     });
 
     if (studios.length > 0) {
-      const cinemaNameMap = new Map(rows.map((c) => [Number(c.id), c.name]));
+      const venueNameMap = new Map(rows.map((c) => [Number(c.id), c.name]));
       buildStyledSheet(wb, theme, {
-        sheetName: "Daftar Studio",
-        reportTitle: "Daftar Studio & Harga Dasar",
-        subtitle: "Rincian Kapasitas Kursi, Kelas Studio, dan Tarif HTM per Cabang",
-        filterSummary: `Seluruh Studio Terdaftar (${studios.length} Studio)`,
+        sheetName: "Daftar Lantai & Zona",
+        reportTitle: "Daftar Lantai & Tarif Dasar",
+        subtitle: "Rincian Kapasitas Meja, Tipe Zona, dan Tarif Per Jam",
+        filterSummary: `Seluruh Lantai Terdaftar (${studios.length} Lantai)`,
         exportedBy,
         kpis: [
-          { label: "Total Studio", value: studios.length, numFmt: "#,##0" },
+          { label: "Total Lantai", value: studios.length, numFmt: "#,##0" },
           {
-            label: "Total Kapasitas Kursi",
+            label: "Total Kapasitas Meja",
             value: studios.reduce((sum, s) => sum + Number(s.total_capacity || 0), 0),
             numFmt: "#,##0",
             accent: true,
@@ -726,19 +726,19 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         ],
         columns: [
           { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
-          { key: "cinema", header: "Bioskop", width: 28, value: (s) => s.cinema_name || cinemaNameMap.get(Number(s.cinema_id)) || "-" },
-          { key: "name", header: "Nama Studio", width: 22, bold: true },
-          { key: "studio_type", header: "Kelas", width: 15, align: "center", value: (s) => s.studio_type || "REGULER" },
-          { key: "total_capacity", header: "Kapasitas Kursi", width: 16, align: "center", numFmt: "#,##0", value: (s) => Number(s.total_capacity || 0) },
-          { key: "weekday_price", header: "HTM Weekday", width: 17, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekday_price || 35000) },
-          { key: "weekend_surcharge", header: "Surcharge Weekend", width: 19, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekend_surcharge || 0) },
+          { key: "cinema", header: "Lokasi", width: 28, value: (s) => s.venue_name || s.cinema_name || venueNameMap.get(Number(s.cinema_id || s.venue_id)) || "TitikFokus Hub" },
+          { key: "name", header: "Nama Lantai", width: 22, bold: true },
+          { key: "studio_type", header: "Tipe Zona", width: 15, align: "center", value: (s) => s.room_type || s.studio_type || "FLOOR" },
+          { key: "total_capacity", header: "Kapasitas Meja", width: 16, align: "center", numFmt: "#,##0", value: (s) => Number(s.total_capacity || 0) },
+          { key: "weekday_price", header: "Tarif Dasar", width: 17, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekday_price || 5000) },
+          { key: "weekend_surcharge", header: "Biaya Tambahan", width: 19, align: "right", numFmt: '"Rp "#,##0', value: (s) => Number(s.weekend_surcharge || 0) },
         ],
         rows: studios,
         footerLabelSpan: 2,
         footerBuilder: ({ firstDataRowIdx, lastDataRowIdx, colLetterForKey }) => {
           const capCol = colLetterForKey("total_capacity");
           return {
-            __label: `TOTAL ${studios.length} STUDIO`,
+            __label: `TOTAL ${studios.length} LANTAI`,
             total_capacity: { value: { formula: `SUM(${capCol}${firstDataRowIdx}:${capCol}${lastDataRowIdx})` }, numFmt: "#,##0", accent: true },
           };
         },
@@ -752,7 +752,7 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
     buildStyledSheet(wb, theme, {
       sheetName: "Pengguna & Staf",
       reportTitle: "Direktori Pengguna & Staf Operasional",
-      subtitle: "Daftar Akun Staf Pusat, Admin Cabang, Kasir Outlet, dan Member",
+      subtitle: "Daftar Akun Admin, Kasir, dan Member TitikFokus",
       filterSummary: `Role: ${roleFilterLabel}`,
       exportedBy,
       kpis: [
@@ -768,9 +768,9 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
         { key: "role", header: "Role Akun", width: 17, statusBadge: true, value: (u) => u.role || "USER" },
         {
           key: "cinema_name",
-          header: "Cabang Penugasan",
+          header: "Penugasan",
           width: 28,
-          value: (u) => (u.role === "ADMIN" ? "Pusat (Semua Cabang)" : u.cinema_name || "-"),
+          value: (u) => (u.role === "ADMIN" ? "TitikFokus Hub (Admin)" : u.role === "KASIR" ? "Kasir Operasional" : "Member"),
         },
         {
           key: "created_at",
@@ -783,23 +783,23 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
       rows,
     });
   } else if (type === "scan_logs") {
-    const { cinemaName = "Semua Bioskop", exportedBy = "Petugas Gate" } = options;
+    const { cinemaName = "TitikFokus Hub", exportedBy = "Kasir" } = options;
 
     buildStyledSheet(wb, theme, {
-      sheetName: "Log Validasi Gate",
-      reportTitle: "Log Validasi & Check-In Tiket Gate",
-      subtitle: "Catatan Verifikasi QR Tiket Penonton di Pintu Masuk Studio",
-      filterSummary: `Cabang: ${cinemaName}`,
+      sheetName: "Log Check-In",
+      reportTitle: "Log Validasi & Check-In Reservasi",
+      subtitle: "Catatan Verifikasi QR Reservasi Meja oleh Kasir / Admin",
+      filterSummary: `Lokasi: ${cinemaName}`,
       exportedBy,
-      kpis: [{ label: "Total Log Tiket", value: rows.length, numFmt: "#,##0", accent: true }],
+      kpis: [{ label: "Total Log Check-In", value: rows.length, numFmt: "#,##0", accent: true }],
       columns: [
         { key: "no", header: "No", width: 8, minWidth: 8, align: "center", value: (_, i) => i + 1 },
         { key: "booking_code", header: "Kode Booking", width: 17, align: "center", bold: true },
         { key: "customer_name", header: "Pelanggan", width: 22 },
-        { key: "movie_title", header: "Film", width: 26, bold: true },
-        { key: "cinema_name", header: "Bioskop", width: 26, value: (l) => l.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 18 },
-        { key: "seats", header: "Kursi", width: 14, align: "center" },
+        { key: "movie_title", header: "Layanan", width: 26, bold: true, value: (l) => l.space_title || l.movie_title || "Coworking Hourly Booking" },
+        { key: "cinema_name", header: "Lokasi", width: 24, value: (l) => l.venue_name || l.cinema_name || cinemaName },
+        { key: "studio_name", header: "Lantai", width: 18, value: (l) => l.room_name || l.studio_name || "Lantai 1" },
+        { key: "seats", header: "Meja / Kursi", width: 16, align: "center", value: (l) => l.desks || l.seats || "-" },
         { key: "status", header: "Status", width: 24, statusBadge: true },
         { key: "scanned_by", header: "Petugas", width: 20, value: (l) => l.scanned_by || exportedBy },
         {
