@@ -475,7 +475,7 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
 
   if (type === "transactions") {
     const {
-      cinemaName = "Semua Bioskop",
+      cinemaName = "Semua Lantai",
       dateRange = "",
       statusFilter = "Semua Status",
       searchQuery = "",
@@ -488,26 +488,26 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
     const paidRevenue =
       meta?.totalRevenue ??
       paidRows.reduce((sum, t) => sum + Number(t.total_amount ?? t.total_price ?? t.amount_paid ?? 0), 0);
-    const paidTickets = paidRows.reduce((sum, t) => sum + Number(t.total_tickets || 0), 0);
+    const paidDesks = paidRows.reduce((sum, t) => sum + Number(t.total_desks ?? t.total_tickets ?? 0), 0);
 
     const filterParts = [
       dateRange ? `Periode: ${dateRange}` : null,
-      `Cabang: ${cinemaName}`,
+      `Lantai: ${cinemaName}`,
       `Status: ${statusFilter}`,
       searchQuery ? `Cari: "${searchQuery}"` : null,
     ].filter(Boolean);
 
     buildStyledSheet(wb, theme, {
       sheetName: "Laporan Transaksi",
-      reportTitle: "Laporan Transaksi & Penjualan Tiket",
-      subtitle: "Ringkasan Pemesanan Tiket, Status Pembayaran, dan Realisasi Omzet Lunas",
+      reportTitle: "Laporan Transaksi & Reservasi Ruang",
+      subtitle: "Ringkasan Pemesanan Meja/Ruang, Status Pembayaran, dan Realisasi Omzet Lunas",
       filterSummary: filterParts.join("  |  "),
       exportedBy,
       kpis: [
         { label: "Total Order", value: meta?.totalCount ?? rows.length, numFmt: "#,##0" },
         { label: "Order Lunas", value: meta?.paidCount ?? paidRows.length, numFmt: "#,##0" },
         { label: "Menunggu Bayar", value: meta?.pendingCount ?? pendingRows.length, numFmt: "#,##0" },
-        { label: "Tiket Lunas", value: paidTickets, numFmt: "#,##0" },
+        { label: "Meja Lunas", value: paidDesks, numFmt: "#,##0" },
         { label: "Total Omzet Lunas", value: Number(paidRevenue || 0), numFmt: '"Rp "#,##0', accent: true },
       ],
       columns: [
@@ -532,24 +532,24 @@ export async function buildExcelBuffer(type, rows = [], options = {}) {
           value: (t) =>
             (t.customer_phone && t.customer_phone !== "-" ? t.customer_phone : t.customer_email || t.user_email) || "-",
         },
-        { key: "cinema_name", header: "Bioskop", width: 28, value: (t) => t.cinema_name || cinemaName },
-        { key: "studio_name", header: "Studio", width: 20, value: (t) => t.studio_name || t.studio || "-" },
-        { key: "movie_title", header: "Film", width: 24, bold: true },
+        { key: "venue_name", header: "Lokasi", width: 24, value: (t) => t.venue_name || t.cinema_name || "TitikFokus Hub" },
+        { key: "room_name", header: "Lantai", width: 18, value: (t) => t.room_name || t.studio_name || "Lantai 1" },
+        { key: "space_title", header: "Layanan", width: 24, bold: true, value: (t) => t.space_title || t.movie_title || "Coworking Hourly Booking" },
         {
           key: "showtime",
-          header: "Jadwal Tayang",
-          width: 19,
+          header: "Jadwal Sewa",
+          width: 22,
           align: "center",
-          value: (t) => `${t.show_date || "-"} ${t.start_time || t.show_time || ""}`.trim(),
+          value: (t) => `${t.slot_date || t.show_date || t.transaction_date || "-"} ${t.start_time || ""}${t.end_time ? `–${t.end_time}` : ""}`.trim(),
         },
         {
           key: "seats",
-          header: "Kursi",
-          width: 14,
+          header: "Meja / Kursi",
+          width: 16,
           align: "center",
-          value: (t) => (Array.isArray(t.seats) ? t.seats.join(", ") : t.seats_booked || t.seats || "-"),
+          value: (t) => (Array.isArray(t.desks) ? t.desks.join(", ") : t.desks_booked || t.seats_booked || "-"),
         },
-        { key: "total_tickets", header: "Tiket", width: 9, align: "center", numFmt: "#,##0", value: (t) => Number(t.total_tickets || 0) },
+        { key: "total_tickets", header: "Jumlah Meja", width: 12, align: "center", numFmt: "#,##0", value: (t) => Number(t.total_desks ?? t.total_tickets ?? 0) },
         { key: "payment_method", header: "Metode Bayar", width: 22, align: "center", value: (t) => t.payment_method || "QRIS" },
         {
           key: "total_amount",

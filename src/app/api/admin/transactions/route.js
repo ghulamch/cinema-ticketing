@@ -11,6 +11,7 @@ export async function GET(request) {
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
     const status = searchParams.get("status");
+    const floorId = searchParams.get("floorId");
     const search = searchParams.get("search");
     const exportMode = searchParams.get("export") === "1";
     const page = Math.max(1, Number(searchParams.get("page") || 1) || 1);
@@ -35,6 +36,11 @@ export async function GET(request) {
     if (status && status !== "ALL") {
       params.push(status);
       conditions.push(`b.status = $${params.length}`);
+    }
+
+    if (floorId && floorId !== "ALL") {
+      params.push(Number(floorId));
+      conditions.push(`COALESCE(b.floor_id, rm.id) = $${params.length}`);
     }
 
     if (search && search.trim() !== "") {
@@ -144,6 +150,7 @@ export async function GET(request) {
         totalCount,
         totalRevenue: Number(m.total_revenue || 0),
         totalDesks: Number(m.total_desks || 0),
+        totalTickets: Number(m.total_desks || 0),
         paidCount: Number(m.paid_count || 0),
         pendingCount: Number(m.pending_count || 0),
         cancelledCount: Number(m.cancelled_count || 0),

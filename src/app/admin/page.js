@@ -676,10 +676,7 @@ export default function AdminDashboardPage() {
       if (txStartDate) params.set("startDate", txStartDate);
       if (txEndDate) params.set("endDate", txEndDate);
 
-      const effectiveCinema = isCinemaOfficer && currentUser?.cinemaId
-        ? currentUser.cinemaId
-        : txCinemaFilter;
-      if (effectiveCinema && effectiveCinema !== "ALL") params.set("cinemaId", effectiveCinema);
+      if (txCinemaFilter && txCinemaFilter !== "ALL") params.set("floorId", txCinemaFilter);
       if (txStatusFilter && txStatusFilter !== "ALL") params.set("status", txStatusFilter);
       if (txSearch && txSearch.trim()) params.set("search", txSearch.trim());
       params.set("page", String(pageOverride));
@@ -874,10 +871,7 @@ export default function AdminDashboardPage() {
       const params = new URLSearchParams({ export: "1" });
       if (txStartDate) params.set("startDate", txStartDate);
       if (txEndDate) params.set("endDate", txEndDate);
-      const effectiveCinema = isCinemaOfficer && currentUser?.cinemaId
-        ? currentUser.cinemaId
-        : txCinemaFilter;
-      if (effectiveCinema && effectiveCinema !== "ALL") params.set("cinemaId", effectiveCinema);
+      if (txCinemaFilter && txCinemaFilter !== "ALL") params.set("floorId", txCinemaFilter);
       if (txStatusFilter && txStatusFilter !== "ALL") params.set("status", txStatusFilter);
       if (txSearch && txSearch.trim()) params.set("search", txSearch.trim());
 
@@ -885,12 +879,8 @@ export default function AdminDashboardPage() {
       const json = await res.json();
       const allRows = json.success ? json.transactions || [] : transactions;
 
-      const cinemaObj = dashboardData?.cinemas?.find((c) => String(c.id) === String(txCinemaFilter));
-      const cinemaLabel = isCinemaOfficer
-        ? currentUser?.cinemaName || "Cabang Petugas"
-        : cinemaObj
-          ? cinemaObj.name
-          : "Semua Bioskop";
+      const floorObj = dashboardData?.studios?.find((s) => String(s.id) === String(txCinemaFilter));
+      const cinemaLabel = floorObj ? floorObj.name : "Semua Lantai";
 
       const filename = `Laporan_Transaksi_${BRAND_EXPORT_NAME}_${txStartDate}_sd_${txEndDate}.xlsx`;
       const statusLabelMap = {
@@ -4494,19 +4484,19 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
 
-                  {/* Total Tickets Sold */}
+                  {/* Total Desks Booked */}
                   <div className="p-4 bg-white border border-[var(--brand-primary-border)] rounded-2xl shadow-[0_2px_12px_-4px_var(--brand-primary-shadow)] space-y-1">
                     <div className="flex items-center justify-between text-zinc-500">
                       <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-slate-500">
-                        Total Tiket
+                        Total Meja / Kursi
                       </span>
                       <span className="w-2 h-2 rounded-full bg-[var(--brand-accent)]" />
                     </div>
                     <div className="text-lg sm:text-2xl font-black text-[var(--brand-accent)] font-sans tabular-nums tracking-tight">
-                      {transactionsMeta.totalTickets} <span className="text-xs font-normal text-slate-500">Tiket</span>
+                      {transactionsMeta.totalDesks ?? transactionsMeta.totalTickets ?? 0} <span className="text-xs font-normal text-slate-500">Meja</span>
                     </div>
                     <p className="text-[11px] text-slate-500 font-sans tabular-nums pt-0.5">
-                      Rata-rata {transactionsMeta.totalCount > 0 ? (transactionsMeta.totalTickets / transactionsMeta.totalCount).toFixed(1) : 0} tiket / transaksi
+                      Rata-rata {transactionsMeta.totalCount > 0 ? ((transactionsMeta.totalDesks ?? transactionsMeta.totalTickets ?? 0) / transactionsMeta.totalCount).toFixed(1) : 0} meja / transaksi
                     </p>
                   </div>
 
@@ -4605,29 +4595,23 @@ export default function AdminDashboardPage() {
                       />
                     </div>
 
-                    {/* Cinema Branch (Multi-tenant) */}
+                    {/* Floor Filter */}
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                        Cabang Bioskop
+                        Lantai
                       </label>
-                      {isCinemaOfficer ? (
-                        <div className="px-3 py-2 bg-zinc-100 border border-zinc-200 rounded-xl text-xs text-zinc-700 font-medium truncate">
-                          {currentUser?.cinemaName || "Cabang Anda"}
-                        </div>
-                      ) : (
-                        <select
-                          value={txCinemaFilter}
-                          onChange={(e) => setTxCinemaFilter(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs text-zinc-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none bg-white"
-                        >
-                          <option value="ALL">Semua Bioskop (Global)</option>
-                          {dashboardData?.cinemas?.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name} ({c.city})
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      <select
+                        value={txCinemaFilter}
+                        onChange={(e) => setTxCinemaFilter(e.target.value)}
+                        className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs text-zinc-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none bg-white"
+                      >
+                        <option value="ALL">Semua Lantai</option>
+                        {dashboardData?.studios?.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     {/* Payment Status Filter */}
@@ -4685,9 +4669,9 @@ export default function AdminDashboardPage() {
                           <th className="py-3 px-3">Kode Booking</th>
                           <th className="py-3 px-3">Waktu Transaksi</th>
                           <th className="py-3 px-3">Pelanggan</th>
-                          <th className="py-3 px-3">Bioskop & Studio</th>
-                          <th className="py-3 px-3">Film & Jam Tayang</th>
-                          <th className="py-3 px-3 text-center">Kursi</th>
+                          <th className="py-3 px-3">Lokasi & Lantai</th>
+                          <th className="py-3 px-3">Layanan & Jam Sewa</th>
+                          <th className="py-3 px-3 text-center">Meja / Kursi</th>
                           <th className="py-3 px-3 text-center">Metode</th>
                           <th className="py-3 px-3 text-right">Total Bayar</th>
                           <th className="py-3 px-3 text-center">Status</th>
@@ -4768,33 +4752,33 @@ export default function AdminDashboardPage() {
                                   </span>
                                 </td>
 
-                                {/* Cinema & Studio */}
+                                {/* Location & Floor */}
                                 <td className="py-3 px-3">
-                                  <span className="font-semibold text-zinc-800 block truncate max-w-[170px]" title={t.cinema_name}>
-                                    {t.cinema_name}
+                                  <span className="font-semibold text-zinc-800 block truncate max-w-[170px]" title={t.venue_name || t.cinema_name || "TitikFokus Hub"}>
+                                    {t.venue_name || t.cinema_name || "TitikFokus Hub"}
                                   </span>
                                   <span className="text-[10px] text-zinc-500 block">
-                                    {t.studio_name} ({t.studio_type})
+                                    {t.room_name || t.studio_name || "Lantai 1"}
                                   </span>
                                 </td>
 
-                                {/* Movie & Showtime */}
+                                {/* Service & Time Slot */}
                                 <td className="py-3 px-3">
-                                  <span className="font-bold text-zinc-900 block truncate max-w-[180px]" title={t.movie_title}>
-                                    {t.movie_title}
+                                  <span className="font-bold text-zinc-900 block truncate max-w-[180px]" title={t.space_title || t.movie_title || "Coworking Hourly Booking"}>
+                                    {t.space_title || t.movie_title || "Coworking Hourly Booking"}
                                   </span>
-                                  <span className="text-[10px] text-amber-700 tabular-nums block font-semibold tabular-nums">
-                                    {t.show_date} • {t.start_time} WIB
+                                  <span className="text-[10px] text-amber-700 tabular-nums block font-semibold">
+                                    {t.slot_date || t.show_date || t.transaction_date} • {t.start_time}{t.end_time ? ` – ${t.end_time}` : ""} WIB
                                   </span>
                                 </td>
 
-                                {/* Seats & Tickets */}
+                                {/* Desks & Count */}
                                 <td className="py-3 px-3 text-center whitespace-nowrap">
                                   <span className="font-bold text-zinc-900 block text-xs tabular-nums">
-                                    {t.seats_booked}
+                                    {t.desks_booked || t.seats_booked || "-"}
                                   </span>
-                                  <span className="text-[10px] text-zinc-500 tabular-nums tabular-nums">
-                                    {t.total_tickets} tiket
+                                  <span className="text-[10px] text-zinc-500 tabular-nums">
+                                    {t.total_desks ?? t.total_tickets ?? 1} meja
                                   </span>
                                 </td>
 
@@ -4836,8 +4820,8 @@ export default function AdminDashboardPage() {
                             <td colSpan={6} className="py-3 px-4 text-xs font-bold uppercase tracking-wider">
                               Total Ringkasan Laporan
                             </td>
-                            <td className="py-3 px-3 text-center tabular-nums font-bold text-zinc-900 tabular-nums">
-                              {transactionsMeta.totalTickets} Tiket
+                            <td className="py-3 px-3 text-center tabular-nums font-bold text-zinc-900">
+                              {transactionsMeta.totalDesks ?? transactionsMeta.totalTickets ?? 0} Meja
                             </td>
                             <td className="py-3 px-3 text-center text-[11px] text-zinc-500 font-normal">
                               -
