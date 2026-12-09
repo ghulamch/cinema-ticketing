@@ -40,7 +40,14 @@ export async function GET(request) {
 
     if (floorId && floorId !== "ALL") {
       params.push(Number(floorId));
-      conditions.push(`COALESCE(b.floor_id, rm.id) = $${params.length}`);
+      const fIdx = params.length;
+      conditions.push(`(
+        COALESCE(b.floor_id, rm.id) = $${fIdx} OR EXISTS (
+          SELECT 1 FROM public.booking_desks bd_f
+          JOIN public.desks dk_f ON bd_f.desk_id = dk_f.id
+          WHERE bd_f.booking_id = b.id AND dk_f.room_id = $${fIdx}
+        )
+      )`);
     }
 
     if (search && search.trim() !== "") {
@@ -74,7 +81,7 @@ export async function GET(request) {
         COALESCE(sp.title, 'Coworking Hourly Booking') AS space_title,
         COALESCE(sp.category, 'HOURLY') AS space_category,
         COALESCE(rm.id, fl.id) AS room_id,
-        COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
+        COALESCE(bd_info.floors_list, rm.name, fl.name, 'Lantai 1') AS room_name,
         COALESCE(rm.room_type, fl.room_type, 'FLOOR') AS room_type,
         COALESCE(v.id, fv.id, 1) AS venue_id,
         COALESCE(v.name, fv.name, 'TitikFokus Hub') AS venue_name,
@@ -101,10 +108,12 @@ export async function GET(request) {
       LEFT JOIN public.payments p ON p.booking_id = b.id
       LEFT JOIN LATERAL (
         SELECT
-          string_agg(COALESCE(dk.desk_number, CONCAT(dk.row_label, dk.seat_number)), ', ' ORDER BY dk.row_label, dk.seat_number) AS desks_list,
+          string_agg(COALESCE(dk.desk_number, CONCAT(dk.row_label, dk.seat_number)), ', ' ORDER BY dr.name, dk.row_label, dk.seat_number) AS desks_list,
+          string_agg(DISTINCT dr.name, ', ' ORDER BY dr.name) AS floors_list,
           count(*)::int AS total_desks
         FROM public.booking_desks bd
         JOIN public.desks dk ON bd.desk_id = dk.id
+        LEFT JOIN public.rooms dr ON dk.room_id = dr.id
         WHERE bd.booking_id = b.id
       ) bd_info ON true
       ${whereClause}

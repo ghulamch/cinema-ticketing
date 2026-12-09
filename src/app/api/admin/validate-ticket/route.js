@@ -70,11 +70,13 @@ export async function POST(request) {
         dk.desk_number,
         dk.row_label,
         dk.seat_number,
-        dk.desk_tier
+        dk.desk_tier,
+        dr.name AS floor_name
       FROM public.booking_desks bd
       JOIN public.desks dk ON bd.desk_id = dk.id
+      LEFT JOIN public.rooms dr ON dk.room_id = dr.id
       WHERE bd.booking_id = $1
-      ORDER BY dk.row_label ASC, dk.seat_number ASC`,
+      ORDER BY dr.name ASC, dk.row_label ASC, dk.seat_number ASC`,
       [booking.booking_id]
     );
 
@@ -83,10 +85,12 @@ export async function POST(request) {
       booking_seat_id: d.booking_desk_id,
       seat_status: d.desk_status,
     }));
+    const actualFloors = Array.from(new Set(deskList.map((d) => d.floor_name).filter(Boolean))).join(", ");
     const bookingWithAliases = {
       ...booking,
+      room_name: actualFloors || booking.room_name,
       movie_title: booking.space_title,
-      studio_name: booking.room_name,
+      studio_name: actualFloors || booking.room_name,
     };
 
     if (action === "CHECK_IN") {
@@ -143,11 +147,13 @@ export async function POST(request) {
           dk.desk_number,
           dk.row_label,
           dk.seat_number,
-          dk.desk_tier
+          dk.desk_tier,
+          dr.name AS floor_name
         FROM public.booking_desks bd
         JOIN public.desks dk ON bd.desk_id = dk.id
+        LEFT JOIN public.rooms dr ON dk.room_id = dr.id
         WHERE bd.booking_id = $1
-        ORDER BY dk.row_label ASC, dk.seat_number ASC`,
+        ORDER BY dr.name ASC, dk.row_label ASC, dk.seat_number ASC`,
         [booking.booking_id]
       );
 

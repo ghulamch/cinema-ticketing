@@ -5186,6 +5186,9 @@ export default function AdminDashboardPage() {
                                 >
                                   {checked && <IconCheck className="w-3.5 h-3.5 text-emerald-600" />}
                                   <span>{unit.desk_number || `${unit.row_label || ""}${unit.seat_number || ""}`}</span>
+                                  {unit.floor_name && (
+                                    <span className="text-[10px] font-medium text-stone-500">({unit.floor_name})</span>
+                                  )}
                                 </div>
                               );
                             })}
