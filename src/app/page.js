@@ -191,21 +191,21 @@ const DEFAULT_SPACE_TYPES = [
     id: "individual-desk",
     categoryKey: "INDIVIDUAL_DESK",
     title: "Individual Desk",
-    subtitle: "Wi-Fi 1 Gbps · Stopkontak Meja · Free Coffee & Tea · Akses Lounge",
+    subtitle: "Meja individu menghadap tembok · Wi-Fi 1 Gbps · Stopkontak · Lampu Meja",
     capacity: "1 Orang",
     defaultPrice: 5000,
     unitLabel: "/jam /desk",
-    image: "/spaces/quiet-pod.jpg",
+    image: "/spaces/individual-desk.jpg",
   },
   {
     id: "group-desk",
     categoryKey: "GROUP_DESK",
     title: "Group Desk",
-    subtitle: "Meja Bersama · Wi-Fi 1 Gbps · Stopkontak · Nyaman untuk Diskusi",
-    capacity: "4 - 12 Orang",
+    subtitle: "Meja panjang isi 2 orang · Wi-Fi 1 Gbps · Stopkontak Meja · Nyaman untuk Diskusi",
+    capacity: "2 Orang",
     defaultPrice: 5000,
     unitLabel: "/jam /desk",
-    image: "/spaces/hot-desk.jpg",
+    image: "/spaces/group-desk.jpg",
   },
 ];
 
@@ -296,17 +296,15 @@ export default function CoworkingLandingPage() {
 
   const displayedSpaces = useMemo(() => {
     const catPrices = venue?.category_prices || {};
-    return DEFAULT_SPACE_TYPES.map((item, idx) => {
-      const matchedSpace = availableSpaces[idx] || null;
+    return DEFAULT_SPACE_TYPES.map((item) => {
       const dbPrice = Number(catPrices[item.categoryKey] ?? item.defaultPrice ?? 5000);
       return {
         ...item,
         href: "/ruang",
         priceLabel: formatRupiah(dbPrice),
-        image: matchedSpace ? getSpaceImage(matchedSpace, idx) : item.image,
       };
     });
-  }, [availableSpaces, venue]);
+  }, [venue]);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
