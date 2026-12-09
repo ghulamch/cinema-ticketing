@@ -1,21 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DeskChairVisual, isFacilityCategory } from "@/components/DeskChairVisual";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 
 const formatRupiah = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
 
-const FACILITY_META = {
-  TOILET: { label: "Toilet", short: "WC" },
-  STAIRS: { label: "Tangga", short: "TNG" },
-  ELEVATOR: { label: "Lift", short: "LIFT" },
-  ENTRANCE: { label: "Pintu Masuk", short: "IN" },
-  PANTRY: { label: "Pantry", short: "PNT" },
-  MUSHOLLA: { label: "Musholla", short: "MSL" },
-  PRINTER: { label: "Printer", short: "PRT" },
-};
-
-const NON_BOOKABLE = new Set(Object.keys(FACILITY_META));
+const NON_BOOKABLE = new Set([
+  "TOILET",
+  "STAIRS",
+  "ELEVATOR",
+  "ENTRANCE",
+  "PANTRY",
+  "MUSHOLLA",
+  "PRINTER",
+]);
 
 function getTodayJakartaStr() {
   const now = new Date();
@@ -153,6 +152,24 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
     () => floors.find((f) => Number(f.id) === Number(activeFloorId)) || floors[0] || null,
     [floors, activeFloorId]
   );
+
+  const floorDesks = useMemo(() => activeFloor?.desks || [], [activeFloor]);
+  const gridCols = Number(activeFloor?.grid_cols) || 10;
+  const gridRows = Number(activeFloor?.grid_rows) || 8;
+
+  const occupiedMap = useMemo(() => {
+    const map = new Map();
+    for (const d of floorDesks) {
+      const w = Number(d.width_cells) || 1;
+      const h = Number(d.height_cells) || 1;
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          map.set(`${Number(d.pos_x) + dx},${Number(d.pos_y) + dy}`, d);
+        }
+      }
+    }
+    return map;
+  }, [floorDesks]);
 
   const toggleDesk = (desk, floor) => {
     const cat = String(desk.space_category || "").toUpperCase();
@@ -426,63 +443,92 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
           ) : (
             <div className="overflow-x-auto pb-2">
               <div
-                className="relative mx-auto bg-[#FDF8F3] border border-stone-200 rounded-2xl p-3"
+                className="grid gap-2 rounded-2xl border border-stone-200 bg-[#FDF8F3]/70 p-4 min-w-[640px]"
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: `repeat(${activeFloor.grid_cols || 10}, minmax(44px, 1fr))`,
-                  gridAutoRows: "46px",
-                  gap: "6px",
-                  minWidth: `${Math.max(460, (activeFloor.grid_cols || 10) * 48)}px`,
+                  gridTemplateColumns: `repeat(${gridCols}, minmax(60px, 1fr))`,
+                  gridTemplateRows: `repeat(${gridRows}, 72px)`,
                 }}
               >
-                {(activeFloor.desks || []).map((desk) => {
-                  const cat = String(desk.space_category || "INDIVIDUAL_DESK").toUpperCase();
-                  const facility = FACILITY_META[cat];
-                  const isSelected = selectedDesks.some((s) => Number(s.id) === Number(desk.id));
-                  const gridStyle = {
-                    gridColumn: `${(desk.pos_x || 0) + 1} / span ${desk.width_cells || 1}`,
-                    gridRow: `${(desk.pos_y || 0) + 1} / span ${desk.height_cells || 1}`,
-                  };
+                {Array.from({ length: gridRows }).map((_, y) =>
+                  Array.from({ length: gridCols }).map((__, x) => {
+                    const occ = occupiedMap.get(`${x},${y}`);
+                    if (occ && (Number(occ.pos_x) !== x || Number(occ.pos_y) !== y)) {
+                      return null;
+                    }
+                    if (!occ) {
+                      return (
+                        <div
+                          key={`${x}-${y}`}
+                          style={{
+                            gridColumn: `${x + 1} / span 1`,
+                            gridRow: `${y + 1} / span 1`,
+                          }}
+                        />
+                      );
+                    }
 
-                  if (facility) {
+                    if (isFacilityCategory(occ.space_category)) {
+                      return (
+                        <div
+                          key={occ.id}
+                          style={{
+                            gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
+                            gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
+                          }}
+                          className="p-1 flex flex-col items-center justify-center text-center text-stone-600 select-none"
+                          title={occ.desk_number}
+                        >
+                          <DeskChairVisual category={occ.space_category} />
+                          <span className="text-[10px] font-bold leading-tight mt-0.5">
+                            {occ.desk_number}
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    const isSelected = selectedDesks.some((s) => Number(s.id) === Number(occ.id));
+                    const isGroup = String(occ.space_category || "").toUpperCase() === "GROUP_DESK";
                     return (
-                      <div
-                        key={desk.id}
-                        style={gridStyle}
-                        title={facility.label}
-                        className="rounded-lg bg-stone-200/70 border border-stone-300/80 text-stone-500 text-[10px] font-bold flex items-center justify-center select-none"
+                      <button
+                        key={occ.id}
+                        type="button"
+                        disabled={occ.isBooked}
+                        onClick={() => toggleDesk(occ, activeFloor)}
+                        title={`${occ.desk_number} • ${isGroup ? "Group Desk" : "Individual Desk"} • ${formatRupiah(occ.hourly_price)}/jam`}
+                        style={{
+                          gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
+                          gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
+                        }}
+                        className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center transition ${
+                          occ.isBooked
+                            ? "opacity-55 cursor-not-allowed"
+                            : isSelected
+                              ? "scale-[1.03] cursor-pointer"
+                              : "hover:scale-[1.03] cursor-pointer"
+                        }`}
                       >
-                        {facility.short}
-                      </div>
+                        <DeskChairVisual
+                          category={occ.space_category}
+                          label={occ.desk_number}
+                          selected={isSelected}
+                          booked={occ.isBooked}
+                          rotation={occ.rotation || 0}
+                        />
+                        <span
+                          className={`text-[9px] font-semibold mt-0.5 ${
+                            occ.isBooked
+                              ? "text-stone-400"
+                              : isSelected
+                                ? "text-[#D94E32] font-bold"
+                                : "text-stone-600"
+                          }`}
+                        >
+                          {occ.isBooked ? "Terisi" : `${formatRupiah(occ.hourly_price)}/j`}
+                        </span>
+                      </button>
                     );
-                  }
-
-                  const isGroup = cat === "GROUP_DESK";
-                  return (
-                    <button
-                      key={desk.id}
-                      type="button"
-                      disabled={desk.isBooked}
-                      onClick={() => toggleDesk(desk, activeFloor)}
-                      title={`${desk.desk_number} • ${isGroup ? "Group Desk" : "Individual Desk"} • ${formatRupiah(desk.hourly_price)}/jam`}
-                      style={gridStyle}
-                      className={`rounded-xl border text-[11px] font-bold tabular-nums flex flex-col items-center justify-center transition ${
-                        desk.isBooked
-                          ? "bg-stone-200 border-stone-300 text-stone-400 cursor-not-allowed"
-                          : isSelected
-                            ? "bg-[#D94E32] border-[#b83f26] text-white shadow-sm scale-[1.02] cursor-pointer"
-                            : isGroup
-                              ? "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 cursor-pointer"
-                              : "bg-sky-50 hover:bg-sky-100 border-sky-300 text-sky-900 cursor-pointer"
-                      }`}
-                    >
-                      <span>{desk.desk_number || `${desk.row_label}${desk.seat_number}`}</span>
-                      <span className={`text-[9px] font-medium ${isSelected ? "text-white/85" : "text-slate-500"}`}>
-                        {desk.isBooked ? "Terisi" : formatRupiah(desk.hourly_price).replace("Rp ", "")}
-                      </span>
-                    </button>
-                  );
-                })}
+                  })
+                )}
               </div>
             </div>
           )}
