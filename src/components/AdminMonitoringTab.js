@@ -125,6 +125,30 @@ export default function AdminMonitoringTab() {
     });
   }, [enrichedDesks, selectedFloorId, statusFilter, searchQuery]);
 
+  const groupedByFloor = useMemo(() => {
+    const floorOrder = floors.length > 0
+      ? floors
+      : Array.from(
+          new Map(filteredDesks.map((d) => [Number(d.room_id), { id: d.room_id, name: d.floor_name || "Lantai 1" }])).values()
+        );
+    return floorOrder
+      .filter((fl) => selectedFloorId === "ALL" || Number(fl.id) === Number(selectedFloorId))
+      .map((fl) => {
+        const floorDesks = filteredDesks.filter((d) => Number(d.room_id) === Number(fl.id));
+        const activeCount = floorDesks.filter((d) => d.state === "ACTIVE" || d.state === "ENDING_SOON").length;
+        const endingCount = floorDesks.filter((d) => d.state === "ENDING_SOON").length;
+        const emptyCount = floorDesks.length - activeCount;
+        return {
+          ...fl,
+          desks: floorDesks,
+          activeCount,
+          endingCount,
+          emptyCount,
+        };
+      })
+      .filter((grp) => grp.desks.length > 0);
+  }, [floors, filteredDesks, selectedFloorId]);
+
   if (loading) {
     return <div className="p-8 text-center text-sm text-stone-500">Memuat monitoring meja live...</div>;
   }
@@ -223,95 +247,124 @@ export default function AdminMonitoringTab() {
         </div>
       </div>
 
-      {/* Live Desk Countdown Grid */}
-      {filteredDesks.length === 0 ? (
+      {/* Live Desk Countdown Grid Grouped Per Floor */}
+      {groupedByFloor.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-xs text-stone-500">
           Tidak ada unit meja yang sesuai filter.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredDesks.map((d) => {
-            const isEnding = d.state === "ENDING_SOON";
-            const isActive = d.state === "ACTIVE" || isEnding;
-            const minsLeft = Math.ceil(d.remainingMs / 60000);
-
-            return (
-              <div
-                key={d.id}
-                className={`rounded-2xl border p-4 bg-white shadow-2xs space-y-3 transition ${
-                  isEnding
-                    ? "border-rose-400 ring-2 ring-rose-500/15"
-                    : isActive
-                      ? "border-amber-300"
-                      : "border-stone-200"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg font-extrabold text-[#141414]">{d.desk_number}</span>
-                      <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
-                        {d.floor_name}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-stone-500 font-medium">
-                      {CATEGORY_LABELS[d.space_category] || d.space_category}
-                    </p>
-                  </div>
-
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                      isEnding
-                        ? "bg-rose-50 border-rose-200 text-rose-700 animate-pulse"
-                        : isActive
-                          ? "bg-amber-50 border-amber-200 text-amber-800"
-                          : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                    }`}
-                  >
-                    {isEnding ? `Sisa ${minsLeft}m` : isActive ? "Dipakai" : "Kosong"}
+        <div className="space-y-6">
+          {groupedByFloor.map((floorGroup) => (
+            <section key={floorGroup.id} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white border border-stone-200 px-4 py-3 shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D94E32]" />
+                  <h2 className="text-sm font-extrabold text-[#141414]">{floorGroup.name}</h2>
+                  <span className="text-[11px] font-semibold text-stone-500 tabular-nums">
+                    ({floorGroup.desks.length} meja)
                   </span>
                 </div>
-
-                {isActive && d.activeSession ? (
-                  <div className="space-y-2 pt-2 border-t border-stone-100">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#141414] truncate">{d.activeSession.customer_name}</span>
-                      <span className="font-mono text-[10px] font-bold text-stone-500">
-                        {d.activeSession.booking_code}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
-                      <span>
-                        {d.activeSession.start_time} – {d.activeSession.end_time} WIB
-                      </span>
-                      <span className={`font-mono font-extrabold text-sm ${isEnding ? "text-rose-600" : "text-[#D94E32]"}`}>
-                        {formatCountdown(d.remainingMs)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-1000 ${isEnding ? "bg-rose-500" : "bg-[#D94E32]"}`}
-                        style={{ width: `${d.progressPct}%` }}
-                      />
-                    </div>
-                  </div>
-                ) : d.nextSession ? (
-                  <div className="pt-2 border-t border-stone-100 text-[11px] text-stone-500 space-y-0.5">
-                    <span className="block font-semibold text-stone-700">
-                      Booking berikutnya: {d.nextSession.start_time} WIB
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
+                  <span className="rounded-full bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-0.5">
+                    {floorGroup.activeCount} Dipakai
+                  </span>
+                  {floorGroup.endingCount > 0 && (
+                    <span className="rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-2.5 py-0.5">
+                      {floorGroup.endingCount} Hampir Habis
                     </span>
-                    <span className="block truncate">
-                      {d.nextSession.customer_name} ({d.nextSession.booking_code})
-                    </span>
-                  </div>
-                ) : (
-                  <div className="pt-2 border-t border-stone-100 text-[11px] text-stone-400">
-                    Tidak ada sesi aktif hari ini.
-                  </div>
-                )}
+                  )}
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-0.5">
+                    {floorGroup.emptyCount} Kosong
+                  </span>
+                </div>
               </div>
-            );
-          })}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {floorGroup.desks.map((d) => {
+                  const isEnding = d.state === "ENDING_SOON";
+                  const isActive = d.state === "ACTIVE" || isEnding;
+                  const minsLeft = Math.ceil(d.remainingMs / 60000);
+
+                  return (
+                    <div
+                      key={d.id}
+                      className={`rounded-2xl border p-4 bg-white shadow-2xs space-y-3 transition ${
+                        isEnding
+                          ? "border-rose-400 ring-2 ring-rose-500/15"
+                          : isActive
+                            ? "border-amber-300"
+                            : "border-stone-200"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg font-extrabold text-[#141414]">{d.desk_number}</span>
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                              {d.floor_name}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-stone-500 font-medium">
+                            {CATEGORY_LABELS[d.space_category] || d.space_category}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                            isEnding
+                              ? "bg-rose-50 border-rose-200 text-rose-700 animate-pulse"
+                              : isActive
+                                ? "bg-amber-50 border-amber-200 text-amber-800"
+                                : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                          }`}
+                        >
+                          {isEnding ? `Sisa ${minsLeft}m` : isActive ? "Dipakai" : "Kosong"}
+                        </span>
+                      </div>
+
+                      {isActive && d.activeSession ? (
+                        <div className="space-y-2 pt-2 border-t border-stone-100">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-[#141414] truncate">{d.activeSession.customer_name}</span>
+                            <span className="font-mono text-[10px] font-bold text-stone-500">
+                              {d.activeSession.booking_code}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
+                            <span>
+                              {d.activeSession.start_time} – {d.activeSession.end_time} WIB
+                            </span>
+                            <span className={`font-mono font-extrabold text-sm ${isEnding ? "text-rose-600" : "text-[#D94E32]"}`}>
+                              {formatCountdown(d.remainingMs)}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                            <div
+                              className={`h-full transition-all duration-1000 ${isEnding ? "bg-rose-500" : "bg-[#D94E32]"}`}
+                              style={{ width: `${d.progressPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : d.nextSession ? (
+                        <div className="pt-2 border-t border-stone-100 text-[11px] text-stone-500 space-y-0.5">
+                          <span className="block font-semibold text-stone-700">
+                            Booking berikutnya: {d.nextSession.start_time} WIB
+                          </span>
+                          <span className="block truncate">
+                            {d.nextSession.customer_name} ({d.nextSession.booking_code})
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="pt-2 border-t border-stone-100 text-[11px] text-stone-400">
+                          Tidak ada sesi aktif hari ini.
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>
