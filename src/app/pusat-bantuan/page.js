@@ -2,27 +2,30 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SiteHeader } from "@/components/SiteHeader";
-import { useLang } from "@/lib/i18n";
-import { BRAND, AMBIENT_BG } from "@/lib/brand";
+import { EditorialHeader } from "@/components/EditorialHeader";
+import { BRAND } from "@/lib/brand";
+import { useLiveBrand } from "@/lib/useLiveBrand";
 
 export default function HelpCenterPage() {
-  const { lang, localePath } = useLang();
-  const isId = lang === "id";
+  const liveBrand = useLiveBrand();
+  const brandName = String(liveBrand.brandName || BRAND.brandName || "TitikFokus").replace(
+    /cin[eé]mora|workmora|studyholic/gi,
+    "TitikFokus"
+  );
   const [openIdx, setOpenIdx] = useState(0);
 
   const faqs = [
     {
-      q: `Bagaimana cara booking meja di ${BRAND.brandName}?`,
-      a: "Buka menu Booking Meja (/ruang), pilih tanggal serta jam mulai dan jam selesai, pilih lantai pada denah interaktif, klik meja/kursi yang tersedia, lalu selesaikan pembayaran. QR Check-In akan langsung muncul di menu Pesanan Saya.",
+      q: `Bagaimana cara booking meja di ${brandName}?`,
+      a: "Buka menu Booking Meja (/ruang), pilih tanggal serta jam mulai dan jam selesai, pilih lantai pada denah interaktif, klik meja/kursi yang tersedia (bisa lintas lantai), lalu selesaikan pembayaran. QR Check-In akan langsung muncul di menu Pesanan Saya.",
     },
     {
       q: "Bagaimana cara kerja Poin Saya?",
       a: "Setiap pembayaran non-poin yang lunas otomatis memberi poin 10% dalam Rupiah. Anda bisa mengaktifkan opsi Pakai Poin Saya saat checkout untuk memotong total sewa atau membayar penuh jika saldo mencukupi.",
     },
     {
-      q: "Bagaimana cara mengganti PIN/Password akun?",
-      a: "Buka halaman Profil > Keamanan akun. Sistem akan mengirimkan kode OTP 6 digit ke email Anda untuk verifikasi sebelum Anda dapat membuat PIN/Password baru.",
+      q: "Bagaimana cara mengganti Password akun?",
+      a: "Buka halaman Profil > Keamanan akun. Sistem akan mengirimkan kode OTP 6 digit ke email Anda untuk verifikasi sebelum Anda dapat membuat Password baru.",
     },
     {
       q: "Bagaimana cara check-in saat tiba di lokasi?",
@@ -31,27 +34,26 @@ export default function HelpCenterPage() {
   ];
 
   return (
-    <div style={AMBIENT_BG} className="min-h-screen text-slate-900">
-      <SiteHeader />
+    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
+      <EditorialHeader activeNav="bantuan" />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-20 space-y-6">
-        <div className="text-xs text-slate-500">
-          <Link href={localePath("/")} className="hover:underline">
-            {isId ? "Beranda" : "Home"}
+        <div className="text-xs text-stone-500">
+          <Link href="/" className="hover:text-[#141414] hover:underline">
+            Beranda
           </Link>{" "}
-          /{" "}
-          <Link href={localePath("/profil")} className="hover:underline">
-            {isId ? "Profil" : "Profile"}
-          </Link>{" "}
-          / <strong className="text-slate-800">{isId ? "Pusat bantuan" : "Help center"}</strong>
+          / <strong className="text-[#141414]">Pusat Bantuan</strong>
         </div>
 
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-slate-900">
-            {isId ? "Pusat Bantuan" : "Help Center"}
+        <div className="space-y-1.5 border-b border-stone-200 pb-5">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#D94E32]">
+            {brandName} • FAQ &amp; Bantuan
+          </p>
+          <h1 className="font-['Playfair_Display',Georgia,serif] text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#141414]">
+            Pusat Bantuan
           </h1>
-          <p className="text-xs text-slate-500">
-            {`Pertanyaan yang sering diajukan seputar reservasi meja, poin, dan akun ${BRAND.brandName}.`}
+          <p className="text-xs sm:text-sm text-stone-600">
+            Pertanyaan yang sering diajukan seputar reservasi meja, Poin Saya, dan akun {brandName}.
           </p>
         </div>
 
@@ -61,18 +63,18 @@ export default function HelpCenterPage() {
             return (
               <div
                 key={item.q}
-                className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs"
+                className="rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-xs"
               >
                 <button
                   type="button"
                   onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-                  className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-slate-900 hover:bg-slate-50/70 transition"
+                  className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-extrabold text-[#141414] hover:bg-[#FDF8F3]/70 transition cursor-pointer"
                 >
                   <span>{item.q}</span>
-                  <span className="text-slate-400 text-xs shrink-0">{isOpen ? "▲" : "▼"}</span>
+                  <span className="text-[#D94E32] text-xs shrink-0">{isOpen ? "−" : "+"}</span>
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 text-xs sm:text-[13px] text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                  <div className="px-5 pb-4 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
                     {item.a}
                   </div>
                 )}
