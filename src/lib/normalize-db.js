@@ -3,8 +3,6 @@ import { query } from "./db.js";
 const DEFAULT_DESK_CATEGORIES = [
   { code: "INDIVIDUAL_DESK", display_name: "Individual Desk", hourly_price: 5000, is_bookable: true },
   { code: "GROUP_DESK", display_name: "Group Desk", hourly_price: 5000, is_bookable: true },
-  { code: "STUDY_ROOM", display_name: "Study Room", hourly_price: 85000, is_bookable: true },
-  { code: "COLLABORATE_ROOM", display_name: "Collaborate Room", hourly_price: 150000, is_bookable: true },
   { code: "TOILET", display_name: "Toilet", hourly_price: 0, is_bookable: false },
   { code: "STAIRS", display_name: "Tangga", hourly_price: 0, is_bookable: false },
   { code: "ELEVATOR", display_name: "Lift", hourly_price: 0, is_bookable: false },

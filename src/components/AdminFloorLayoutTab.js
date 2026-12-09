@@ -15,26 +15,10 @@ const CATEGORY_META = {
   GROUP_DESK: {
     label: "Group Desk",
     short: "GRP",
-    defaultPrice: 45000,
+    defaultPrice: 5000,
     bg: "bg-amber-50 border-amber-400 text-amber-950",
     dot: "bg-amber-500",
     prefix: "G",
-  },
-  STUDY_ROOM: {
-    label: "Study Room",
-    short: "STD",
-    defaultPrice: 85000,
-    bg: "bg-emerald-50 border-emerald-400 text-emerald-950",
-    dot: "bg-emerald-500",
-    prefix: "SR",
-  },
-  COLLABORATE_ROOM: {
-    label: "Collaborate Room",
-    short: "COL",
-    defaultPrice: 150000,
-    bg: "bg-rose-50 border-rose-400 text-rose-950",
-    dot: "bg-rose-500",
-    prefix: "CR",
   },
   TOILET: {
     label: "Kamar Mandi / WC",
@@ -112,10 +96,8 @@ export default function AdminFloorLayoutTab() {
   const [gridCols, setGridCols] = useState(10);
   const [gridRows, setGridRows] = useState(8);
   const [categoryPrices, setCategoryPrices] = useState({
-    INDIVIDUAL_DESK: 25000,
-    GROUP_DESK: 45000,
-    STUDY_ROOM: 85000,
-    COLLABORATE_ROOM: 150000,
+    INDIVIDUAL_DESK: 5000,
+    GROUP_DESK: 5000,
   });
   const [activeTool, setActiveTool] = useState("INDIVIDUAL_DESK"); // category or "GROUP_CLUSTER_4" or "ERASER" or "ROTATE" or "SELECT"
   const [defaultRotation, setDefaultRotation] = useState(0);
@@ -348,8 +330,8 @@ export default function AdminFloorLayoutTab() {
     }
 
     const meta = CATEGORY_META[activeTool] || CATEGORY_META.INDIVIDUAL_DESK;
-    const desiredW = activeTool === "COLLABORATE_ROOM" ? 3 : activeTool === "STUDY_ROOM" ? 2 : 1;
-    const desiredH = activeTool === "COLLABORATE_ROOM" || activeTool === "STUDY_ROOM" ? 2 : 1;
+    const desiredW = 1;
+    const desiredH = 1;
     let fitW = desiredW;
     let fitH = desiredH;
     const canFit = (w, h) => {
@@ -599,8 +581,8 @@ export default function AdminFloorLayoutTab() {
           </h3>
           <span className="text-[11px] text-slate-500">Berlaku seragam di seluruh lantai</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {["INDIVIDUAL_DESK", "GROUP_DESK", "STUDY_ROOM", "COLLABORATE_ROOM"].map((catKey) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {["INDIVIDUAL_DESK", "GROUP_DESK"].map((catKey) => {
             const meta = CATEGORY_META[catKey];
             return (
               <div key={catKey} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">

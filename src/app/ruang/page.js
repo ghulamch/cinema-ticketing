@@ -38,18 +38,6 @@ const CATEGORY_META = {
     badge: "bg-amber-50 border-amber-300 text-amber-900",
     dot: "bg-amber-500",
   },
-  STUDY_ROOM: {
-    label: "Study Room",
-    short: "STD",
-    badge: "bg-emerald-50 border-emerald-300 text-emerald-900",
-    dot: "bg-emerald-500",
-  },
-  COLLABORATE_ROOM: {
-    label: "Collaborate Room",
-    short: "COL",
-    badge: "bg-rose-50 border-rose-300 text-rose-900",
-    dot: "bg-rose-500",
-  },
 };
 
 export default function UserBookingDashboardPage() {
@@ -475,8 +463,6 @@ export default function UserBookingDashboardPage() {
                 <option value="ALL">Semua Kategori</option>
                 <option value="INDIVIDUAL_DESK">Individual Desk</option>
                 <option value="GROUP_DESK">Group Desk</option>
-                <option value="STUDY_ROOM">Study Room</option>
-                <option value="COLLABORATE_ROOM">Collaborate Room</option>
               </select>
             </div>
           </div>

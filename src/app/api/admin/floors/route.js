@@ -6,8 +6,6 @@ import { requireStaff } from "@/lib/session";
 const VALID_CATEGORIES = new Set([
   "INDIVIDUAL_DESK",
   "GROUP_DESK",
-  "STUDY_ROOM",
-  "COLLABORATE_ROOM",
   "TOILET",
   "STAIRS",
   "ELEVATOR",
@@ -18,10 +16,8 @@ const VALID_CATEGORIES = new Set([
 ]);
 
 const DEFAULT_CATEGORY_PRICES = {
-  INDIVIDUAL_DESK: 25000,
-  GROUP_DESK: 45000,
-  STUDY_ROOM: 85000,
-  COLLABORATE_ROOM: 150000,
+  INDIVIDUAL_DESK: 5000,
+  GROUP_DESK: 5000,
 };
 
 function normalizeCategory(cat) {

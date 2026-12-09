@@ -3,8 +3,8 @@ import { BRAND, BRAND_CSS_VARS } from "@/lib/brand";
 import { BrandStyleSync } from "@/components/BrandStyleSync";
 
 export const metadata = {
-  title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Booking Coworking Space & Ruang Meeting`,
-  description: `Platform resmi reservasi coworking space ${BRAND.brandName}. Pesan Individual Desk, Group Desk, Study Room, dan Collaborate Room dengan kunci kursi real-time, sistem poin, & QR check-in.`,
+  title: `${BRAND.brandName}: ${BRAND.footerTaglineId} | Booking Coworking Space`,
+  description: `Platform resmi reservasi coworking space ${BRAND.brandName}. Pesan Individual Desk dan Group Desk per jam secara real-time, sistem poin Rupiah, & QR check-in.`,
 };
 
 export default function RootLayout({ children }) {

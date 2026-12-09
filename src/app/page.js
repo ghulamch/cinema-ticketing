@@ -211,12 +211,12 @@ const DEFAULT_SPACE_TYPES = [
 
 const FAQ_ITEMS = [
   {
-    q: "Apakah bisa pesan per meja saja atau harus satu ruangan penuh?",
-    a: "Keduanya bisa. Untuk area terbuka seperti Individual Desk atau Group Desk Anda bebas memilih meja tertentu di denah. Untuk Study Room dan Collaborate Room tersedia opsi sewa seluruh ruangan secara privat.",
+    q: "Apakah bisa memilih meja individu dan group sekaligus?",
+    a: "Bisa. Anda bebas memilih Individual Desk maupun Group Desk di lantai mana pun (bahkan lintas Lantai 1 dan Lantai 2) dalam satu kali booking.",
   },
   {
     q: "Bagaimana cara kerja sistem poin?",
-    a: "Setiap transaksi pada jam 14.00 - 21.00 WIB otomatis mendapatkan 10% Cashback Point. Akumulasi poin dapat ditukarkan sebagai potongan pembayaran pada sesi pagi hingga siang (10.00 - 14.00 WIB) dan berlaku selama 7 hari.",
+    a: "Setiap pembayaran non-poin yang lunas otomatis memberikan poin 10% dalam Rupiah. Saldo Poin Saya dapat langsung ditukarkan saat checkout untuk memotong total sewa atau membayar penuh.",
   },
   {
     q: "Berapa lama meja yang saya pilih akan dikunci?",
@@ -386,8 +386,8 @@ export default function CoworkingLandingPage() {
 
             <p className="mx-auto max-w-lg text-sm sm:text-base text-stone-600 leading-relaxed">
               {isId
-                ? `Pilih meja individu, meja grup, atau ruang privat di ${venueTitle}. Kunci meja real-time 10 menit, kumpulkan poin, dan check-in instan.`
-                : `Pick an individual desk, group table, or private study room at ${venueTitle} with 10-minute real-time desk lock and rewards points.`}
+                ? `Pilih meja individu atau meja grup di ${venueTitle}. Booking per jam real-time, kumpulkan poin Rupiah, dan check-in instan.`
+                : `Pick an individual desk or group table at ${venueTitle} with real-time hourly booking and rewards points.`}
             </p>
 
             <div className="flex flex-col items-center gap-2 pt-2">

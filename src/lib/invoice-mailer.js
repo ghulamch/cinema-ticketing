@@ -6,8 +6,6 @@ import { BRAND, BRAND_EMAIL_DOMAIN, ACCENT_COLOR, PRIMARY_TEAL } from "@/lib/bra
 const CATEGORY_LABELS = {
   INDIVIDUAL_DESK: "Individual Desk",
   GROUP_DESK: "Group Desk",
-  STUDY_ROOM: "Study Room",
-  COLLABORATE_ROOM: "Collaborate Room",
 };
 
 function escapeHtml(str) {
