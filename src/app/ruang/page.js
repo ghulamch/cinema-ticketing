@@ -22,8 +22,8 @@ function getLocalDateStr(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
-const START_HOURS = Array.from({ length: 14 }, (_, idx) => `${String(8 + idx).padStart(2, "0")}:00`);
-const END_HOURS = Array.from({ length: 14 }, (_, idx) => `${String(9 + idx).padStart(2, "0")}:00`);
+const START_HOURS = Array.from({ length: 16 }, (_, idx) => `${String(8 + idx).padStart(2, "0")}:00`);
+const END_HOURS = Array.from({ length: 16 }, (_, idx) => `${String(9 + idx).padStart(2, "0")}:00`);
 
 const CATEGORY_META = {
   INDIVIDUAL_DESK: {
@@ -78,7 +78,7 @@ export default function UserBookingDashboardPage() {
     setTodayStr(today);
     setCurrentHourNow(nowHour);
 
-    if (nowHour >= 21) {
+    if (nowHour >= 23) {
       const tomorrow = getLocalDateStr(1);
       setMinDate(tomorrow);
       setBookingDate(tomorrow);
@@ -89,7 +89,7 @@ export default function UserBookingDashboardPage() {
       setBookingDate(today);
       const nextH = Math.max(8, nowHour + 1);
       setStartHour(`${String(nextH).padStart(2, "0")}:00`);
-      setEndHour(`${String(Math.min(22, nextH + 1)).padStart(2, "0")}:00`);
+      setEndHour(`${String(Math.min(24, nextH + 1)).padStart(2, "0")}:00`);
     }
 
     if (typeof window !== "undefined") {
@@ -189,9 +189,9 @@ export default function UserBookingDashboardPage() {
     if (val === todayStr && currentHourNow !== null) {
       const curStart = Number(startHour.split(":")[0]);
       if (curStart <= currentHourNow) {
-        const nextH = Math.min(21, Math.max(8, currentHourNow + 1));
+        const nextH = Math.min(23, Math.max(8, currentHourNow + 1));
         setStartHour(`${String(nextH).padStart(2, "0")}:00`);
-        setEndHour(`${String(Math.min(22, nextH + 1)).padStart(2, "0")}:00`);
+        setEndHour(`${String(Math.min(24, nextH + 1)).padStart(2, "0")}:00`);
       }
     }
   };
@@ -201,7 +201,7 @@ export default function UserBookingDashboardPage() {
     const sh = Number(val.split(":")[0]);
     const eh = Number(endHour.split(":")[0]);
     if (eh <= sh) {
-      setEndHour(`${String(Math.min(22, sh + 1)).padStart(2, "0")}:00`);
+      setEndHour(`${String(Math.min(24, sh + 1)).padStart(2, "0")}:00`);
     }
   };
 

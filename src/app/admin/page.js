@@ -1652,7 +1652,7 @@ export default function AdminDashboardPage() {
         showToast("error", "Gagal Menyimpan", data.error || "Gagal memperbarui data lokasi.");
       } else {
         setCinemaModalOpen(false);
-        setCinemaForm({ id: null, name: "", city: "JAKARTA", address: "", openHours: "08:00 - 22:00 WIB", facilities: "" });
+        setCinemaForm({ id: null, name: "", city: "JAKARTA", address: "", openHours: "08:00 - 24:00 WIB", facilities: "" });
         showToast("success", "Lokasi Diperbarui", `Profil lokasi "${cinemaForm.name}" berhasil diperbarui.`);
         fetchDashboardData();
       }
@@ -5296,7 +5296,7 @@ export default function AdminDashboardPage() {
                                   name: cinema.name || "",
                                   city: cinema.city || "JAKARTA",
                                   address: cinema.address || "",
-                                  openHours: cinema.open_hours || "08:00 - 22:00 WIB",
+                                  openHours: cinema.open_hours || "08:00 - 24:00 WIB",
                                   facilities: cinema.facilities || "",
                                 });
                                 setCinemaModalOpen(true);
@@ -6322,7 +6322,7 @@ export default function AdminDashboardPage() {
                         </label>
                         <input
                           type="text"
-                          placeholder="08:00 - 22:00 WIB"
+                          placeholder="08:00 - 24:00 WIB"
                           value={cinemaForm.openHours || ""}
                           onChange={(e) => setCinemaForm((prev) => ({ ...prev, openHours: e.target.value }))}
                           className="w-full px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D94E32] bg-white"

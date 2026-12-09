@@ -100,7 +100,7 @@ export async function PUT(request) {
         String(name).trim(),
         String(city).trim(),
         String(address).trim(),
-        String(openHours || oldVenue.open_hours || "08:00 - 22:00 WIB").trim(),
+        String(openHours || oldVenue.open_hours || "08:00 - 24:00 WIB").trim(),
         facilitiesVal,
         oldVenue.id,
       ]

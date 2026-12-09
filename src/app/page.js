@@ -138,7 +138,7 @@ function FacilityIcon({ name, className = "h-5 w-5" }) {
 const FACILITIES = [
   {
     icon: "clock",
-    title: "08:00 - 22:00 WIB",
+    title: "08:00 - 24:00 WIB",
     desc: "Jam operasional panjang untuk mendukung ritme kerja dan belajar sepanjang hari.",
     acBadge: false,
   },

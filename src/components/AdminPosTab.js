@@ -35,7 +35,7 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
   const currentHour = getCurrentJakartaHour();
 
   const defaultStartHour = useMemo(() => {
-    const nextH = Math.max(8, Math.min(21, currentHour + 1));
+    const nextH = Math.max(8, Math.min(23, currentHour + 1));
     return `${String(nextH).padStart(2, "0")}:00`;
   }, [currentHour]);
 
@@ -58,14 +58,14 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
   const startHourNum = Number(String(startHour).split(":")[0]) || 9;
-  const maxDuration = Math.max(1, 22 - startHourNum);
+  const maxDuration = Math.max(1, 24 - startHourNum);
   const effectiveDuration = Math.min(durationHours, maxDuration);
-  const endHourNum = Math.min(22, startHourNum + effectiveDuration);
+  const endHourNum = Math.min(24, startHourNum + effectiveDuration);
   const endHour = `${String(endHourNum).padStart(2, "0")}:00`;
 
   const availableHours = useMemo(() => {
     const list = [];
-    for (let h = 8; h <= 21; h++) {
+    for (let h = 8; h <= 23; h++) {
       const disabled = posDate === todayStr && h <= currentHour;
       list.push({
         value: `${String(h).padStart(2, "0")}:00`,
@@ -78,7 +78,7 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
 
   useEffect(() => {
     if (posDate === todayStr && startHourNum <= currentHour) {
-      const nextH = Math.max(8, Math.min(21, currentHour + 1));
+      const nextH = Math.max(8, Math.min(23, currentHour + 1));
       setStartHour(`${String(nextH).padStart(2, "0")}:00`);
     }
   }, [posDate, todayStr, startHourNum, currentHour]);
@@ -92,7 +92,7 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
           setPaymentMethods(list.filter((m) => m.is_active !== false));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const loadAvailability = useCallback(async () => {
@@ -319,7 +319,7 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
             >
               {Array.from({ length: Math.min(6, maxDuration) }, (_, idx) => idx + 1).map((dur) => (
                 <option key={dur} value={dur}>
-                  {dur} Jam (s/d {String(Math.min(22, startHourNum + dur)).padStart(2, "0")}:00)
+                  {dur} Jam (s/d {String(Math.min(24, startHourNum + dur)).padStart(2, "0")}:00)
                 </option>
               ))}
             </select>
@@ -348,17 +348,15 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                   key={f.id}
                   type="button"
                   onClick={() => setActiveFloorId(f.id)}
-                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
-                    isSelected
-                      ? "bg-[#D94E32] text-white border-[#D94E32] shadow-xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-                  }`}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center gap-2 ${isSelected
+                    ? "bg-[#D94E32] text-white border-[#D94E32] shadow-xs"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                    }`}
                 >
                   <span>{f.name}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                      isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-                    }`}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                      }`}
                   >
                     {availableCount}/{bookableDesks.length} tersedia
                   </span>
@@ -469,13 +467,12 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                           gridColumn: `${x + 1} / span ${Number(occ.width_cells) || 1}`,
                           gridRow: `${y + 1} / span ${Number(occ.height_cells) || 1}`,
                         }}
-                        className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center transition ${
-                          occ.isBooked
-                            ? "opacity-55 cursor-not-allowed"
-                            : isSelected
-                              ? "scale-[1.03] cursor-pointer"
-                              : "hover:scale-[1.03] cursor-pointer"
-                        }`}
+                        className={`w-full h-full p-0.5 flex flex-col items-center justify-center text-center transition ${occ.isBooked
+                          ? "opacity-55 cursor-not-allowed"
+                          : isSelected
+                            ? "scale-[1.03] cursor-pointer"
+                            : "hover:scale-[1.03] cursor-pointer"
+                          }`}
                       >
                         <DeskChairVisual
                           category={occ.space_category}
@@ -485,13 +482,12 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                           rotation={occ.rotation || 0}
                         />
                         <span
-                          className={`text-[9px] font-semibold mt-0.5 ${
-                            occ.isBooked
-                              ? "text-stone-400"
-                              : isSelected
-                                ? "text-[#D94E32] font-bold"
-                                : "text-stone-600"
-                          }`}
+                          className={`text-[9px] font-semibold mt-0.5 ${occ.isBooked
+                            ? "text-stone-400"
+                            : isSelected
+                              ? "text-[#D94E32] font-bold"
+                              : "text-stone-600"
+                            }`}
                         >
                           {occ.isBooked ? "Terisi" : `${formatRupiah(occ.hourly_price)}/j`}
                         </span>
@@ -568,11 +564,10 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                 <button
                   type="button"
                   onClick={() => setSelectedPayment("Tunai")}
-                  className={`px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                    selectedPayment === "Tunai"
-                      ? "bg-[#D94E32] text-white border-[#D94E32]"
-                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-                  }`}
+                  className={`px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${selectedPayment === "Tunai"
+                    ? "bg-[#D94E32] text-white border-[#D94E32]"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                    }`}
                 >
                   Tunai (Cash)
                 </button>
@@ -581,11 +576,10 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                     key={pm.id || pm.name}
                     type="button"
                     onClick={() => setSelectedPayment(pm.name)}
-                    className={`px-3 py-2 rounded-xl border text-xs font-bold truncate transition cursor-pointer ${
-                      selectedPayment === pm.name
-                        ? "bg-[#D94E32] text-white border-[#D94E32]"
-                        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-                    }`}
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold truncate transition cursor-pointer ${selectedPayment === pm.name
+                      ? "bg-[#D94E32] text-white border-[#D94E32]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                      }`}
                   >
                     {pm.name}
                   </button>
@@ -666,11 +660,10 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                   </span>
                 </div>
                 <span
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                    receipt.status === "PAID"
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "bg-amber-50 text-amber-800 border border-amber-200"
-                  }`}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${receipt.status === "PAID"
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                    : "bg-amber-50 text-amber-800 border border-amber-200"
+                    }`}
                 >
                   {receipt.status === "PAID" ? "LUNAS" : receipt.status}
                 </span>

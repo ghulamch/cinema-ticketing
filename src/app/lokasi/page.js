@@ -111,7 +111,7 @@ export default function LokasiPage() {
                     {isId ? "Jam Operasional" : "Opening Hours"}
                   </p>
                   <p className="mt-1 text-sm font-extrabold text-[#141414]">
-                    {venue.open_hours || "08:00 - 22:00 WIB"}
+                    {venue.open_hours || "08:00 - 24:00 WIB"}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-[#FDF8F3] border border-stone-200/70 p-4">

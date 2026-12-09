@@ -102,11 +102,11 @@ export async function initDatabase({ force = false } = {}) {
         name VARCHAR(255) NOT NULL,
         city VARCHAR(100) NOT NULL,
         address TEXT NOT NULL,
-        open_hours VARCHAR(100) DEFAULT '08:00 - 22:00 WIB',
+        open_hours VARCHAR(100) DEFAULT '08:00 - 24:00 WIB',
         facilities TEXT DEFAULT 'High-Speed Wi-Fi 1 Gbps, Coffee & Tea Bar, Smart Locker, Mushola, Printing Corner'
       );
     `);
-    await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS open_hours VARCHAR(100) DEFAULT '08:00 - 22:00 WIB'`);
+    await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS open_hours VARCHAR(100) DEFAULT '08:00 - 24:00 WIB'`);
     await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS category_prices JSONB DEFAULT '{"INDIVIDUAL_DESK":25000,"GROUP_DESK":45000,"STUDY_ROOM":85000,"COLLABORATE_ROOM":150000}'::jsonb`);
     await query(`ALTER TABLE public.venues ADD COLUMN IF NOT EXISTS facilities TEXT DEFAULT 'High-Speed Wi-Fi 1 Gbps, Coffee & Tea Bar, Smart Locker, Mushola, Printing Corner'`);
 
@@ -308,7 +308,7 @@ export async function initDatabase({ force = false } = {}) {
     if (parseInt(venueCheck.rows[0].count, 10) === 0) {
       const venueRes = await query(
         `INSERT INTO public.venues (name, city, address, open_hours, facilities)
-         VALUES ($1, 'JAKARTA', 'Jl. Jenderal Sudirman Kav. 52, SCBD, Jakarta Selatan', '08:00 - 22:00 WIB',
+         VALUES ($1, 'JAKARTA', 'Jl. Jenderal Sudirman Kav. 52, SCBD, Jakarta Selatan', '08:00 - 24:00 WIB',
                  'High-Speed Wi-Fi 1 Gbps, Free Coffee & Tea Bar, Smart Locker, Ruang Sholat, Print & Scan Corner')
          RETURNING id`,
         [`${BRAND_NAME} Hub SCBD`]
