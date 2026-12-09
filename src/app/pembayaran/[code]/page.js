@@ -131,6 +131,64 @@ function PaymentPageContent() {
     }
   }, [booking?.status, booking?.booking_code]);
 
+  const handleDownloadQr = async () => {
+    if (!activeQrSrc && !booking?.qr_string) return;
+    const filename = `QR-${booking?.booking_code || "TitikFokus"}.png`;
+    try {
+      let pngDataUrl = "";
+      if (booking?.qr_string) {
+        pngDataUrl = await QRCode.toDataURL(booking.qr_string, {
+          width: 512,
+          margin: 3,
+          color: { dark: "#0F172A", light: "#FFFFFF" },
+        });
+      } else if (String(activeQrSrc).startsWith("data:image/png")) {
+        pngDataUrl = activeQrSrc;
+      } else {
+        // Render SVG / WebP / JPEG / remote URL onto a clean white-background PNG canvas
+        pngDataUrl = await new Promise((resolve, reject) => {
+          const img = new Image();
+          if (!String(activeQrSrc).startsWith("data:")) {
+            img.crossOrigin = "anonymous";
+          }
+          img.onload = () => {
+            const size = 512;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, size, size);
+            ctx.drawImage(img, 24, 24, size - 48, size - 48);
+            try {
+              resolve(canvas.toDataURL("image/png"));
+            } catch (e) {
+              reject(e);
+            }
+          };
+          img.onerror = reject;
+          img.src = activeQrSrc;
+        });
+      }
+
+      const res = await fetch(pngDataUrl);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // Fallback: open original image in a new tab if cross-origin canvas is restricted
+      if (activeQrSrc) {
+        window.open(activeQrSrc, "_blank", "noopener,noreferrer");
+      }
+    }
+  };
+
   const qrSources = useMemo(() => {
     const list = [];
     if (booking?.qr_data_uri && String(booking.qr_data_uri).startsWith("data:")) {
@@ -287,10 +345,10 @@ function PaymentPageContent() {
                     </p>
                   </div>
                   <Link
-                    href={localePath("/film")}
+                    href="/ruang"
                     className="inline-block rounded-full bg-slate-900 hover:bg-slate-800 px-6 py-2.5 text-xs font-bold text-white transition"
                   >
-                    {isId ? "Booking Meja Lagi" : "Book Another Desk"}
+                    Booking Meja Lagi
                   </Link>
                 </div>
               ) : (
@@ -331,13 +389,13 @@ function PaymentPageContent() {
                           : "Scan the QR code above using your e-wallet or mobile banking app."}
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2">
-                        <a
-                          href={activeQrSrc}
-                          download={`QR-${booking.booking_code}.${String(activeQrSrc).includes("png") ? "png" : "svg"}`}
-                          className="rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-xs font-bold text-slate-800 transition"
+                        <button
+                          type="button"
+                          onClick={handleDownloadQr}
+                          className="rounded-full border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-xs font-bold text-slate-800 transition cursor-pointer"
                         >
-                          {isId ? "Unduh QR" : "Download QR"}
-                        </a>
+                          Unduh QR (.png)
+                        </button>
                       </div>
                     </div>
                   ) : booking.va_number ? (
