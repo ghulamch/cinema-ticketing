@@ -4996,8 +4996,6 @@ export default function AdminDashboardPage() {
             {/* TAB: KASIR POS (WALK-IN TICKET SALES) */}
             {activeTab === "pos" && (
               <AdminPosTab
-                schedules={dashboardData?.schedules || []}
-                movies={dashboardData?.movies || []}
                 selectedDate={selectedDate}
                 onBookingComplete={() => {
                   fetchDashboardData();
