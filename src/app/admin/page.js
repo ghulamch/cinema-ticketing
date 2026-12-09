@@ -4449,7 +4449,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={handleExportExcel}
-                      disabled={isExportingExcel || transactionsMeta.totalCount === 0}
+                      disabled={isExportingExcel || (transactionsMeta.totalCount === 0 && transactions.length === 0)}
                       className="px-4 py-2 bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <IconDownload className="w-4 h-4" />

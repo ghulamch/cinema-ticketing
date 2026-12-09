@@ -116,9 +116,10 @@ export async function GET(request) {
         COALESCE(SUM(COALESCE(bd_info.total_desks, 1)), 0)::int AS total_desks
       FROM public.bookings b
       LEFT JOIN public.users u ON b.user_id = u.id
-      JOIN public.time_slots ts ON b.slot_id = ts.id
-      JOIN public.spaces sp ON ts.space_id = sp.id
-      JOIN public.rooms rm ON ts.room_id = rm.id
+      LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
+      LEFT JOIN public.spaces sp ON ts.space_id = sp.id
+      LEFT JOIN public.rooms rm ON ts.room_id = rm.id
+      LEFT JOIN public.rooms fl ON b.floor_id = fl.id
       LEFT JOIN LATERAL (
         SELECT count(*)::int AS total_desks
         FROM public.booking_desks bd
