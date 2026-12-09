@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
@@ -19,6 +19,68 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [googleNextPath, setGoogleNextPath] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const nextUrl = params.get("next") || "";
+    if (nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//")) {
+      setGoogleNextPath(nextUrl);
+    }
+
+    const errCode = params.get("error");
+    if (errCode) {
+      const errMap = {
+        google_not_configured: "Login Google belum dikonfigurasi (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
+        google_cancelled: "Login Google dibatalkan.",
+        google_state_invalid: "Sesi login Google kedaluwarsa. Silakan coba lagi.",
+        google_token_failed: "Gagal memverifikasi otorisasi Google.",
+        google_email_unverified: "Email akun Google Anda belum terverifikasi.",
+        google_failed: "Terjadi kendala saat masuk dengan Google. Silakan coba lagi.",
+      };
+      setErrorMsg(errMap[errCode] || "Gagal masuk dengan Google.");
+      return;
+    }
+
+    if (params.get("google_auth") === "1") {
+      setLoading(true);
+      fetch("/api/auth/profile", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((res) => {
+          if (res?.success && res?.profile) {
+            const p = res.profile;
+            const userObj = {
+              id: p.id,
+              fullName: p.name,
+              phoneNumber: p.phone_number,
+              email: p.email,
+              role: p.role || "USER",
+              venueId: p.venue_id || null,
+              cinemaId: p.venue_id || null,
+              pointsBalance: Number(p.points_balance || 0),
+            };
+            localStorage.setItem("cinepolos_user", JSON.stringify(userObj));
+            localStorage.setItem("mtixx_user", JSON.stringify(userObj));
+            const isStaff = ["ADMIN", "KASIR"].includes(userObj.role);
+            if (isStaff) {
+              localStorage.setItem("cinepolos_admin_user", JSON.stringify(userObj));
+              router.replace(nextUrl && nextUrl.startsWith("/admin") ? nextUrl : "/admin");
+            } else {
+              localStorage.removeItem("cinepolos_admin_user");
+              router.replace(nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("/admin") ? nextUrl : "/");
+            }
+          } else {
+            setErrorMsg("Gagal memuat sesi login Google.");
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          setErrorMsg("Gagal terhubung ke server.");
+          setLoading(false);
+        });
+    }
+  }, [router]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -167,10 +229,31 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-[#D94E32] py-3.5 text-sm font-bold text-white hover:bg-[#c44228] transition disabled:opacity-50"
+              className="w-full rounded-full bg-[#D94E32] py-3.5 text-sm font-bold text-white hover:bg-[#c44228] transition disabled:opacity-50 cursor-pointer"
             >
-              {loading ? (isId ? "Memproses..." : "Signing in...") : (isId ? "Masuk" : "Sign In")}
+              {loading ? "Memproses..." : "Masuk"}
             </button>
+
+            <div className="relative flex items-center py-1">
+              <div className="grow border-t border-stone-200" />
+              <span className="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                atau
+              </span>
+              <div className="grow border-t border-stone-200" />
+            </div>
+
+            <a
+              href={googleNextPath ? `/api/auth/google?next=${encodeURIComponent(googleNextPath)}` : "/api/auth/google"}
+              className="w-full rounded-full border border-stone-300 bg-white py-3 px-4 text-sm font-bold text-[#141414] hover:bg-stone-50 transition flex items-center justify-center gap-2.5"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+              </svg>
+              <span>Masuk dengan Google</span>
+            </a>
 
             <div className="pt-2 border-t border-stone-100 text-center text-sm text-stone-600">
               {isId ? "Belum punya akun?" : "Don't have an account?"}{" "}

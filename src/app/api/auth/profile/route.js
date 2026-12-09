@@ -24,7 +24,7 @@ export async function GET(request) {
     await ensureProfileColumns();
     await ensurePointsSchema();
     const res = await query(
-      `SELECT id, name, phone_number, email, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city, COALESCE(points_balance, 0)::int AS points_balance
+      `SELECT id, name, phone_number, email, role, venue_id, gender, TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, address, province, city, COALESCE(points_balance, 0)::int AS points_balance
        FROM users WHERE id = $1 LIMIT 1`,
       [user.id]
     );
