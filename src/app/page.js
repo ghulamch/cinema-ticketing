@@ -344,7 +344,7 @@ export default function CoworkingLandingPage() {
   }, [availableSpaces]);
 
   return (
-    <div className="min-h-screen bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
+    <div className="min-h-screen overflow-x-clip bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
       <header className="sticky top-0 z-40 bg-[#FDF8F3] border-b border-stone-200/80">
         <div className="w-full flex items-center justify-between gap-2 px-3 sm:px-8 lg:px-12 xl:px-16 py-3 sm:py-3.5">
           <Link
@@ -394,7 +394,7 @@ export default function CoworkingLandingPage() {
 
             <Link
               href={localePath("/ruang")}
-              className="rounded-full bg-[#D94E32] px-3 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-white hover:bg-[#c44228] transition whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
+              className="rounded-full bg-[#D94E32] px-2.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-white hover:bg-[#c44228] transition whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E32]"
             >
               Booking Meja
             </Link>

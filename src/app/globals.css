@@ -208,8 +208,10 @@ input:disabled {
 }
 
 @layer base {
-  button {
-    white-space: nowrap;
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   /* Hide native browser password reveal/clear icons so custom eye toggles don't duplicate */
