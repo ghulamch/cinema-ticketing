@@ -53,6 +53,11 @@ export async function settleBookingPoints(bookingId, db = { query }) {
        WHERE id = $2`,
       [earned, userId]
     );
+    await db.query(
+      `INSERT INTO public.point_transactions (user_id, booking_id, delta_amount, tx_type, note)
+       VALUES ($1, $2, $3, 'EARN', 'Cashback 10% pembayaran non-poin')`,
+      [userId, Number(bookingId), earned]
+    ).catch(() => {});
   }
   return earned;
 }
@@ -83,6 +88,11 @@ export async function refundBookingPoints(bookingId, db = { query }) {
        WHERE id = $2`,
       [used, userId]
     );
+    await db.query(
+      `INSERT INTO public.point_transactions (user_id, booking_id, delta_amount, tx_type, note)
+       VALUES ($1, $2, $3, 'REFUND', 'Pengembalian poin booking gagal/kedaluwarsa')`,
+      [userId, Number(bookingId), used]
+    ).catch(() => {});
   }
   return used;
 }

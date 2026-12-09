@@ -183,8 +183,12 @@ export async function PUT(request) {
           vRes.rows[0].id,
         ]);
       }
-      // Sync universal category prices across all active desks on all floors
+      // Sync universal category prices across normalized desk_categories and all active desks
       for (const [catKey, catPrice] of Object.entries(resolvedPrices)) {
+        await client.query(
+          `UPDATE public.desk_categories SET hourly_price = $1, updated_at = CURRENT_TIMESTAMP WHERE code = $2`,
+          [catPrice, catKey]
+        ).catch(() => {});
         await client.query(
           `UPDATE public.desks SET hourly_price = $1 WHERE space_category = $2 AND COALESCE(is_active, TRUE) = TRUE`,
           [catPrice, catKey]

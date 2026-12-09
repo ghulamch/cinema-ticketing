@@ -1,5 +1,6 @@
 import { query } from "./db.js";
 import { hashSecret } from "./password.js";
+import { ensureNormalizedSchema } from "./normalize-db.js";
 import brandConfig from "../config/brand.json" with { type: "json" };
 
 const BRAND_NAME = brandConfig.brandName || "TitikFokus";
@@ -580,6 +581,12 @@ export async function initDatabase({ force = false } = {}) {
           [acc.name, acc.email, acc.phone, hashSecret(acc.pin), acc.role]
         );
       }
+    }
+
+    try {
+      await ensureNormalizedSchema({ query });
+    } catch (normErr) {
+      console.warn("Normalized schema sync warning:", normErr?.message || normErr);
     }
 
     return { success: true };
