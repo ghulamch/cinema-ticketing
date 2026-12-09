@@ -38,8 +38,8 @@ export async function GET(request) {
            COALESCE(sp.title, 'Coworking Hourly Booking') AS movie_title,
            sp.image_src AS poster_src,
            sp.booking_mode,
-           COALESCE(rm.name, fl.name, 'Lantai 1') AS room_name,
-           COALESCE(rm.name, fl.name, 'Lantai 1') AS studio_name,
+           COALESCE(NULLIF(STRING_AGG(DISTINCT dr.name, ', '), ''), rm.name, fl.name, 'Lantai 1') AS room_name,
+           COALESCE(NULLIF(STRING_AGG(DISTINCT dr.name, ', '), ''), rm.name, fl.name, 'Lantai 1') AS studio_name,
            COALESCE(v.name, fv.name, 'TitikFokus Hub') AS venue_name,
            COALESCE(v.name, fv.name, 'TitikFokus Hub') AS cinema_name,
            COALESCE(TO_CHAR(b.start_time, 'HH24:MI'), TO_CHAR(ts.start_time, 'HH24:MI')) AS show_time,
@@ -70,10 +70,11 @@ export async function GET(request) {
              JSON_AGG(
                JSON_BUILD_OBJECT(
                  'code', COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text),
+                 'floor', COALESCE(dr.name, rm.name, fl.name, 'Lantai 1'),
                  'tier', COALESCE(dk.desk_tier, 'STANDARD'),
                  'price', bd.final_price
                )
-               ORDER BY dk.row_label, dk.seat_number
+               ORDER BY dr.id, dk.row_label, dk.seat_number
              ) FILTER (WHERE bd.id IS NOT NULL),
              '[]'::json
            ) AS seats_detail,
@@ -81,15 +82,16 @@ export async function GET(request) {
              JSON_AGG(
                JSON_BUILD_OBJECT(
                  'code', COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text),
+                 'floor', COALESCE(dr.name, rm.name, fl.name, 'Lantai 1'),
                  'tier', COALESCE(dk.desk_tier, 'STANDARD'),
                  'price', bd.final_price
                )
-               ORDER BY dk.row_label, dk.seat_number
+               ORDER BY dr.id, dk.row_label, dk.seat_number
              ) FILTER (WHERE bd.id IS NOT NULL),
              '[]'::json
            ) AS desks_detail,
-           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text), ', ' ORDER BY dk.row_label, dk.seat_number) AS seats_list,
-           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text), ', ' ORDER BY dk.row_label, dk.seat_number) AS desks_list
+           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text) || COALESCE(' (' || dr.name || ')', ''), ', ' ORDER BY dr.id, dk.row_label, dk.seat_number) AS seats_list,
+           STRING_AGG(COALESCE(dk.desk_number, dk.row_label || dk.seat_number::text) || COALESCE(' (' || dr.name || ')', ''), ', ' ORDER BY dr.id, dk.row_label, dk.seat_number) AS desks_list
          FROM public.bookings b
          LEFT JOIN public.time_slots ts ON b.slot_id = ts.id
          LEFT JOIN public.spaces sp ON ts.space_id = sp.id
@@ -100,6 +102,7 @@ export async function GET(request) {
          LEFT JOIN public.payments p ON p.booking_id = b.id
          LEFT JOIN public.booking_desks bd ON bd.booking_id = b.id
          LEFT JOIN public.desks dk ON bd.desk_id = dk.id
+         LEFT JOIN public.rooms dr ON dk.room_id = dr.id
          WHERE b.user_id = $1
          GROUP BY b.id, sp.title, sp.image_src, sp.base_price, sp.booking_mode, rm.name, fl.name, v.name, fv.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
@@ -197,14 +200,17 @@ export async function POST(request) {
       const floorName = floorRes.rows[0].name;
 
       const desksRes = await client.query(
-        `SELECT id, desk_number, row_label, seat_number,
-                COALESCE(space_category, 'INDIVIDUAL_DESK') AS space_category,
-                COALESCE(hourly_price, 25000)::int AS hourly_price
-         FROM public.desks
-         WHERE room_id = $1 AND id = ANY($2::int[]) AND COALESCE(is_active, TRUE) = TRUE
-         FOR UPDATE`,
-        [floorId, numericDeskIds]
+        `SELECT d.id, d.room_id, rm.name AS floor_name, d.desk_number, d.row_label, d.seat_number,
+                COALESCE(d.space_category, 'INDIVIDUAL_DESK') AS space_category,
+                COALESCE(d.hourly_price, 25000)::int AS hourly_price
+         FROM public.desks d
+         LEFT JOIN public.rooms rm ON rm.id = d.room_id
+         WHERE d.id = ANY($1::int[]) AND COALESCE(d.is_active, TRUE) = TRUE
+         FOR UPDATE OF d`,
+        [numericDeskIds]
       );
+      const primaryFloorId = desksRes.rows[0]?.room_id || floorId;
+      const floorNames = [...new Set(desksRes.rows.map((d) => d.floor_name).filter(Boolean))].join(", ") || floorName;
 
       if (desksRes.rows.length !== numericDeskIds.length) {
         await client.query("ROLLBACK");
@@ -305,7 +311,7 @@ export async function POST(request) {
             callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
           }
         }
-        const deskSummary = deskItems.map((d) => d.desk_number).join(", ");
+        const deskSummary = deskItems.map((d) => `${d.desk_number} (${d.floor_name || floorName})`).join(", ");
         const gwRes = await createPaybridgeTransaction({
           orderId: randomCode,
           amount: Math.max(1000, serverTotalAmount),
@@ -313,7 +319,7 @@ export async function POST(request) {
           callbackUrl,
           customerName: customerDisplayName,
           customerEmail: auth.user.email || undefined,
-          description: `Booking ${floorName} (${deskSummary}) ${startHour}-${endHour}`,
+          description: `Booking ${floorNames} (${deskSummary}) ${startHour}-${endHour}`,
           config: gwConfig,
         });
         gatewayData = gwRes?.data || null;
@@ -345,7 +351,7 @@ export async function POST(request) {
         [
           randomCode,
           userId,
-          floorId,
+          primaryFloorId,
           bookingDate,
           `${startHour}:00`,
           `${endHour}:00`,

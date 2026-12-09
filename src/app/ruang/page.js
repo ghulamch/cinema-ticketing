@@ -263,10 +263,27 @@ export default function UserBookingDashboardPage() {
     });
   };
 
-  const selectedDesks = useMemo(
-    () => floorDesks.filter((d) => selectedDeskIds.includes(d.id)),
-    [floorDesks, selectedDeskIds]
+  const allDesks = useMemo(
+    () =>
+      floors.flatMap((fl) =>
+        (fl.desks || []).map((d) => ({
+          ...d,
+          floorId: fl.id,
+          floorName: fl.name,
+        }))
+      ),
+    [floors]
   );
+
+  const selectedDesks = useMemo(
+    () => allDesks.filter((d) => selectedDeskIds.includes(Number(d.id))),
+    [allDesks, selectedDeskIds]
+  );
+
+  const selectedFloorsLabel = useMemo(() => {
+    const names = [...new Set(selectedDesks.map((d) => d.floorName).filter(Boolean))];
+    return names.length > 0 ? names.join(", ") : (currentFloor?.name || "-");
+  }, [selectedDesks, currentFloor]);
 
   const selectedPm = useMemo(
     () => paymentMethods.find((m) => Number(m.id) === Number(selectedPmId)) || null,
@@ -472,6 +489,7 @@ export default function UserBookingDashboardPage() {
               </span>
               {floors.map((fl) => {
                 const availCount = (fl.desks || []).filter((d) => !d.isBooked && !isFacilityCategory(d.space_category)).length;
+                const pickedCount = (fl.desks || []).filter((d) => selectedDeskIds.includes(Number(d.id))).length;
                 const active = Number(fl.id) === Number(currentFloor?.id);
                 return (
                   <button
@@ -479,7 +497,6 @@ export default function UserBookingDashboardPage() {
                     type="button"
                     onClick={() => {
                       setSelectedFloorId(fl.id);
-                      setSelectedDeskIds([]);
                     }}
                     className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
                       active
@@ -487,7 +504,7 @@ export default function UserBookingDashboardPage() {
                         : "border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
                     }`}
                   >
-                    {fl.name} ({availCount} tersedia)
+                    {fl.name} ({availCount} tersedia){pickedCount > 0 ? ` • ${pickedCount} dipilih` : ""}
                   </button>
                 );
               })}
@@ -639,9 +656,9 @@ export default function UserBookingDashboardPage() {
             <h2 className="text-base font-extrabold text-[#141414]">Ringkasan Booking</h2>
 
             <div className="rounded-xl bg-[#FDF8F3] border border-stone-200 p-4 space-y-2 text-xs">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-stone-500">Lantai</span>
-                <span className="font-bold text-[#141414]">{currentFloor?.name || "-"}</span>
+                <span className="font-bold text-[#141414] text-right">{selectedFloorsLabel}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-stone-500">Tanggal</span>
@@ -653,11 +670,11 @@ export default function UserBookingDashboardPage() {
                   {startHour} – {endHour} WIB ({durationHours} jam)
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Kursi Dipilih</span>
-                <span className="font-extrabold text-[#D94E32]">
+              <div className="flex justify-between gap-2">
+                <span className="text-stone-500 shrink-0">Kursi Dipilih</span>
+                <span className="font-extrabold text-[#D94E32] text-right">
                   {selectedDesks.length > 0
-                    ? selectedDesks.map((d) => d.desk_number).join(", ")
+                    ? selectedDesks.map((d) => `${d.desk_number} (${d.floorName})`).join(", ")
                     : "Belum dipilih"}
                 </span>
               </div>
@@ -670,7 +687,7 @@ export default function UserBookingDashboardPage() {
                   return (
                     <div key={d.id} className="flex justify-between text-stone-700">
                       <span>
-                        <strong>{d.desk_number}</strong> ({meta.label} × {durationHours}j)
+                        <strong>{d.desk_number}</strong> • {d.floorName} ({meta.label} × {durationHours}j)
                       </span>
                       <span className="font-bold">
                         {formatRupiah(Number(d.hourly_price) * durationHours)}
