@@ -2176,9 +2176,10 @@ export default function AdminDashboardPage() {
   const handleVerifyTicket = async (e) => {
     if (e) e.preventDefault();
     if (!ticketInput.trim() && verifiedTicket?.booking?.booking_code && !scannerLoading) {
-      const alreadyCheckedIn = verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN");
+      const units = verifiedTicket.desks || verifiedTicket.seats || [];
+      const alreadyCheckedIn = units.length > 0 && units.every((s) => (s.desk_status || s.seat_status) === "CHECKED_IN");
       if (alreadyCheckedIn) {
-        printPhysicalTicket(verifiedTicket);
+        showToast("info", "Sudah Check-In", "Reservasi ini sudah pernah di-check in.");
       } else {
         await handleCheckInTicket();
       }
@@ -2326,9 +2327,10 @@ export default function AdminDashboardPage() {
       if (ticketInput.trim() || scannerLoading || !verifiedTicket?.booking?.booking_code) return;
 
       e.preventDefault();
-      const alreadyCheckedIn = verifiedTicket.seats?.every((s) => s.seat_status === "CHECKED_IN");
+      const units = verifiedTicket.desks || verifiedTicket.seats || [];
+      const alreadyCheckedIn = units.length > 0 && units.every((s) => (s.desk_status || s.seat_status) === "CHECKED_IN");
       if (alreadyCheckedIn) {
-        printPhysicalTicket(verifiedTicket);
+        showToast("info", "Sudah Check-In", "Reservasi ini sudah pernah di-check in.");
       } else {
         handleCheckInTicket();
       }
@@ -2437,11 +2439,8 @@ export default function AdminDashboardPage() {
           type: "success",
           text: data.alreadyCheckedIn ? "Sudah pernah check-in." : "Check-in berhasil.",
         });
-        showToast("success", "Check-in Berhasil", "Penonton telah diverifikasi masuk gate.");
+        showToast("success", "Check-in Berhasil", "Member telah diverifikasi check-in.");
         fetchDashboardData();
-        if (!data.alreadyCheckedIn) {
-          printPhysicalTicket(data);
-        }
         // Reset scanner state for next ticket & restore camera if it was active
         setTicketInput("");
         setVerifiedTicket(null);
@@ -5221,14 +5220,6 @@ export default function AdminDashboardPage() {
                           <span>
                             {allCheckedIn ? "Sudah Check-In" : "Check-in & Konfirmasi (Enter)"}
                           </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => printPhysicalTicket(verifiedTicket)}
-                          className="px-4 py-3 bg-white hover:bg-stone-50 border border-stone-300 text-[#141414] rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <span>🖨 Cetak Bukti</span>
                         </button>
                       </div>
                     </div>
