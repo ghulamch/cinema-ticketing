@@ -16,8 +16,20 @@ function safeNextPath(raw) {
   return val;
 }
 
+function getRequestOrigin(request) {
+  const { origin } = new URL(request.url);
+  const fwdHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (fwdHost) {
+    const proto = fwdProto || (fwdHost.startsWith("localhost") || fwdHost.startsWith("127.0.0.1") ? "http" : "https");
+    return `${proto}://${fwdHost}`.replace(/\/+$/, "");
+  }
+  return origin.replace(/\/+$/, "");
+}
+
 export async function GET(request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const code = searchParams.get("code");
   const stateParam = searchParams.get("state");
   const oauthError = searchParams.get("error");
@@ -56,8 +68,7 @@ export async function GET(request) {
   }
 
   const nextPath = safeNextPath(parsedState.next);
-  const baseUrl = String(process.env.NEXT_PUBLIC_APP_URL || origin).replace(/\/+$/, "");
-  const redirectUri = `${baseUrl}/api/auth/google/callback`;
+  const redirectUri = `${origin}/api/auth/google/callback`;
 
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {

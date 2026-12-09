@@ -11,8 +11,20 @@ function safeNextPath(raw) {
   return val;
 }
 
+function getRequestOrigin(request) {
+  const { origin } = new URL(request.url);
+  const fwdHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (fwdHost) {
+    const proto = fwdProto || (fwdHost.startsWith("localhost") || fwdHost.startsWith("127.0.0.1") ? "http" : "https");
+    return `${proto}://${fwdHost}`.replace(/\/+$/, "");
+  }
+  return origin.replace(/\/+$/, "");
+}
+
 export async function GET(request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const nextPath = safeNextPath(searchParams.get("next"));
 
   const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
@@ -21,8 +33,7 @@ export async function GET(request) {
     return NextResponse.redirect(new URL("/login?error=google_not_configured", origin));
   }
 
-  const baseUrl = String(process.env.NEXT_PUBLIC_APP_URL || origin).replace(/\/+$/, "");
-  const redirectUri = `${baseUrl}/api/auth/google/callback`;
+  const redirectUri = `${origin}/api/auth/google/callback`;
   const nonce = crypto.randomBytes(16).toString("hex");
   const statePayload = Buffer.from(JSON.stringify({ nonce, next: nextPath })).toString("base64url");
 
