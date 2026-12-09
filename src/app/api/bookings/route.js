@@ -2,10 +2,17 @@ import { NextResponse } from "next/server";
 import { randomInt, randomUUID } from "crypto";
 import { getPool, query } from "@/lib/db";
 import { initDatabase } from "@/lib/init-db";
-import { computeEffectiveTicketPrice, computeDeskTierPrice, getPricingSettings } from "@/lib/pricing-db";
+import {
+  computeEffectiveTicketPrice,
+  computeDeskTierPrice,
+  getPricingSettings,
+} from "@/lib/pricing-db";
 import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 import { ensurePaymentMethodsTable } from "@/lib/payment-methods-db";
-import { createPaybridgeTransaction, getPaybridgeConfig } from "@/lib/paybridge";
+import {
+  createPaybridgeTransaction,
+  getPaybridgeConfig,
+} from "@/lib/paybridge";
 import { requireAuth } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
 import { sendBookingInvoiceEmail } from "@/lib/invoice-mailer";
@@ -107,7 +114,7 @@ export async function GET(request) {
          GROUP BY b.id, sp.title, sp.image_src, sp.base_price, sp.booking_mode, rm.name, fl.name, v.name, fv.name, ts.start_time, ts.end_time, ts.slot_date, ts.base_price, rm.weekday_price, rm.weekday_surcharge, rm.weekend_surcharge, rm.holiday_surcharge, p.payment_method, p.payment_status, p.gateway_reference, p.merchant_order_id, p.payment_type, p.va_number, p.bank_code, p.checkout_url, p.qr_string, p.qr_code_url, p.qr_data_uri, p.expired_at, p.channel_fee
          ORDER BY b.created_at DESC
          LIMIT 50`,
-        [auth.user.id]
+        [auth.user.id],
       ),
       getPricingSettings(),
     ]);
@@ -137,14 +144,20 @@ export async function GET(request) {
     });
   } catch (error) {
     console.error("Get bookings error:", error.message);
-    return NextResponse.json({ success: false, error: error.message, bookings: [] }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error.message, bookings: [] },
+      { status: 500 },
+    );
   }
 }
 
 export async function POST(request) {
   const pool = getPool();
   if (!pool) {
-    return NextResponse.json({ success: false, error: "Database connection pool is not configured." }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Database connection pool is not configured." },
+      { status: 500 },
+    );
   }
 
   let client;
@@ -153,7 +166,9 @@ export async function POST(request) {
     if (auth.error) return auth.error;
     const userId = auth.user.id;
     const customerDisplayName = auth.user.name || `Member ${BRAND.brandName}`;
-    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(String(auth.user.role || "").toUpperCase());
+    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(
+      String(auth.user.role || "").toUpperCase(),
+    );
 
     const body = await request.json();
     const isWalkInPos = Boolean(body.isWalkIn) || isStaffUser;
@@ -164,40 +179,81 @@ export async function POST(request) {
       const startHour = String(body.startHour).slice(0, 5);
       const endHour = String(body.endHour).slice(0, 5);
       const floorId = Number(body.floorId);
-      const numericDeskIds = [...new Set((body.deskIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      const numericDeskIds = [
+        ...new Set(
+          (body.deskIds || [])
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0),
+        ),
+      ];
 
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) || !/^\d{2}:\d{2}$/.test(startHour) || !/^\d{2}:\d{2}$/.test(endHour) || startHour >= endHour) {
-        return NextResponse.json({ success: false, error: "Tanggal dan rentang jam tidak valid." }, { status: 400 });
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) ||
+        !/^\d{2}:\d{2}$/.test(startHour) ||
+        !/^\d{2}:\d{2}$/.test(endHour) ||
+        startHour >= endHour
+      ) {
+        return NextResponse.json(
+          { success: false, error: "Tanggal dan rentang jam tidak valid." },
+          { status: 400 },
+        );
       }
       const requestedStartDt = new Date(`${bookingDate}T${startHour}:00+07:00`);
-      if (!Number.isNaN(requestedStartDt.getTime()) && requestedStartDt.getTime() <= Date.now()) {
+      if (
+        !Number.isNaN(requestedStartDt.getTime()) &&
+        requestedStartDt.getTime() <= Date.now()
+      ) {
         return NextResponse.json(
-          { success: false, error: "Jam booking yang dipilih sudah lewat. Silakan pilih jam atau tanggal berikutnya." },
-          { status: 400 }
+          {
+            success: false,
+            error:
+              "Jam booking yang dipilih sudah lewat. Silakan pilih jam atau tanggal berikutnya.",
+          },
+          { status: 400 },
         );
       }
       if (!floorId || numericDeskIds.length === 0) {
-        return NextResponse.json({ success: false, error: "Pilih minimal 1 meja/kursi pada denah lantai." }, { status: 400 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Pilih minimal 1 meja/kursi pada denah lantai.",
+          },
+          { status: 400 },
+        );
       }
       if (numericDeskIds.length > MAX_DESKS_PER_BOOKING) {
-        return NextResponse.json({ success: false, error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja/kursi per transaksi.` }, { status: 400 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja/kursi per transaksi.`,
+          },
+          { status: 400 },
+        );
       }
 
       const startH = Number(startHour.split(":")[0]);
       const endH = Number(endHour.split(":")[0]);
       const durationHours = Math.max(1, endH - startH);
 
-      try { await initDatabase(); } catch {}
+      try {
+        await initDatabase();
+      } catch {}
       await ensurePaymentMethodsTable();
       await ensurePointsSchema();
 
       client = await pool.connect();
       await client.query("BEGIN");
 
-      const floorRes = await client.query(`SELECT id, name FROM public.rooms WHERE id = $1`, [floorId]);
+      const floorRes = await client.query(
+        `SELECT id, name FROM public.rooms WHERE id = $1`,
+        [floorId],
+      );
       if (floorRes.rows.length === 0) {
         await client.query("ROLLBACK");
-        return NextResponse.json({ success: false, error: "Lantai tidak ditemukan." }, { status: 404 });
+        return NextResponse.json(
+          { success: false, error: "Lantai tidak ditemukan." },
+          { status: 404 },
+        );
       }
       const floorName = floorRes.rows[0].name;
 
@@ -209,20 +265,48 @@ export async function POST(request) {
          LEFT JOIN public.rooms rm ON rm.id = d.room_id
          WHERE d.id = ANY($1::int[]) AND COALESCE(d.is_active, TRUE) = TRUE
          FOR UPDATE OF d`,
-        [numericDeskIds]
+        [numericDeskIds],
       );
       const primaryFloorId = desksRes.rows[0]?.room_id || floorId;
-      const floorNames = [...new Set(desksRes.rows.map((d) => d.floor_name).filter(Boolean))].join(", ") || floorName;
+      const floorNames =
+        [
+          ...new Set(desksRes.rows.map((d) => d.floor_name).filter(Boolean)),
+        ].join(", ") || floorName;
 
       if (desksRes.rows.length !== numericDeskIds.length) {
         await client.query("ROLLBACK");
-        return NextResponse.json({ success: false, error: "Sebagian meja/kursi tidak ditemukan atau nonaktif." }, { status: 400 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Sebagian meja/kursi tidak ditemukan atau nonaktif.",
+          },
+          { status: 400 },
+        );
       }
 
-      const NON_BOOKABLE = new Set(["TOILET", "STAIRS", "ELEVATOR", "ENTRANCE", "PANTRY", "MUSHOLLA", "PRINTER"]);
-      if (desksRes.rows.some((d) => NON_BOOKABLE.has(String(d.space_category || "").toUpperCase()))) {
+      const NON_BOOKABLE = new Set([
+        "TOILET",
+        "STAIRS",
+        "ELEVATOR",
+        "ENTRANCE",
+        "PANTRY",
+        "MUSHOLLA",
+        "PRINTER",
+      ]);
+      if (
+        desksRes.rows.some((d) =>
+          NON_BOOKABLE.has(String(d.space_category || "").toUpperCase()),
+        )
+      ) {
         await client.query("ROLLBACK");
-        return NextResponse.json({ success: false, error: "Fasilitas non-booking (toilet/tangga/dll) tidak dapat dipesan." }, { status: 400 });
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "Fasilitas non-booking (toilet/tangga/dll) tidak dapat dipesan.",
+          },
+          { status: 400 },
+        );
       }
 
       const overlapRes = await client.query(
@@ -236,14 +320,18 @@ export async function POST(request) {
            AND COALESCE(bd.booking_date, b.booking_date, ts.slot_date) = $2::date
            AND COALESCE(bd.start_time, b.start_time, ts.start_time) < $4::time
            AND COALESCE(bd.end_time, b.end_time, ts.end_time) > $3::time`,
-        [numericDeskIds, bookingDate, `${startHour}:00`, `${endHour}:00`]
+        [numericDeskIds, bookingDate, `${startHour}:00`, `${endHour}:00`],
       );
 
       if (overlapRes.rows.length > 0) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "Sebagian meja sudah dipesan pada jam tersebut. Silakan pilih meja lain." },
-          { status: 409 }
+          {
+            success: false,
+            error:
+              "Sebagian meja sudah dipesan pada jam tersebut. Silakan pilih meja lain.",
+          },
+          { status: 409 },
         );
       }
 
@@ -252,7 +340,14 @@ export async function POST(request) {
       let channelFee = 0;
       let isCashPayment = false;
 
-      if (isStaffUser && ["tunai", "cash"].includes(String(body.paymentMethod || "").trim().toLowerCase())) {
+      if (
+        isStaffUser &&
+        ["tunai", "cash"].includes(
+          String(body.paymentMethod || "")
+            .trim()
+            .toLowerCase(),
+        )
+      ) {
         verifiedPaymentMethod = "Tunai";
         paymentChannelCode = "cash";
         channelFee = 0;
@@ -260,26 +355,35 @@ export async function POST(request) {
       } else if (body.paymentMethodId) {
         const pmRes = await client.query(
           `SELECT id, name, code, fee, is_active FROM payment_methods WHERE id = $1 LIMIT 1`,
-          [Number(body.paymentMethodId)]
+          [Number(body.paymentMethodId)],
         );
         if (pmRes.rows.length > 0 && pmRes.rows[0].is_active) {
           verifiedPaymentMethod = pmRes.rows[0].name;
-          paymentChannelCode = String(pmRes.rows[0].code || "qris").toLowerCase();
+          paymentChannelCode = String(
+            pmRes.rows[0].code || "qris",
+          ).toLowerCase();
           channelFee = Number(pmRes.rows[0].fee) || 0;
-          isCashPayment = paymentChannelCode === "cash" || verifiedPaymentMethod.toLowerCase().includes("tunai");
+          isCashPayment =
+            paymentChannelCode === "cash" ||
+            verifiedPaymentMethod.toLowerCase().includes("tunai");
         }
       }
 
-      const venuePriceRes = await client.query(`SELECT category_prices FROM public.venues ORDER BY id ASC LIMIT 1`);
+      const venuePriceRes = await client.query(
+        `SELECT category_prices FROM public.venues ORDER BY id ASC LIMIT 1`,
+      );
       const masterCatPrices =
-        venuePriceRes.rows[0]?.category_prices && typeof venuePriceRes.rows[0].category_prices === "object"
+        venuePriceRes.rows[0]?.category_prices &&
+        typeof venuePriceRes.rows[0].category_prices === "object"
           ? venuePriceRes.rows[0].category_prices
           : {};
 
       const deskItems = desksRes.rows.map((d) => {
         const cat = String(d.space_category || "INDIVIDUAL_DESK").toUpperCase();
         const masterUnitPrice =
-          masterCatPrices[cat] !== undefined ? Number(masterCatPrices[cat]) : Number(d.hourly_price);
+          masterCatPrices[cat] !== undefined
+            ? Number(masterCatPrices[cat])
+            : Number(d.hourly_price);
         return {
           ...d,
           hourly_price: masterUnitPrice,
@@ -291,9 +395,11 @@ export async function POST(request) {
       const usePoints = Boolean(body.usePoints);
       const userPtsRes = await client.query(
         `SELECT COALESCE(points_balance, 0)::int AS points_balance FROM public.users WHERE id = $1 FOR UPDATE`,
-        [userId]
+        [userId],
       );
-      let currentPointsBalance = Number(userPtsRes.rows[0]?.points_balance || 0);
+      let currentPointsBalance = Number(
+        userPtsRes.rows[0]?.points_balance || 0,
+      );
       let pointsUsed = 0;
       let isFullPoints = false;
 
@@ -308,13 +414,18 @@ export async function POST(request) {
         }
         await client.query(
           `UPDATE public.users SET points_balance = COALESCE(points_balance, 0) - $1 WHERE id = $2`,
-          [pointsUsed, userId]
+          [pointsUsed, userId],
         );
         currentPointsBalance -= pointsUsed;
       }
 
-      const serverTotalAmount = isFullPoints ? 0 : Math.max(0, subtotal + channelFee - pointsUsed);
-      const pointsEarned = (isFullPoints || isWalkInPos) ? 0 : calculatePointsEarned(serverTotalAmount);
+      const serverTotalAmount = isFullPoints
+        ? 0
+        : Math.max(0, subtotal + channelFee - pointsUsed);
+      const pointsEarned =
+        isFullPoints || isWalkInPos
+          ? 0
+          : calculatePointsEarned(serverTotalAmount);
 
       const randomCode = "STD-" + randomInt(100000, 1000000);
       let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -325,12 +436,15 @@ export async function POST(request) {
       if (!isFullPoints && !isCashPayment && gwConfig.isConfigured) {
         let callbackUrl = process.env.PAYBRIDGE_CALLBACK_URL || "";
         if (!callbackUrl) {
-          const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+          const origin =
+            process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
           if (origin && /^https?:\/\//i.test(origin)) {
             callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
           }
         }
-        const deskSummary = deskItems.map((d) => `${d.desk_number} (${d.floor_name || floorName})`).join(", ");
+        const deskSummary = deskItems
+          .map((d) => `${d.desk_number} (${d.floor_name || floorName})`)
+          .join(", ");
         const gwRes = await createPaybridgeTransaction({
           orderId: randomCode,
           amount: Math.max(1000, serverTotalAmount),
@@ -344,9 +458,17 @@ export async function POST(request) {
         gatewayData = gwRes?.data || null;
         if (!gatewayData?.reference) {
           await client.query("ROLLBACK");
-          return NextResponse.json({ success: false, error: "Gagal membuat transaksi di Payment Gateway." }, { status: 502 });
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Gagal membuat transaksi di Payment Gateway.",
+            },
+            { status: 502 },
+          );
         }
-        initialBookingStatus = String(gatewayData.status || "PENDING").toUpperCase();
+        initialBookingStatus = String(
+          gatewayData.status || "PENDING",
+        ).toUpperCase();
         if (gatewayData.expired_at) {
           const parsedExp = new Date(gatewayData.expired_at);
           if (!Number.isNaN(parsedExp.getTime())) expiresAt = parsedExp;
@@ -357,7 +479,7 @@ export async function POST(request) {
       if (pointsSettledNow && pointsEarned > 0) {
         await client.query(
           `UPDATE public.users SET points_balance = COALESCE(points_balance, 0) + $1 WHERE id = $2`,
-          [pointsEarned, userId]
+          [pointsEarned, userId],
         );
         currentPointsBalance += pointsEarned;
       }
@@ -381,7 +503,7 @@ export async function POST(request) {
           pointsSettledNow,
           initialBookingStatus,
           expiresAt,
-        ]
+        ],
       );
       const bookingId = bookingRes.rows[0].id;
 
@@ -391,7 +513,15 @@ export async function POST(request) {
           `INSERT INTO public.booking_desks
              (booking_id, slot_id, desk_id, booking_date, start_time, end_time, final_price, desk_status, qr_token)
            VALUES ($1, NULL, $2, $3::date, $4::time, $5::time, $6, 'BOOKED', $7)`,
-          [bookingId, d.id, bookingDate, `${startHour}:00`, `${endHour}:00`, d.finalPrice, qrToken]
+          [
+            bookingId,
+            d.id,
+            bookingDate,
+            `${startHour}:00`,
+            `${endHour}:00`,
+            d.finalPrice,
+            qrToken,
+          ],
         );
       }
 
@@ -421,7 +551,7 @@ export async function POST(request) {
           gatewayData?.qr_data_uri || null,
           expiresAt,
           channelFee,
-        ]
+        ],
       );
 
       await client.query("COMMIT");
@@ -478,30 +608,52 @@ export async function POST(request) {
 
     const effectiveTitle = spaceTitle || movieTitle;
     const effectiveSlotId = reqSlotId || reqScheduleId;
-    const effectiveDeskIds = Array.isArray(reqDeskIds) && reqDeskIds.length > 0 ? reqDeskIds : reqSeatIds;
-    const effectiveDeskCodes = Array.isArray(desks) && desks.length > 0 ? desks : seats;
+    const effectiveDeskIds =
+      Array.isArray(reqDeskIds) && reqDeskIds.length > 0
+        ? reqDeskIds
+        : reqSeatIds;
+    const effectiveDeskCodes =
+      Array.isArray(desks) && desks.length > 0 ? desks : seats;
     const isWholeRoom = Boolean(reqWholeRoom);
 
-    if (!effectiveTitle || (!isWholeRoom && !effectiveDeskCodes.length && (!Array.isArray(effectiveDeskIds) || effectiveDeskIds.length === 0))) {
+    if (
+      !effectiveTitle ||
+      (!isWholeRoom &&
+        !effectiveDeskCodes.length &&
+        (!Array.isArray(effectiveDeskIds) || effectiveDeskIds.length === 0))
+    ) {
       return NextResponse.json(
         { success: false, error: "Data pemesanan ruang tidak lengkap." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const requestedCount =
-      Array.isArray(effectiveDeskIds) && effectiveDeskIds.length > 0 ? effectiveDeskIds.length : effectiveDeskCodes.length;
+      Array.isArray(effectiveDeskIds) && effectiveDeskIds.length > 0
+        ? effectiveDeskIds.length
+        : effectiveDeskCodes.length;
     const expectedCount = Number(reqExpectedCount ?? expectedSeatCount);
-    if (!isWholeRoom && Number.isInteger(expectedCount) && expectedCount > 0 && requestedCount !== expectedCount) {
+    if (
+      !isWholeRoom &&
+      Number.isInteger(expectedCount) &&
+      expectedCount > 0 &&
+      requestedCount !== expectedCount
+    ) {
       return NextResponse.json(
-        { success: false, error: `Jumlah meja yang dipilih (${requestedCount}) harus sesuai dengan jumlah (${expectedCount}).` },
-        { status: 400 }
+        {
+          success: false,
+          error: `Jumlah meja yang dipilih (${requestedCount}) harus sesuai dengan jumlah (${expectedCount}).`,
+        },
+        { status: 400 },
       );
     }
     if (!isWholeRoom && requestedCount > MAX_DESKS_PER_BOOKING) {
       return NextResponse.json(
-        { success: false, error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja per transaksi.` },
-        { status: 400 }
+        {
+          success: false,
+          error: `Maksimal ${MAX_DESKS_PER_BOOKING} meja per transaksi.`,
+        },
+        { status: 400 },
       );
     }
 
@@ -534,7 +686,7 @@ export async function POST(request) {
            JOIN public.rooms rm ON ts.room_id = rm.id
            WHERE ts.id = $1
            FOR UPDATE OF ts`,
-          [Number(effectiveSlotId)]
+          [Number(effectiveSlotId)],
         )
       : await client.query(
           `SELECT ts.id, ts.space_id, ts.room_id, ts.base_price, ts.slot_date, ts.status,
@@ -555,14 +707,14 @@ export async function POST(request) {
            ORDER BY ts.slot_date ASC, ts.start_time ASC
            LIMIT 1
            FOR UPDATE OF ts`,
-          [String(effectiveTitle).trim()]
+          [String(effectiveTitle).trim()],
         );
 
     if (slotRes.rows.length === 0) {
       await client.query("ROLLBACK");
       return NextResponse.json(
         { success: false, error: "Sesi waktu tidak ditemukan." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -571,30 +723,39 @@ export async function POST(request) {
       await client.query("ROLLBACK");
       return NextResponse.json(
         { success: false, error: "Sesi waktu ini sudah ditutup." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (isWholeRoom && slot.booking_mode === "PER_DESK") {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Paket ruang ini hanya mendukung pemesanan per meja." },
-        { status: 400 }
+        {
+          success: false,
+          error: "Paket ruang ini hanya mendukung pemesanan per meja.",
+        },
+        { status: 400 },
       );
     }
     if (!isWholeRoom && slot.booking_mode === "WHOLE_ROOM") {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Paket ruang ini hanya mendukung pemesanan seluruh ruangan." },
-        { status: 400 }
+        {
+          success: false,
+          error: "Paket ruang ini hanya mendukung pemesanan seluruh ruangan.",
+        },
+        { status: 400 },
       );
     }
 
     if (slot.has_started && !isStaffUser) {
       await client.query("ROLLBACK");
       return NextResponse.json(
-        { success: false, error: "Sesi waktu ini sudah dimulai dan tidak dapat dipesan online." },
-        { status: 400 }
+        {
+          success: false,
+          error: "Sesi waktu ini sudah dimulai dan tidak dapat dipesan online.",
+        },
+        { status: 400 },
       );
     }
 
@@ -609,42 +770,56 @@ export async function POST(request) {
          FROM public.desks
          WHERE room_id = $1
          ORDER BY id ASC`,
-        [roomId]
+        [roomId],
       );
       if (allDesksRes.rows.length === 0) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "Denah meja untuk ruangan ini belum dikonfigurasi." },
-          { status: 400 }
+          {
+            success: false,
+            error: "Denah meja untuk ruangan ini belum dikonfigurasi.",
+          },
+          { status: 400 },
         );
       }
       resolvedDesks.push(...allDesksRes.rows);
     } else if (Array.isArray(effectiveDeskIds) && effectiveDeskIds.length > 0) {
-      const cleanIds = [...new Set(effectiveDeskIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      const cleanIds = [
+        ...new Set(
+          effectiveDeskIds
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0),
+        ),
+      ];
       if (cleanIds.length === 0) {
         await client.query("ROLLBACK");
         return NextResponse.json(
           { success: false, error: "ID meja tidak valid." },
-          { status: 400 }
+          { status: 400 },
         );
       }
       const deskRows = await client.query(
         `SELECT id, desk_number, row_label, seat_number, desk_tier, price_multiplier
          FROM public.desks
          WHERE room_id = $1 AND id = ANY($2::int[])`,
-        [roomId, cleanIds]
+        [roomId, cleanIds],
       );
       if (deskRows.rows.length !== cleanIds.length) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "Salah satu meja tidak valid untuk ruangan ini." },
-          { status: 400 }
+          {
+            success: false,
+            error: "Salah satu meja tidak valid untuk ruangan ini.",
+          },
+          { status: 400 },
         );
       }
       resolvedDesks.push(...deskRows.rows);
     } else {
       for (const deskCode of effectiveDeskCodes) {
-        const cleanCode = String(deskCode || "").trim().toUpperCase();
+        const cleanCode = String(deskCode || "")
+          .trim()
+          .toUpperCase();
         const rowLabel = cleanCode.charAt(0);
         const seatNumber = parseInt(cleanCode.slice(1), 10);
         const deskRes = await client.query(
@@ -652,11 +827,22 @@ export async function POST(request) {
            FROM public.desks
            WHERE room_id = $1 AND (UPPER(COALESCE(desk_number, '')) = $2 OR (row_label = $3 AND seat_number = $4))
            LIMIT 1`,
-          [roomId, cleanCode, rowLabel, Number.isInteger(seatNumber) ? seatNumber : -1]
+          [
+            roomId,
+            cleanCode,
+            rowLabel,
+            Number.isInteger(seatNumber) ? seatNumber : -1,
+          ],
         );
         if (deskRes.rows.length === 0) {
           await client.query("ROLLBACK");
-          return NextResponse.json({ success: false, error: `Meja ${cleanCode} tidak ditemukan di ruangan ini.` }, { status: 400 });
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Meja ${cleanCode} tidak ditemukan di ruangan ini.`,
+            },
+            { status: 400 },
+          );
         }
         resolvedDesks.push(deskRes.rows[0]);
       }
@@ -672,7 +858,7 @@ export async function POST(request) {
        WHERE bd.slot_id = $1
          AND bd.desk_id = ANY($2::int[])
          AND b.status NOT IN ('CANCELLED', 'EXPIRED', 'FAILED')`,
-      [slotId, resolvedDeskIds]
+      [slotId, resolvedDeskIds],
     );
     if (bookedCheck.rows.length > 0) {
       await client.query("ROLLBACK");
@@ -683,7 +869,7 @@ export async function POST(request) {
             ? "Sebagian meja di ruangan ini sudah dipesan. Silakan pilih meja yang tersedia."
             : "Maaf, salah satu meja baru saja dipesan oleh pengguna lain.",
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -694,13 +880,13 @@ export async function POST(request) {
          AND desk_id = ANY($2::int[])
          AND expires_at > NOW()
          AND ($3::text IS NULL OR session_id <> $3)`,
-      [slotId, resolvedDeskIds, sessionId ? String(sessionId) : null]
+      [slotId, resolvedDeskIds, sessionId ? String(sessionId) : null],
     );
     if (lockCheck.rows.length > 0) {
       await client.query("ROLLBACK");
       return NextResponse.json(
         { success: false, error: "Meja sedang dikunci oleh pengguna lain." },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -744,26 +930,36 @@ export async function POST(request) {
     let paymentChannelCode = "QRIS";
     let channelFee = 0;
     const isCashPayment =
-      isStaffUser && paymentMethod && ["tunai", "cash"].includes(String(paymentMethod).trim().toLowerCase());
+      isStaffUser &&
+      paymentMethod &&
+      ["tunai", "cash"].includes(String(paymentMethod).trim().toLowerCase());
 
     if (isCashPayment) {
       verifiedPaymentMethod = "Tunai";
       paymentChannelCode = "CASH";
-    } else if (paymentMethodId || paymentMethodCode || (paymentMethod && String(paymentMethod).trim())) {
+    } else if (
+      paymentMethodId ||
+      paymentMethodCode ||
+      (paymentMethod && String(paymentMethod).trim())
+    ) {
       const cleanPmId = Number(paymentMethodId);
-      const pmLookup = Number.isInteger(cleanPmId) && cleanPmId > 0
-        ? await client.query(
-            "SELECT id, code, name, COALESCE(fee, 0)::int AS fee FROM payment_methods WHERE id = $1 AND is_active = true LIMIT 1",
-            [cleanPmId]
-          )
-        : await client.query(
-            `SELECT id, code, name, COALESCE(fee, 0)::int AS fee
+      const pmLookup =
+        Number.isInteger(cleanPmId) && cleanPmId > 0
+          ? await client.query(
+              "SELECT id, code, name, COALESCE(fee, 0)::int AS fee FROM payment_methods WHERE id = $1 AND is_active = true LIMIT 1",
+              [cleanPmId],
+            )
+          : await client.query(
+              `SELECT id, code, name, COALESCE(fee, 0)::int AS fee
              FROM payment_methods
              WHERE is_active = true
                AND (LOWER(COALESCE(code, '')) = LOWER($1) OR LOWER(name) = LOWER($2))
              LIMIT 1`,
-            [String(paymentMethodCode || paymentMethod || "").trim(), String(paymentMethod || "").trim()]
-          );
+              [
+                String(paymentMethodCode || paymentMethod || "").trim(),
+                String(paymentMethod || "").trim(),
+              ],
+            );
 
       if (pmLookup.rows.length > 0) {
         verifiedPaymentMethod = pmLookup.rows[0].name;
@@ -788,7 +984,7 @@ export async function POST(request) {
              FROM public.promos
              WHERE id = $1 AND is_active = true
              LIMIT 1`,
-            [cleanPromoId]
+            [cleanPromoId],
           )
         : await client.query(
             `SELECT title, discount_label, discount_type, discount_value, min_tickets, min_spend, valid_until,
@@ -796,30 +992,40 @@ export async function POST(request) {
              FROM public.promos
              WHERE LOWER(TRIM(title)) = LOWER($1) AND is_active = true
              LIMIT 1`,
-            [cleanPromoTitle]
+            [cleanPromoTitle],
           );
       if (promoRes.rows.length > 0) {
         const promo = promoRes.rows[0];
         const notExpired = !isPromoExpired(promo.valid_until);
-        const meetsTickets = deskPrices.length >= Number(promo.min_tickets || 0);
+        const meetsTickets =
+          deskPrices.length >= Number(promo.min_tickets || 0);
         const meetsSpend = ticketSubtotal >= Number(promo.min_spend || 0);
 
         let targetSpaces = [];
         try {
-          targetSpaces = JSON.parse(promo.target_space_ids || "[]").map(Number).filter(Boolean);
+          targetSpaces = JSON.parse(promo.target_space_ids || "[]")
+            .map(Number)
+            .filter(Boolean);
         } catch {
           targetSpaces = [];
         }
-        if (promo.target_space_id) targetSpaces.push(Number(promo.target_space_id));
-        const spaceMatch = targetSpaces.length === 0 || targetSpaces.includes(Number(slot.space_id));
+        if (promo.target_space_id)
+          targetSpaces.push(Number(promo.target_space_id));
+        const spaceMatch =
+          targetSpaces.length === 0 ||
+          targetSpaces.includes(Number(slot.space_id));
 
         let targetPms = [];
         try {
-          targetPms = JSON.parse(promo.target_payment_methods || "[]").map((x) => String(x).toLowerCase());
+          targetPms = JSON.parse(promo.target_payment_methods || "[]").map(
+            (x) => String(x).toLowerCase(),
+          );
         } catch {
           targetPms = [];
         }
-        const pmMatch = targetPms.length === 0 || targetPms.includes(verifiedPaymentMethod.toLowerCase());
+        const pmMatch =
+          targetPms.length === 0 ||
+          targetPms.includes(verifiedPaymentMethod.toLowerCase());
 
         if (notExpired && meetsTickets && meetsSpend && spaceMatch && pmMatch) {
           promoDiscount = computePromoDiscount({
@@ -832,8 +1038,12 @@ export async function POST(request) {
     }
 
     const serviceFeeTotal =
-      (isWholeRoom ? 1 : deskPrices.length) * (Number(pricingSettings.serviceFeePerTicket) || 0);
-    const serverTotalAmount = Math.max(0, ticketSubtotal - promoDiscount + serviceFeeTotal + channelFee);
+      (isWholeRoom ? 1 : deskPrices.length) *
+      (Number(pricingSettings.serviceFeePerTicket) || 0);
+    const serverTotalAmount = Math.max(
+      0,
+      ticketSubtotal - promoDiscount + serviceFeeTotal + channelFee,
+    );
 
     // 5. Generate cryptographically random booking code & optionally initiate PayBridge transaction
     const randomCode = "WM-" + randomInt(100000, 1000000);
@@ -845,14 +1055,17 @@ export async function POST(request) {
     if (!isCashPayment && gwConfig.isConfigured) {
       let callbackUrl = process.env.PAYBRIDGE_CALLBACK_URL || "";
       if (!callbackUrl) {
-        const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+        const origin =
+          process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
         if (origin && /^https?:\/\//i.test(origin)) {
           callbackUrl = `${origin.replace(/\/+$/, "")}/api/payments/webhook`;
         }
       }
       const deskSummary = isWholeRoom
         ? "Seluruh Ruangan"
-        : deskPrices.map((d) => d.desk_number || `${d.row_label}${d.seat_number}`).join(", ");
+        : deskPrices
+            .map((d) => d.desk_number || `${d.row_label}${d.seat_number}`)
+            .join(", ");
       const gwRes = await createPaybridgeTransaction({
         orderId: randomCode,
         amount: Math.max(1000, serverTotalAmount),
@@ -868,11 +1081,16 @@ export async function POST(request) {
       if (!gatewayData?.reference) {
         await client.query("ROLLBACK");
         return NextResponse.json(
-          { success: false, error: "Gagal membuat transaksi di Payment Gateway PayBridge." },
-          { status: 502 }
+          {
+            success: false,
+            error: "Gagal membuat transaksi di Payment Gateway PayBridge.",
+          },
+          { status: 502 },
         );
       }
-      initialBookingStatus = String(gatewayData.status || "PENDING").toUpperCase();
+      initialBookingStatus = String(
+        gatewayData.status || "PENDING",
+      ).toUpperCase();
       if (gatewayData.expired_at) {
         const parsedExp = new Date(gatewayData.expired_at);
         if (!Number.isNaN(parsedExp.getTime())) expiresAt = parsedExp;
@@ -884,7 +1102,15 @@ export async function POST(request) {
       `INSERT INTO public.bookings (booking_code, user_id, slot_id, booking_scope, total_amount, status, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, booking_code, user_id, slot_id, booking_scope, total_amount, status, expires_at, created_at`,
-      [randomCode, userId, slotId, bookingScope, serverTotalAmount, initialBookingStatus, expiresAt]
+      [
+        randomCode,
+        userId,
+        slotId,
+        bookingScope,
+        serverTotalAmount,
+        initialBookingStatus,
+        expiresAt,
+      ],
     );
 
     const bookingId = bookingRes.rows[0].id;
@@ -897,16 +1123,16 @@ export async function POST(request) {
       await client.query(
         `INSERT INTO public.booking_desks (booking_id, slot_id, desk_id, final_price, desk_status, qr_token)
          VALUES ($1, $2, $3, $4, 'BOOKED', $5)`,
-        [bookingId, slotId, d.id, d.finalPrice, qrToken]
+        [bookingId, slotId, d.id, d.finalPrice, qrToken],
       );
     }
 
     // Release session locks after booking confirmed
     if (sessionId) {
-      await client.query("DELETE FROM public.desk_locks WHERE slot_id = $1 AND session_id = $2", [
-        slotId,
-        String(sessionId),
-      ]);
+      await client.query(
+        "DELETE FROM public.desk_locks WHERE slot_id = $1 AND session_id = $2",
+        [slotId, String(sessionId)],
+      );
     }
 
     // 7. Insert into payments using verified method, gateway data & server-computed amount
@@ -936,7 +1162,7 @@ export async function POST(request) {
         gatewayData?.qr_data_uri || null,
         expiresAt,
         channelFee,
-      ]
+      ],
     );
 
     // 8. Insert into audit_logs
@@ -948,14 +1174,16 @@ export async function POST(request) {
         JSON.stringify({
           booking_code: randomCode,
           booking_scope: bookingScope,
-          desks: deskPrices.map((d) => d.desk_number || `${d.row_label}${d.seat_number}`),
+          desks: deskPrices.map(
+            (d) => d.desk_number || `${d.row_label}${d.seat_number}`,
+          ),
           total: serverTotalAmount,
           status: initialBookingStatus,
           gateway_reference: gatewayData?.reference || null,
           customerName: customerDisplayName,
         }),
         customerDisplayName,
-      ]
+      ],
     );
 
     await client.query("COMMIT");
@@ -994,7 +1222,7 @@ export async function POST(request) {
     console.error("Booking API error:", error.message);
     return NextResponse.json(
       { success: false, error: error.message },
-      { status: 500 }
+      { status: 500 },
     );
   } finally {
     if (client) client.release();
