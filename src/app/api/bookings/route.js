@@ -153,8 +153,10 @@ export async function POST(request) {
     if (auth.error) return auth.error;
     const userId = auth.user.id;
     const customerDisplayName = auth.user.name || `Member ${BRAND.brandName}`;
+    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(String(auth.user.role || "").toUpperCase());
 
     const body = await request.json();
+    const isWalkInPos = Boolean(body.isWalkIn) || isStaffUser;
 
     // Direct Hourly Floor Booking flow
     if (body.bookingDate && body.startHour && body.endHour && body.floorId) {
@@ -250,7 +252,12 @@ export async function POST(request) {
       let channelFee = 0;
       let isCashPayment = false;
 
-      if (body.paymentMethodId) {
+      if (isStaffUser && ["tunai", "cash"].includes(String(body.paymentMethod || "").trim().toLowerCase())) {
+        verifiedPaymentMethod = "Tunai";
+        paymentChannelCode = "cash";
+        channelFee = 0;
+        isCashPayment = true;
+      } else if (body.paymentMethodId) {
         const pmRes = await client.query(
           `SELECT id, name, code, fee, is_active FROM payment_methods WHERE id = $1 LIMIT 1`,
           [Number(body.paymentMethodId)]
@@ -290,7 +297,7 @@ export async function POST(request) {
       let pointsUsed = 0;
       let isFullPoints = false;
 
-      if (usePoints && currentPointsBalance > 0) {
+      if (!isWalkInPos && usePoints && currentPointsBalance > 0) {
         if (currentPointsBalance >= subtotal) {
           pointsUsed = subtotal;
           channelFee = 0;
@@ -307,7 +314,7 @@ export async function POST(request) {
       }
 
       const serverTotalAmount = isFullPoints ? 0 : Math.max(0, subtotal + channelFee - pointsUsed);
-      const pointsEarned = isFullPoints ? 0 : calculatePointsEarned(serverTotalAmount);
+      const pointsEarned = (isFullPoints || isWalkInPos) ? 0 : calculatePointsEarned(serverTotalAmount);
 
       const randomCode = "STD-" + randomInt(100000, 1000000);
       let expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -583,7 +590,6 @@ export async function POST(request) {
       );
     }
 
-    const isStaffUser = ["ADMIN", "OFFICER", "KASIR"].includes(auth.user.role);
     if (slot.has_started && !isStaffUser) {
       await client.query("ROLLBACK");
       return NextResponse.json(

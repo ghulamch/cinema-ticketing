@@ -239,6 +239,7 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
           paymentMethodId: selectedPmObj?.id || null,
           paymentMethodCode: selectedPmObj?.code || null,
           paymentMethod: selectedPayment,
+          isWalkIn: true,
         }),
       });
       const data = await res.json();
