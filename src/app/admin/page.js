@@ -5239,16 +5239,6 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={handleExportCinemas}
-                      className="px-3.5 py-2 bg-white hover:bg-stone-50 border border-stone-200 text-[#141414] rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
-                      title="Ekspor Profil Lokasi & Lantai ke Excel (.xlsx)"
-                    >
-                      <IconDownload className="w-3.5 h-3.5 text-[#D94E32]" />
-                      <span className="hidden sm:inline">Ekspor Lokasi &amp; Lantai (.xlsx)</span>
-                      <span className="sm:hidden">.xlsx</span>
-                    </button>
-
-                    <button
                       onClick={() => setActiveTab("floor-layout")}
                       className="px-4 py-2 bg-[#D94E32] hover:bg-[#c44228] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                     >
