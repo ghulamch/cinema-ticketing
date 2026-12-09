@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
@@ -23,6 +23,19 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    fetch("/api/auth/profile", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.success && res?.profile) {
+          const isStaff = ["ADMIN", "KASIR"].includes(res.profile.role);
+          router.replace(isStaff ? "/admin" : "/");
+        }
+      })
+      .catch(() => {});
+  }, [router]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

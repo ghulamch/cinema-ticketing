@@ -39,6 +39,25 @@ export function middleware(request) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Prevent authenticated users from entering /login or /register
+  if (
+    (pathname === "/login" || pathname === "/register") &&
+    request.cookies.get("cinepolos_session")?.value &&
+    request.nextUrl.searchParams.get("google_auth") !== "1" &&
+    !request.nextUrl.searchParams.get("error")
+  ) {
+    const rawNext = request.nextUrl.searchParams.get("next") || "/";
+    const safeNext =
+      rawNext.startsWith("/") && !rawNext.startsWith("//") && rawNext !== "/login" && rawNext !== "/register"
+        ? rawNext
+        : "/";
+    const destUrl = request.nextUrl.clone();
+    const [destPath, destQuery] = safeNext.split("?");
+    destUrl.pathname = destPath || "/";
+    destUrl.search = destQuery ? `?${destQuery}` : "";
+    return NextResponse.redirect(destUrl);
+  }
+
   return NextResponse.next();
 }
 

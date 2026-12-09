@@ -79,7 +79,27 @@ export default function LoginPage() {
           setErrorMsg("Gagal terhubung ke server.");
           setLoading(false);
         });
+      return;
     }
+
+    // Redirect away if already logged in (verified via session cookie)
+    fetch("/api/auth/profile", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.success && res?.profile) {
+          const isStaff = ["ADMIN", "KASIR"].includes(res.profile.role);
+          if (isStaff) {
+            router.replace(nextUrl && nextUrl.startsWith("/admin") ? nextUrl : "/admin");
+          } else {
+            router.replace(nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("/admin") ? nextUrl : "/");
+          }
+        } else {
+          localStorage.removeItem("cinepolos_user");
+          localStorage.removeItem("mtixx_user");
+          localStorage.removeItem("cinepolos_admin_user");
+        }
+      })
+      .catch(() => {});
   }, [router]);
 
   const handleSubmit = async (e) => {
