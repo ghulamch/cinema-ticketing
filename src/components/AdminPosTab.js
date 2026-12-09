@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DeskChairVisual, isFacilityCategory } from "@/components/DeskChairVisual";
-import { computePromoDiscount, isPromoExpired } from "@/lib/promo-utils";
 
 const formatRupiah = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
 
@@ -53,9 +52,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
   const [selectedPayment, setSelectedPayment] = useState("Tunai");
   const [cashReceived, setCashReceived] = useState("");
 
-  const [promos, setPromos] = useState([]);
-  const [appliedPromoId, setAppliedPromoId] = useState("");
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [receipt, setReceipt] = useState(null);
@@ -94,15 +90,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
         const list = d.paymentMethods || d.methods;
         if (d.success && Array.isArray(list)) {
           setPaymentMethods(list.filter((m) => m.is_active !== false));
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/promos", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success && Array.isArray(d.promos)) {
-          setPromos(d.promos.filter((p) => p.is_active !== false));
         }
       })
       .catch(() => {});
@@ -197,27 +184,12 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
     [selectedDeskPrices]
   );
 
-  const activePromos = useMemo(() => promos.filter((p) => !isPromoExpired(p)), [promos]);
-  const appliedPromo = useMemo(
-    () => activePromos.find((p) => String(p.id) === String(appliedPromoId)) || null,
-    [activePromos, appliedPromoId]
-  );
-
-  const promoDiscount = useMemo(() => {
-    if (!appliedPromo || selectedDesks.length === 0) return 0;
-    return computePromoDiscount({
-      promo: appliedPromo,
-      ticketSubtotal: subtotal,
-      seatUnitPrices: selectedDeskPrices,
-    });
-  }, [appliedPromo, selectedDesks.length, subtotal, selectedDeskPrices]);
-
   const selectedPmObj =
     selectedPayment === "Tunai"
       ? null
       : paymentMethods.find((m) => m.name === selectedPayment) || null;
   const channelFee = selectedPayment === "Tunai" ? 0 : Number(selectedPmObj?.fee || 0);
-  const totalPayable = Math.max(0, subtotal - promoDiscount + channelFee);
+  const totalPayable = Math.max(0, subtotal + channelFee);
   const cashNum = Number(String(cashReceived).replace(/\D/g, "")) || 0;
   const changeAmount = selectedPayment === "Tunai" ? Math.max(0, cashNum - totalPayable) : 0;
 
@@ -267,8 +239,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
           paymentMethodId: selectedPmObj?.id || null,
           paymentMethodCode: selectedPmObj?.code || null,
           paymentMethod: selectedPayment,
-          promoId: appliedPromo?.id || null,
-          promoTitle: appliedPromo?.title || null,
         }),
       });
       const data = await res.json();
@@ -300,7 +270,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
           changeAmount: selectedPayment === "Tunai" && cashNum >= totalPayable ? cashNum - totalPayable : 0,
         });
         setSelectedDesks([]);
-        setAppliedPromoId("");
         setCashReceived("");
         if (onBookingComplete) onBookingComplete();
         loadAvailability();
@@ -589,27 +558,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
               </div>
             )}
 
-            {/* Promo */}
-            {activePromos.length > 0 && (
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Promo (Opsional)
-                </label>
-                <select
-                  value={appliedPromoId}
-                  onChange={(e) => setAppliedPromoId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-800"
-                >
-                  <option value="">Tanpa Promo</option>
-                  {activePromos.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
             {/* Metode Pembayaran */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1.5">
@@ -676,12 +624,6 @@ export default function AdminPosTab({ selectedDate, onBookingComplete }) {
                 <span>Subtotal ({selectedDesks.length} meja × {effectiveDuration} jam)</span>
                 <span className="tabular-nums font-semibold">{formatRupiah(subtotal)}</span>
               </div>
-              {promoDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Diskon Promo</span>
-                  <span className="tabular-nums font-semibold">-{formatRupiah(promoDiscount)}</span>
-                </div>
-              )}
               {channelFee > 0 && (
                 <div className="flex justify-between text-slate-500">
                   <span>Biaya Layanan Pembayaran</span>
