@@ -2697,7 +2697,7 @@ export default function AdminDashboardPage() {
       <div className="w-full flex flex-col lg:flex-row min-h-screen">
         {/* Clean White/Warm-Stone Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-64 bg-white text-[#141414] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:w-64 p-4 shrink-0 select-none border-r border-stone-200 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 z-50 w-64 h-screen bg-white text-[#141414] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 p-4 shrink-0 select-none border-r border-stone-200 ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
             }`}
         >
           <div className="flex flex-col h-full space-y-4">
@@ -2817,7 +2817,7 @@ export default function AdminDashboardPage() {
         </aside>
 
         {/* Main Workspace */}
-        <div className="flex-1 min-w-0 flex flex-col bg-[#FDF8F3]">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#FDF8F3] lg:pl-64">
           {/* Topbar Header */}
           <header className="px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4 border-b border-stone-200/80 bg-[#FDF8F3]/95 backdrop-blur-xs sticky top-0 z-30">
             <div className="flex items-center gap-3 flex-1 min-w-0">
