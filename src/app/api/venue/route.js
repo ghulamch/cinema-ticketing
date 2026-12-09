@@ -11,7 +11,7 @@ export async function GET() {
     }
 
     const [venueRes, roomsRes] = await Promise.all([
-      query("SELECT id, name, city, address, open_hours, facilities FROM public.venues ORDER BY id ASC LIMIT 1"),
+      query("SELECT id, name, city, address, open_hours, facilities, category_prices FROM public.venues ORDER BY id ASC LIMIT 1"),
       query(
         `SELECT r.id, r.venue_id, r.name, r.room_type, r.total_capacity,
                 r.weekday_price, r.weekend_surcharge, r.holiday_surcharge,

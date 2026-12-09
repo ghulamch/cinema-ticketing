@@ -189,39 +189,23 @@ const FACILITIES = [
 const DEFAULT_SPACE_TYPES = [
   {
     id: "individual-desk",
+    categoryKey: "INDIVIDUAL_DESK",
     title: "Individual Desk",
-    subtitle: "Sendirian aja tapi nyaman!",
+    subtitle: "Wi-Fi 1 Gbps · Stopkontak Meja · Free Coffee & Tea · Akses Lounge",
     capacity: "1 Orang",
-    priceLabel: "Rp 45.000",
-    unitLabel: "/sesi /desk",
+    defaultPrice: 5000,
+    unitLabel: "/jam /desk",
     image: "/spaces/quiet-pod.jpg",
   },
   {
     id: "group-desk",
+    categoryKey: "GROUP_DESK",
     title: "Group Desk",
-    subtitle: "Sendirian boleh, bareng-bareng juga boleh.",
-    capacity: "1 - 12 Orang",
-    priceLabel: "Rp 45.000",
-    unitLabel: "/sesi /desk",
+    subtitle: "Meja Bersama · Wi-Fi 1 Gbps · Stopkontak · Nyaman untuk Diskusi",
+    capacity: "4 - 12 Orang",
+    defaultPrice: 5000,
+    unitLabel: "/jam /desk",
     image: "/spaces/hot-desk.jpg",
-  },
-  {
-    id: "study-room",
-    title: "Study Room",
-    subtitle: "Ruang privat untuk berkelompok, meeting, les privat, dll.",
-    capacity: "1 - 11 Orang",
-    priceLabel: "Rp 175.000",
-    unitLabel: "/sesi /ruangan",
-    image: "/spaces/hero-workspace.jpg",
-  },
-  {
-    id: "collaborate-room",
-    title: "Collaborate Room",
-    subtitle: "Ruang privat untuk kegiatan produktif skala besar.",
-    capacity: "1 - 23 Orang",
-    priceLabel: "Rp 350.000",
-    unitLabel: "/sesi /ruangan",
-    image: "/spaces/hero-workspace.jpg",
   },
 ];
 
@@ -311,37 +295,18 @@ export default function CoworkingLandingPage() {
   );
 
   const displayedSpaces = useMemo(() => {
-    if (availableSpaces.length > 0) {
-      const LEGACY_TITLE_MAP = {
-        "open hot desk pass": "Individual Desk",
-        "focus quiet pod": "Group Desk",
-        "collaboration meeting room": "Study Room",
-        "executive private office": "Collaborate Room",
+    const catPrices = venue?.category_prices || {};
+    return DEFAULT_SPACE_TYPES.map((item, idx) => {
+      const matchedSpace = availableSpaces[idx] || null;
+      const dbPrice = Number(catPrices[item.categoryKey] ?? item.defaultPrice ?? 5000);
+      return {
+        ...item,
+        href: "/ruang",
+        priceLabel: formatRupiah(dbPrice),
+        image: matchedSpace ? getSpaceImage(matchedSpace, idx) : item.image,
       };
-      return availableSpaces.slice(0, 4).map((sp, idx) => {
-        const cleanTitle =
-          LEGACY_TITLE_MAP[String(sp.title || "").trim().toLowerCase()] ||
-          sp.title ||
-          DEFAULT_SPACE_TYPES[idx]?.title;
-        return {
-          id: sp.id,
-          href: `/ruang/${slugifyTitle(sp.title)}`,
-          title: cleanTitle,
-          subtitle: formatAmenities(sp.amenities) || sp.category,
-          capacity: sp.capacityLabel || DEFAULT_SPACE_TYPES[idx]?.capacity || "1 Orang",
-          priceLabel: formatRupiah(
-            sp.wholeRoomPrice > 0 && sp.bookingMode === "WHOLE_ROOM" ? sp.wholeRoomPrice : sp.basePrice
-          ),
-          unitLabel: sp.bookingMode === "WHOLE_ROOM" ? "/sesi /ruangan" : "/sesi /desk",
-          image: getSpaceImage(sp, idx),
-        };
-      });
-    }
-    return DEFAULT_SPACE_TYPES.map((item) => ({
-      ...item,
-      href: "/ruang",
-    }));
-  }, [availableSpaces]);
+    });
+  }, [availableSpaces, venue]);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FDF8F3] text-[#141414] selection:bg-[#D94E32]/15 selection:text-[#141414]">
@@ -496,14 +461,14 @@ export default function CoworkingLandingPage() {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {Array.from({ length: 4 }).map((_, i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl">
+                {Array.from({ length: 2 }).map((_, i) => (
                   <div key={i} className="h-72 rounded-xl bg-stone-200/70 animate-pulse" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {displayedSpaces.slice(0, 4).map((sp) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl">
+                {displayedSpaces.map((sp) => (
                   <Link
                     key={sp.id}
                     href={localePath(sp.href)}
