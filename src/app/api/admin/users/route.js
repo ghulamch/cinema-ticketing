@@ -18,7 +18,7 @@ export async function GET(request) {
       : Math.min(100, Math.max(1, Number(searchParams.get("limit") || 20) || 20));
     const offset = exportMode ? 0 : (page - 1) * limit;
 
-    const conditions = [];
+    const conditions = ["u.role IN ('ADMIN', 'KASIR', 'USER')"];
     const params = [];
 
     if (roleFilter !== "ALL") {
@@ -54,9 +54,8 @@ export async function GET(request) {
       query(`SELECT COUNT(*)::int AS total FROM public.users u ${whereClause}`, params),
       query(
         `SELECT
-           COUNT(*)::int AS all_count,
+           COUNT(*) FILTER (WHERE u.role IN ('ADMIN', 'KASIR', 'USER'))::int AS all_count,
            COUNT(*) FILTER (WHERE u.role = 'ADMIN')::int AS admin_count,
-           COUNT(*) FILTER (WHERE u.role = 'OFFICER')::int AS branch_admin_count,
            COUNT(*) FILTER (WHERE u.role = 'KASIR')::int AS cashier_count,
            COUNT(*) FILTER (WHERE u.role = 'USER')::int AS member_count
          FROM public.users u`
