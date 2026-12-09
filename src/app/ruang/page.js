@@ -509,16 +509,22 @@ export default function UserBookingDashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-stone-600">
-                {Object.entries(CATEGORY_META).map(([k, meta]) => (
-                  <span key={k} className="inline-flex items-center gap-1.5">
-                    <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
-                    {meta.label}
+                {Object.entries(CATEGORY_META)
+                  .filter(([k]) =>
+                    floorDesks.some((d) => String(d.space_category || "INDIVIDUAL_DESK").toUpperCase() === k)
+                  )
+                  .map(([k, meta]) => (
+                    <span key={k} className="inline-flex items-center gap-1.5">
+                      <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
+                      {meta.label}
+                    </span>
+                  ))}
+                {floorDesks.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+                    Terisi
                   </span>
-                ))}
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-                  Terisi
-                </span>
+                )}
               </div>
             </div>
 
