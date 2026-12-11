@@ -76,7 +76,7 @@ src/
 
 1. **Clone repository & masuk ke direktori proyek**
    ```bash
-   git clone <url-repository>
+   git clone https://github.com/ghulamch/titikfokus-booking.git
    cd titikfokus-booking
    ```
 
