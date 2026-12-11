@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# TitikFokus — Coworking Space Booking Platform
 
-## Getting Started
+Platform reservasi coworking space dan ruang kerja berbasis web yang dibangun dengan **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, dan **PostgreSQL**. Mendukung pemesanan meja (*Individual Desk*, *Group Desk*) maupun ruangan (*Study Room*, *Collaborate Room*) per jam secara *real-time* dengan denah lantai interaktif, sistem poin Rupiah, pembayaran terintegrasi, dan *QR check-in*.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Fitur Utama
+
+### Pengunjung & Member
+- **Eksplorasi Ruang & Ketersediaan Real-Time** (`/ruang`, `/ruang/[id]`): Pilih tanggal, slot waktu/durasi per jam, serta lihat denah lantai dan posisi meja/ruangan secara visual.
+- **Sistem Kunci Sementara (*Desk Lock*)**: Meja yang dipilih dikunci sementara selama proses checkout untuk mencegah *double booking*.
+- **Pembayaran Terintegrasi** (`/pembayaran/[code]`): Mendukung pembayaran melalui **PayBridge** (QRIS, Virtual Account, dll.) lengkap dengan pembaruan status otomatis via webhook (`/api/payments/webhook`).
+- **E-Ticket & QR Check-In** (`/pesanan`, `/pesanan/[code]`): Tiket digital dengan QR Code unik untuk proses validasi kedatangan di lokasi.
+- **Promo & Poin Loyalitas** (`/promo`, `/profil`): Dukungan kode promo/diskon serta akumulasi dan penukaran poin Rupiah.
+- **Autentikasi Lengkap** (`/login`, `/register`, `/verify-otp`, `/lupa-pin`): Login menggunakan email & PIN, verifikasi OTP via email, serta **Google OAuth**.
+
+### Admin, Resepsionis & Operasional (`/admin`)
+- **Dashboard & Monitoring**: Ringkasan transaksi, okupansi ruang, dan log aktivitas.
+- **Editor Denah Lantai (*Floor Layout*)**: Atur grid lantai, posisi meja (`pos_x`, `pos_y`, ukuran sel, rotasi), kategori ruang, dan status aktif meja.
+- **Point of Sale (POS) & Validasi QR**: Pemesanan langsung di tempat (*walk-in*) serta pemindaian QR Code tiket menggunakan kamera (`jsQR`).
+- **Manajemen Harga, Ruang, Promo & Pembayaran**: Atur tarif per kategori/ruang, kelola promo, serta konfigurasi metode pembayaran & gateway PayBridge.
+- **Kustomisasi Brand**: Pengaturan identitas brand dinamis (`src/config/brand.json` & database).
+- **Ekspor Laporan Excel & Audit Log**: Ekspor data transaksi, jadwal, ruang, pengguna, dan log audit ke format `.xlsx`.
+
+---
+
+## Tech Stack
+
+- **Framework**: [Next.js 16.4.6](https://nextjs.org/) (App Router, `cacheComponents`, `partialPrefetching`)
+- **UI**: React 19, Tailwind CSS v4
+- **Database**: PostgreSQL (`pg`)
+- **Payment Gateway**: PayBridge (`src/lib/paybridge.js`)
+- **Email / OTP / Invoice**: Nodemailer (`src/lib/invoice-mailer.js`)
+- **QR Code**: `qrcode` (generator) & `jsqr` (scanner)
+- **Ekspor Data**: `exceljs` & `xlsx`
+- **Rich Text Editor**: TinyMCE (`@tinymce/tinymce-react`)
+
+---
+
+## Struktur Proyek
+
+```text
+src/
+├── app/
+│   ├── admin/              # Dashboard admin, POS, monitoring, & login admin
+│   ├── api/                # Route handlers (auth, bookings, spaces, payments, admin, init-db)
+│   ├── lokasi/             # Informasi lokasi venue, jam operasional, & fasilitas
+│   ├── login/              # Halaman masuk member
+│   ├── lupa-pin/           # Reset PIN member
+│   ├── pembayaran/[code]/  # Halaman checkout & instruksi pembayaran
+│   ├── pesanan/            # Daftar pesanan & detail e-ticket QR
+│   ├── profil/             # Profil pengguna & riwayat poin
+│   ├── promo/              # Daftar & detail promo
+│   ├── register/           # Pendaftaran akun baru
+│   ├── ruang/              # Katalog ruang & denah pemesanan interaktif
+│   ├── verify-otp/         # Verifikasi kode OTP
+│   └── page.js             # Beranda utama
+├── components/             # Komponen UI & tab panel admin
+├── config/
+│   └── brand.json          # Konfigurasi default identitas brand TitikFokus
+├── data/
+│   └── wilayah.json        # Data referensi wilayah
+└── lib/                    # Utilitas DB, init-db, PayBridge, mailer, session, i18n, dll.
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Prasyarat
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Node.js** versi 18 atau lebih baru (disarankan v20+ LTS)
+- **PostgreSQL** (lokal atau *managed* seperti Supabase / Neon)
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Instalasi & Menjalankan Secara Lokal
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Clone repository & masuk ke direktori proyek**
+   ```bash
+   git clone <url-repository>
+   cd titikfokus-booking
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. **Install dependensi**
+   ```bash
+   npm install
+   ```
 
-## Deploy on Vercel
+3. **Konfigurasi Environment Variables**
+   Salin `.env.example` menjadi `.env.local` dan lengkapi nilainya:
+   ```bash
+   cp .env.example .env.local
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Daftar variabel di `.env.local`:
+   | Variabel | Keterangan |
+   | --- | --- |
+   | `DATABASE_URL` | Connection string PostgreSQL |
+   | `NEXT_PUBLIC_APP_URL` | URL aplikasi (default: `http://localhost:3000`) |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Konfigurasi SMTP untuk pengiriman OTP & invoice email |
+   | `PAYBRIDGE_BASE_URL`, `PAYBRIDGE_API_KEY`, `PAYBRIDGE_SECRET_KEY` | Kredensial payment gateway PayBridge |
+   | `CDN_BASE_URL`, `CDN_API_TOKEN`, `CDN_PROJECT_CODE` | Konfigurasi CDN untuk unggah aset gambar |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Kredensial OAuth untuk login dengan Google |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Jalankan Server Development**
+   ```bash
+   npm run dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000) di browser.
+
+5. **Inisialisasi Database**
+   Skema database, tabel, dan data awal dapat diinisialisasi melalui endpoint:
+   ```text
+   GET /api/init-db
+   ```
+   *(Catatan: Pada mode selain `production`, proses inisialisasi juga membuat akun demo default untuk keperluan pengujian — lihat `src/lib/init-db.js`.)*
+
+---
+
+## Perintah Tersedia
+
+| Perintah | Keterangan |
+| --- | --- |
+| `npm run dev` | Menjalankan server development Next.js |
+| `npm run build` | Membuild aplikasi untuk produksi (`next build --webpack`) |
+| `npm run start` | Menjalankan hasil build produksi |
+| `npm run lint` | Menjalankan pemeriksaan kode dengan ESLint |
